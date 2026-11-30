@@ -1,5 +1,17 @@
 /* eslint-disable no-restricted-globals */
 
+/**
+ * Сервис-воркер Calorie Vision.
+ *
+ * Новая версия не перехватывает открытую вкладку: нет skipWaiting на install
+ * и нет clients.claim. Активация — когда вкладки закрыты, либо по явному
+ * сообщению SKIP_WAITING от регистратора в первые секунды следующего запуска.
+ * Пуш и клики по уведомлениям остаются на этом же файле и том же scope.
+ *
+ * Лимиты кэша держать рядом с STATIC_CACHE_LIMIT / SHELL_CACHE_LIMIT
+ * в src/lib/register-service-worker.ts.
+ */
+
 /** Derive Next.js basePath from where this SW is registered (`…/sw.js`). */
 function swBasePath() {
   const path = self.location.pathname || "";
@@ -18,32 +30,42 @@ function withBase(path) {
 }
 
 /** Shell + static asset cache — bump when strategy or icons change. */
-const CACHE_NAME = "cv-shell-v11";
-const STATIC_CACHE = "cv-static-v11";
+const CACHE_NAME = "cv-shell-v12";
+const STATIC_CACHE = "cv-static-v12";
+const STATIC_CACHE_LIMIT = 160;
+const SHELL_CACHE_LIMIT = 40;
 /** Bump with logo/icon releases so precache + notifications pick new assets. */
 const ICON_VER = "2.2.1";
+
+const SHELL_ROUTES = [
+  "/",
+  "/ration",
+  "/collection",
+  "/stats",
+  "/weight",
+  "/profile",
+  "/plan",
+  "/workouts",
+  "/install",
+];
 
 function iconUrl(path) {
   return `${withBase(path)}?v=${ICON_VER}`;
 }
 
+function shellPathnames() {
+  const paths = [];
+  for (const route of SHELL_ROUTES) {
+    const full = withBase(route);
+    paths.push(full);
+    if (!full.endsWith("/")) paths.push(`${full}/`);
+  }
+  return paths;
+}
+
 function precacheUrls() {
   return [
-    withBase("/"),
-    withBase("/ration"),
-    withBase("/ration/"),
-    withBase("/stats"),
-    withBase("/stats/"),
-    withBase("/weight"),
-    withBase("/weight/"),
-    withBase("/profile"),
-    withBase("/profile/"),
-    withBase("/plan"),
-    withBase("/plan/"),
-    withBase("/workouts"),
-    withBase("/workouts/"),
-    withBase("/install"),
-    withBase("/install/"),
+    ...shellPathnames(),
     withBase("/manifest.json"),
     iconUrl("/icon-192.png"),
     iconUrl("/icon-512.png"),
@@ -55,29 +77,8 @@ function precacheUrls() {
 }
 
 function isShellPath(pathname) {
-  const ration = withBase("/ration");
-  const stats = withBase("/stats");
-  const weight = withBase("/weight");
-  const profile = withBase("/profile");
-  const plan = withBase("/plan");
-  const workouts = withBase("/workouts");
-  const install = withBase("/install");
+  if (shellPathnames().includes(pathname)) return true;
   return (
-    pathname === withBase("/") ||
-    pathname === ration ||
-    pathname === `${ration}/` ||
-    pathname === stats ||
-    pathname === `${stats}/` ||
-    pathname === weight ||
-    pathname === `${weight}/` ||
-    pathname === profile ||
-    pathname === `${profile}/` ||
-    pathname === plan ||
-    pathname === `${plan}/` ||
-    pathname === workouts ||
-    pathname === `${workouts}/` ||
-    pathname === install ||
-    pathname === `${install}/` ||
     pathname === withBase("/manifest.json") ||
     pathname === withBase("/icon-192.png") ||
     pathname === withBase("/icon-512.png") ||
@@ -93,35 +94,42 @@ function isNextStatic(pathname) {
   return pathname.includes("/_next/static/");
 }
 
+/** keys() идёт от старых к новым. Удаляем самые старые, пока не влезем в лимит. */
+function trimCache(cache, limit) {
+  return cache.keys().then((keys) => {
+    if (keys.length <= limit) return undefined;
+    const excess = keys.length - limit;
+    return Promise.all(keys.slice(0, excess).map((key) => cache.delete(key)));
+  });
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches
-      .open(CACHE_NAME)
-      .then((cache) =>
-        Promise.all(
-          precacheUrls().map((url) =>
-            cache.add(url).catch(() => {
-              // Missing asset or offline during install — skip.
-            }),
-          ),
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.all(
+        precacheUrls().map((url) =>
+          cache.add(url).catch(() => {
+            // Нет файла или сеть оборвалась на установке — пропускаем.
+          }),
         ),
-      )
-      .then(() => self.skipWaiting()),
+      ).then(() => trimCache(cache, SHELL_CACHE_LIMIT)),
+    ),
   );
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches
-      .keys()
-      .then((keys) =>
-        Promise.all(
-          keys
-            .filter((key) => key !== CACHE_NAME && key !== STATIC_CACHE)
-            .map((key) => caches.delete(key)),
-        ),
-      )
-      .then(() => self.clients.claim()),
+    caches.keys().then(async (keys) => {
+      await Promise.all(
+        keys
+          .filter((key) => key !== CACHE_NAME && key !== STATIC_CACHE)
+          .map((key) => caches.delete(key)),
+      );
+      const shell = await caches.open(CACHE_NAME);
+      await trimCache(shell, SHELL_CACHE_LIMIT);
+      const stat = await caches.open(STATIC_CACHE);
+      await trimCache(stat, STATIC_CACHE_LIMIT);
+    }),
   );
 });
 
@@ -132,7 +140,7 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Hashed Next static assets — cache-first.
+  // Хешированные чанки Next — cache-first, с потолком на число записей.
   if (isNextStatic(url.pathname)) {
     event.respondWith(
       caches.open(STATIC_CACHE).then(async (cache) => {
@@ -140,7 +148,9 @@ self.addEventListener("fetch", (event) => {
         if (cached) return cached;
         const response = await fetch(request);
         if (response.ok) {
-          void cache.put(request, response.clone());
+          void cache
+            .put(request, response.clone())
+            .then(() => trimCache(cache, STATIC_CACHE_LIMIT));
         }
         return response;
       }),
@@ -156,12 +166,14 @@ self.addEventListener("fetch", (event) => {
       try {
         const response = await fetch(request);
         if (response.ok) {
-          void cache.put(request, response.clone());
+          void cache
+            .put(request, response.clone())
+            .then(() => trimCache(cache, SHELL_CACHE_LIMIT));
         }
         return response;
-      } catch {
+      } catch (error) {
         if (cached) return cached;
-        throw new Error("offline");
+        throw error;
       }
     }),
   );
@@ -192,6 +204,10 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("message", (event) => {
   const data = event.data || {};
+  if (data.type === "SKIP_WAITING") {
+    self.skipWaiting();
+    return;
+  }
   if (data.type === "cv-rest-clear") {
     event.waitUntil(
       self.registration.getNotifications({ tag: "cv-rest" }).then((notes) => {
