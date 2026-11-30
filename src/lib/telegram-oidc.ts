@@ -1,5 +1,12 @@
 import { createHash, randomBytes } from "crypto";
 import {
+  brotliDecompressSync,
+  gunzipSync,
+  inflateRawSync,
+  inflateSync,
+  zstdDecompressSync,
+} from "node:zlib";
+import {
   createLocalJWKSet,
   jwtVerify,
   type JSONWebKeySet,
@@ -16,18 +23,130 @@ let jwks: JWTVerifyGetKey | null = null;
 let jwksFetchedAt = 0;
 const JWKS_TTL_MS = 60 * 60 * 1000;
 
-/** One JWKS download. Throws TELEGRAM_JWKS_JSON when the body is not JSON. */
-async function fetchTelegramJwksDocument(): Promise<JSONWebKeySet> {
-  const response = await fetchTelegramHttps(TELEGRAM_JWKS_URL, { method: "GET" });
-  const raw = await response.text();
-  if (!response.ok) {
-    throw new Error(`TELEGRAM_JWKS_HTTP_${response.status}:${raw.slice(0, 80)}`);
-  }
+const MAX_COMPRESSED_BODY = 256 * 1024;
+const MAX_INFLATED_BODY = 1024 * 1024;
+
+function inflateOnce(bytes: Buffer, inflate: (input: Buffer) => Buffer): Buffer | null {
+  if (bytes.length === 0 || bytes.length > MAX_COMPRESSED_BODY) return null;
   try {
-    return JSON.parse(raw) as JSONWebKeySet;
+    const out = inflate(bytes);
+    if (out.length === 0 || out.length > MAX_INFLATED_BODY) return null;
+    return out;
   } catch {
-    throw new Error(`TELEGRAM_JWKS_JSON:${raw.slice(0, 80)}`);
+    return null;
   }
+}
+
+/** gzip / zlib / zstd by magic. A proxy may compress the JWKS body and drop Content-Encoding. */
+function inflateByMagic(bytes: Buffer): Buffer | null {
+  if (bytes.length >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b) {
+    return inflateOnce(bytes, gunzipSync);
+  }
+  if (
+    bytes.length >= 2 &&
+    bytes[0] === 0x78 &&
+    (bytes[1] === 0x01 || bytes[1] === 0x5e || bytes[1] === 0x9c || bytes[1] === 0xda)
+  ) {
+    return inflateOnce(bytes, inflateSync);
+  }
+  if (
+    bytes.length >= 4 &&
+    bytes[0] === 0x28 &&
+    bytes[1] === 0xb5 &&
+    bytes[2] === 0x2f &&
+    bytes[3] === 0xfd
+  ) {
+    return inflateOnce(bytes, zstdDecompressSync);
+  }
+  return null;
+}
+
+function looksLikeJsonText(bytes: Buffer): boolean {
+  const start = bytes.toString("utf8").trimStart();
+  return start.startsWith("{") || start.startsWith("[");
+}
+
+function unwrapCompressed(bytes: Buffer): Buffer {
+  let current = bytes;
+  for (let layer = 0; layer < 2; layer += 1) {
+    const next = inflateByMagic(current);
+    if (!next) break;
+    current = next;
+  }
+  if (looksLikeJsonText(current)) return current;
+  const brotli = inflateOnce(current, brotliDecompressSync);
+  if (brotli && looksLikeJsonText(brotli)) return brotli;
+  const raw = inflateOnce(current, inflateRawSync);
+  if (raw && looksLikeJsonText(raw)) return raw;
+  return current;
+}
+
+function decodeTelegramHttpBody(bytes: Buffer): string {
+  return unwrapCompressed(bytes).toString("utf8");
+}
+
+function readableSnippet(raw: string, max = 80): string {
+  return raw
+    .replace(/^\uFEFF/, "")
+    .replace(/[^\t\n\r\x20-\x7E\u0400-\u04FF]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max);
+}
+
+function bodyLooksCompressed(bytes: Buffer): boolean {
+  return (
+    (bytes.length >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b) ||
+    (bytes.length >= 4 &&
+      bytes[0] === 0x28 &&
+      bytes[1] === 0xb5 &&
+      bytes[2] === 0x2f &&
+      bytes[3] === 0xfd)
+  );
+}
+
+function telegramJwksJsonError(original: Buffer, decoded: string): Error {
+  const snippet = readableSnippet(decoded);
+  const detail =
+    original.length === 0
+      ? "ответ Telegram не JSON: пустое тело"
+      : snippet.length >= 8 && !bodyLooksCompressed(original)
+        ? `ответ Telegram не JSON: ${snippet}`
+        : `ответ Telegram не JSON: сжатое или бинарное тело (${original.length} байт)`;
+  return new Error(`TELEGRAM_JWKS_JSON:${detail}`);
+}
+
+/**
+ * Parse a Telegram JWKS body. Proxies sometimes return gzip/deflate/br without
+ * a usable Content-Encoding; those bytes are inflated before JSON.parse.
+ * Throws TELEGRAM_JWKS_JSON with a readable detail, never a binary snippet.
+ */
+export function parseTelegramJwksBody(input: Uint8Array): JSONWebKeySet {
+  const original = Buffer.from(input);
+  const decoded = decodeTelegramHttpBody(original).replace(/^\uFEFF/, "").trim();
+  try {
+    return JSON.parse(decoded) as JSONWebKeySet;
+  } catch {
+    throw telegramJwksJsonError(original, decoded);
+  }
+}
+
+/** One JWKS download. Asks for an uncompressed body, then inflates if needed. */
+async function fetchTelegramJwksDocument(): Promise<JSONWebKeySet> {
+  const response = await fetchTelegramHttps(TELEGRAM_JWKS_URL, {
+    method: "GET",
+    headers: {
+      Accept: "application/json",
+      "Accept-Encoding": "identity",
+    },
+  });
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  if (!response.ok) {
+    const snippet =
+      readableSnippet(decodeTelegramHttpBody(Buffer.from(bytes))) || `HTTP ${response.status}`;
+    throw new Error(`TELEGRAM_JWKS_HTTP_${response.status}:${snippet}`);
+  }
+  return parseTelegramJwksBody(bytes);
 }
 
 /** Load JWKS via fetchTelegramHttps so TELEGRAM_HTTPS_PROXY / curl --ipv4 apply.
@@ -35,27 +154,30 @@ async function fetchTelegramJwksDocument(): Promise<JSONWebKeySet> {
  */
 async function getTelegramJwks(): Promise<JWTVerifyGetKey> {
   preferTelegramIpv4();
-  const fresh = jwks && Date.now() - jwksFetchedAt < JWKS_TTL_MS;
-  if (fresh && jwks) {
+  if (jwks && Date.now() - jwksFetchedAt < JWKS_TTL_MS) {
     return jwks;
   }
 
-  let json: JSONWebKeySet;
-  try {
-    json = await fetchTelegramJwksDocument();
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    if (!message.startsWith("TELEGRAM_JWKS_JSON:")) {
-      throw error;
+  let lastJsonError: Error | null = null;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const json = await fetchTelegramJwksDocument();
+      if (!json?.keys?.length) {
+        throw new Error("TELEGRAM_JWKS_EMPTY");
+      }
+      jwks = createLocalJWKSet(json);
+      jwksFetchedAt = Date.now();
+      return jwks;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (!message.startsWith("TELEGRAM_JWKS_JSON:") || attempt === 1) {
+        throw error;
+      }
+      lastJsonError = error instanceof Error ? error : new Error(message);
     }
-    json = await fetchTelegramJwksDocument();
   }
-  if (!json?.keys?.length) {
-    throw new Error("TELEGRAM_JWKS_EMPTY");
-  }
-  jwks = createLocalJWKSet(json);
-  jwksFetchedAt = Date.now();
-  return jwks;
+
+  throw lastJsonError ?? new Error("TELEGRAM_JWKS_JSON:ответ Telegram не JSON");
 }
 
 export type TelegramOidcClaims = {
