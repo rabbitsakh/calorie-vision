@@ -4261,7 +4261,7 @@ button.profile-settings__door:disabled {
 .stats-stat-tile {
   border-radius: var(--radius-md);
   padding: 0.75rem 1rem;
-  /* D29: mist divider on stats wash */
+  /* D29: mist divider on the light stats wash */
   background: rgba(238, 246, 242, 0.55);
   border: 1px solid var(--border-hairline);
 }
@@ -4269,6 +4269,18 @@ button.profile-settings__door:disabled {
 .stats-stat-tile--accent {
   background: rgba(212, 240, 236, 0.55);
   border-color: var(--border-quiet);
+}
+
+/* Hardcoded mint washes stay light in dark mode and composite into a gray slab.
+   Dark-theme --muted / --accent then sit gray-on-gray (the workout count ~1:1).
+   Use the same opaque card surface as the rest of the app. */
+@media (prefers-color-scheme: dark) {
+  .stats-stat-tile,
+  .stats-stat-tile--accent {
+    background: var(--card);
+    border-color: var(--border-quiet);
+    color: var(--foreground);
+  }
 }
 
 .stats-more-toggle {

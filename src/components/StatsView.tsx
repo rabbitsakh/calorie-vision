@@ -797,7 +797,6 @@ export function StatsView({ endDate }: StatsViewProps) {
                 <StatCard
                   label="Тренировки"
                   value={String(gymSignal.sessionCount)}
-                  accent
                 />
                 <StatCard
                   label="Тоннаж"
