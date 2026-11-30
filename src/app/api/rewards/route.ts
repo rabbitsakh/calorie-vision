@@ -8,7 +8,7 @@ import {
   assertWeekChestEligible,
 } from "@/lib/chest-eligibility";
 import { buildChestMeter, nextQuestChestBatchIndex } from "@/lib/chest-progress";
-import { listReadyChests } from "@/lib/chest-ready-list";
+import { coalesceReadyOpen, listReadyChests, readyOpenCoalesceKey } from "@/lib/chest-ready-list";
 import type { ReadyChestItem } from "@/lib/chest-ready-queue";
 import { grantChestReward, markQuestDayComplete, type GrantChestResult } from "@/lib/reward-grant";
 import { grantGymChestForDate } from "@/lib/gym-reward-grant";
@@ -132,6 +132,27 @@ function isGrantError(
   return "error" in value && typeof value.error === "string";
 }
 
+/** Сундук из очереди не дотягивает до выдачи. Это не битый запрос — док просто устарел. */
+const ABSENT_CHEST = new Set([
+  "Серия ещё не достигла этой вехи",
+  "Челлендж ещё не закрыт",
+  "Сундук только за текущую неделю",
+  "Неделя ещё не закрыта мягко",
+]);
+
+async function denyChest(userId: string, error: string, status: number) {
+  if (status === 400 && ABSENT_CHEST.has(error)) {
+    const chestPayload = await buildChestResponse(userId);
+    return NextResponse.json({
+      newlyGranted: false,
+      reward: null,
+      ...chestPayload,
+      error,
+    });
+  }
+  return NextResponse.json({ error }, { status });
+}
+
 export async function GET() {
   try {
     const { session, response } = await requireSession();
@@ -179,19 +200,67 @@ type GrantBody = {
   date?: string;
 };
 
-export async function POST(request: NextRequest) {
-  try {
-    const { session, response } = await requireSession();
-    if (response) return response;
+async function grantFromBody(userId: string, body: GrantBody) {
+  const source = (body.source ?? "challenge") as ChestSource | "next";
 
-    const body = (await request.json().catch(() => ({}))) as GrantBody;
-    const source = (body.source ?? "challenge") as ChestSource | "next";
-    const userId = session.user.id;
+  // C3 — open head of unified ready queue (ChestDock «Открыть»).
+  if (source === "next") {
+    const { queue } = await listReadyChests(userId);
+    const head = queue[0];
+    if (!head) {
+      const chestPayload = await buildChestResponse(userId);
+      return NextResponse.json({
+        newlyGranted: false,
+        reward: null,
+        ...chestPayload,
+        error: "Нет готового сундука",
+      });
+    }
+    const granted = await grantFromReadyItem(userId, head);
+    if (isGrantError(granted)) return denyChest(userId, granted.error, granted.status);
+    const chestPayload = await buildChestResponse(userId);
+    return NextResponse.json({ ...granted, ...chestPayload });
+  }
 
-    // C3 — open head of unified ready queue (ChestDock «Открыть»).
-    if (source === "next") {
+  if (source === "challenge") {
+    const weekStart = body.weekStart?.trim() ?? "";
+    const challengeKey = body.challengeKey?.trim() ?? "";
+    const eligible = await assertChallengeChestEligible(userId, weekStart, challengeKey);
+    if (!eligible.ok) return denyChest(userId, eligible.error, eligible.status);
+    const sourceKey = challengeChestSourceKey(weekStart, challengeKey);
+    const result = await grantChestReward(userId, "challenge", sourceKey, sourceKey);
+    const chestPayload = await buildChestResponse(userId);
+    return NextResponse.json({ ...result, ...chestPayload });
+  }
+
+  if (source === "streak") {
+    const milestone = Number(body.milestone);
+    const eligible = await assertStreakChestEligible(userId, milestone);
+    if (!eligible.ok) return denyChest(userId, eligible.error, eligible.status);
+    const sourceKey = streakChestSourceKey(milestone);
+    const result = await grantChestReward(userId, "streak", sourceKey, sourceKey);
+    const chestPayload = await buildChestResponse(userId);
+    return NextResponse.json({ ...result, ...chestPayload });
+  }
+
+  if (source === "week") {
+    const weekStart = body.weekStart?.trim() ?? "";
+    const eligible = await assertWeekChestEligible(userId, weekStart);
+    if (!eligible.ok) return denyChest(userId, eligible.error, eligible.status);
+    const sourceKey = weekChestSourceKey(weekStart);
+    const result = await grantChestReward(userId, "week", sourceKey, sourceKey);
+    const chestPayload = await buildChestResponse(userId);
+    return NextResponse.json({ ...result, ...chestPayload });
+  }
+
+  if (source === "quest") {
+    const action = body.action === "open" ? "open" : "mark";
+    const date = body.date?.trim() ?? "";
+
+    if (action === "open") {
+      // Prefer quest head; fall back to any ready (same as next).
       const { queue } = await listReadyChests(userId);
-      const head = queue[0];
+      const head = queue.find((i) => i.source === "quest") ?? queue[0];
       if (!head) {
         const chestPayload = await buildChestResponse(userId);
         return NextResponse.json({
@@ -202,95 +271,46 @@ export async function POST(request: NextRequest) {
         });
       }
       const granted = await grantFromReadyItem(userId, head);
-      if (isGrantError(granted)) {
-        return NextResponse.json({ error: granted.error }, { status: granted.status });
-      }
+      if (isGrantError(granted)) return denyChest(userId, granted.error, granted.status);
       const chestPayload = await buildChestResponse(userId);
       return NextResponse.json({ ...granted, ...chestPayload });
     }
 
-    if (source === "challenge") {
-      const weekStart = body.weekStart?.trim() ?? "";
-      const challengeKey = body.challengeKey?.trim() ?? "";
-      const eligible = await assertChallengeChestEligible(userId, weekStart, challengeKey);
-      if (!eligible.ok) {
-        return NextResponse.json({ error: eligible.error }, { status: eligible.status });
-      }
-      const sourceKey = challengeChestSourceKey(weekStart, challengeKey);
-      const result = await grantChestReward(userId, "challenge", sourceKey, sourceKey);
-      const chestPayload = await buildChestResponse(userId);
-      return NextResponse.json({ ...result, ...chestPayload });
+    const eligible = await assertQuestDayEligible(userId, date);
+    if (!eligible.ok) {
+      return NextResponse.json({ error: eligible.error }, { status: eligible.status });
     }
+    const dayKey = questDaySourceKey(date);
+    await markQuestDayComplete(userId, date, dayKey);
+    // Настроение по-прежнему не даёт второй зачёт. Тренировка с подходами — отдельный,
+    // один на день, и только если день ещё не зачтён залом.
+    await grantGymChestForDate(userId, date);
+    const chestPayload = await buildChestResponse(userId);
+    return NextResponse.json({
+      newlyGranted: false,
+      reward: null,
+      boosted: false,
+      boostKind: null,
+      ...chestPayload,
+    });
+  }
 
-    if (source === "streak") {
-      const milestone = Number(body.milestone);
-      const eligible = await assertStreakChestEligible(userId, milestone);
-      if (!eligible.ok) {
-        return NextResponse.json({ error: eligible.error }, { status: eligible.status });
-      }
-      const sourceKey = streakChestSourceKey(milestone);
-      const result = await grantChestReward(userId, "streak", sourceKey, sourceKey);
-      const chestPayload = await buildChestResponse(userId);
-      return NextResponse.json({ ...result, ...chestPayload });
-    }
+  return NextResponse.json({ error: "Неизвестный источник сундука" }, { status: 400 });
+}
 
-    if (source === "week") {
-      const weekStart = body.weekStart?.trim() ?? "";
-      const eligible = await assertWeekChestEligible(userId, weekStart);
-      if (!eligible.ok) {
-        return NextResponse.json({ error: eligible.error }, { status: eligible.status });
-      }
-      const sourceKey = weekChestSourceKey(weekStart);
-      const result = await grantChestReward(userId, "week", sourceKey, sourceKey);
-      const chestPayload = await buildChestResponse(userId);
-      return NextResponse.json({ ...result, ...chestPayload });
-    }
+export async function POST(request: NextRequest) {
+  try {
+    const { session, response } = await requireSession();
+    if (response) return response;
 
-    if (source === "quest") {
-      const action = body.action === "open" ? "open" : "mark";
-      const date = body.date?.trim() ?? "";
-
-      if (action === "open") {
-        // Prefer quest head; fall back to any ready (same as next).
-        const { queue } = await listReadyChests(userId);
-        const head = queue.find((i) => i.source === "quest") ?? queue[0];
-        if (!head) {
-          const chestPayload = await buildChestResponse(userId);
-          return NextResponse.json({
-            newlyGranted: false,
-            reward: null,
-            ...chestPayload,
-            error: "Нет готового сундука",
-          });
-        }
-        const granted = await grantFromReadyItem(userId, head);
-        if (isGrantError(granted)) {
-          return NextResponse.json({ error: granted.error }, { status: granted.status });
-        }
-        const chestPayload = await buildChestResponse(userId);
-        return NextResponse.json({ ...granted, ...chestPayload });
-      }
-
-      const eligible = await assertQuestDayEligible(userId, date);
-      if (!eligible.ok) {
-        return NextResponse.json({ error: eligible.error }, { status: eligible.status });
-      }
-      const dayKey = questDaySourceKey(date);
-      await markQuestDayComplete(userId, date, dayKey);
-      // Настроение по-прежнему не даёт второй зачёт. Тренировка с подходами — отдельный,
-      // один на день, и только если день ещё не зачтён залом.
-      await grantGymChestForDate(userId, date);
-      const chestPayload = await buildChestResponse(userId);
-      return NextResponse.json({
-        newlyGranted: false,
-        reward: null,
-        boosted: false,
-        boostKind: null,
-        ...chestPayload,
-      });
-    }
-
-    return NextResponse.json({ error: "Неизвестный источник сундука" }, { status: 400 });
+    const body = (await request.json().catch(() => ({}))) as GrantBody;
+    const userId = session.user.id;
+    // Тело читаем один раз внутри полёта: два ответа не делят один поток.
+    const shared = await coalesceReadyOpen(readyOpenCoalesceKey(userId, body), async () => {
+      const granted = await grantFromBody(userId, body);
+      return { status: granted.status, payload: await granted.json() };
+    });
+    return NextResponse.json(shared.payload, { status: shared.status });
   } catch (error) {
     console.error("rewards POST", error);
     return NextResponse.json({ error: "Не удалось открыть сундук" }, { status: 500 });
