@@ -1,4 +1,5 @@
 import { withSentryConfig } from "@sentry/nextjs";
+import type { NextConfig } from "next";
 import { readBuildStamp } from "./src/lib/read-build-identity.ts";
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
@@ -17,6 +18,11 @@ const distDir = process.env.NEXT_DIST_DIR?.trim() || ".next";
 const nextConfig = {
   ...(basePath ? { basePath } : {}),
   distDir,
+  poweredByHeader: false,
+  // pdfkit reads Helvetica.afm beside its own module. Webpack does not emit that
+  // file (.next/server/chunks/data/Helvetica.afm), so the server must require
+  // the package from node_modules.
+  serverExternalPackages: ["pdfkit"],
   trailingSlash: true,
   // NextAuth callbacks and API POSTs break when Next.js 308-redirects them to a trailing slash.
   skipTrailingSlashRedirect: true,
@@ -39,7 +45,7 @@ const nextConfig = {
       },
     ];
   },
-};
+} satisfies NextConfig;
 
 const sentryEnabled = Boolean(
   process.env.SENTRY_DSN?.trim() || process.env.NEXT_PUBLIC_SENTRY_DSN?.trim(),
