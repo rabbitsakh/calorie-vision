@@ -10,6 +10,7 @@ import {
 } from "@/lib/capacitor-local-reminders";
 import { withBasePath } from "@/lib/paths";
 import { urlBase64ToUint8Array } from "@/lib/push-client";
+import { ensureServiceWorkerRegistration } from "@/lib/register-service-worker";
 import type { PushReminderPrefs } from "@/lib/push-reminder-schedule";
 import { clearTimezoneCache } from "@/lib/use-timezone";
 
@@ -28,8 +29,8 @@ export type SubscribePushOptions = {
 };
 
 /**
- * Register the service worker, request permission if needed, and upsert
- * the push subscription on the server. On Capacitor APK — LocalNotifications.
+ * Подключает пуш: общий регистратор сервис-воркера, разрешение и подписка на сервере.
+ * В APK — локальные напоминания, без Web Push.
  */
 export async function subscribeBrowserPush(
   options: SubscribePushOptions = {},
@@ -77,7 +78,10 @@ export async function subscribeBrowserPush(
       return { ok: false, error: "Нет VAPID-ключа" };
     }
 
-    const registration = await navigator.serviceWorker.register(withBasePath("/sw.js"));
+    const registration = await ensureServiceWorkerRegistration();
+    if (!registration) {
+      return { ok: false, error: "Не удалось зарегистрировать сервис-воркер" };
+    }
     await navigator.serviceWorker.ready;
 
     const subscription = await registration.pushManager.subscribe({
