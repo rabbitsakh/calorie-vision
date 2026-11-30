@@ -49,11 +49,34 @@ jobs:
           DATABASE_URL: "mysql://user:pass@127.0.0.1:3306/ci"
           SKIP_ENV_VALIDATION: "1"
 
-  playwright-smoke:
-    # ubuntu-latest перешёл на 26.04, а Playwright 1.55 не ставит Chromium на эту ОС.
-    runs-on: ubuntu-24.04
-    needs: build
-    timeout-minutes: 25
+  # Обработчики meals, water, rewards, collection, account на тестовой MySQL.
+  # Сервис живёт только в этом job и не смотрит в прод.
+  api-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci-root-test
+          MYSQL_DATABASE: calorie_vision_test
+          MYSQL_USER: calorie
+          MYSQL_PASSWORD: calorie_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -ucalorie -pcalorie_test --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      CV_TEST_DATABASE_URL: mysql://calorie:calorie_test@127.0.0.1:3306/calorie_vision_test
+      DATABASE_URL: mysql://calorie:calorie_test@127.0.0.1:3306/calorie_vision_test
+      NEXTAUTH_SECRET: ci-secret-for-build
+      NEXTAUTH_URL: http://127.0.0.1:3000
+      AUTH_SECRET: ci-secret-for-build
+      FUNNEL_ANALYTICS: "off"
+      SKIP_ENV_VALIDATION: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -61,9 +84,45 @@ jobs:
           node-version: "24"
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - name: Проверка, что база локальная и тестовая
+        run: npx tsx e2e/assert-ci-database.ts
+      - name: Схема тестовой MySQL
+        run: npx prisma db push --skip-generate --accept-data-loss
+      - name: Интеграционные тесты обработчиков
+        run: npx tsx --test e2e/api-handlers.integration.test.ts
+
+  playwright-smoke:
+    # ubuntu-latest перешёл на 26.04, а Playwright 1.55 не ставит Chromium на эту ОС.
+    runs-on: ubuntu-24.04
+    needs: build
+    timeout-minutes: 40
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci-root-test
+          MYSQL_DATABASE: calorie_vision_test
+          MYSQL_USER: calorie
+          MYSQL_PASSWORD: calorie_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -ucalorie -pcalorie_test --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium webkit
       - name: Build and smoke test
         run: |
+          npx tsx e2e/assert-ci-database.ts
+          npx prisma db push --skip-generate --accept-data-loss
           npm run build
           npx next start -p 3000 &
           for i in $(seq 1 30); do
@@ -78,6 +137,9 @@ jobs:
         env:
           NEXTAUTH_SECRET: ci-secret-for-build
           AUTH_SECRET: ci-secret-for-build
-          DATABASE_URL: "mysql://user:pass@127.0.0.1:3306/ci"
+          CV_TEST_DATABASE_URL: mysql://calorie:calorie_test@127.0.0.1:3306/calorie_vision_test
+          DATABASE_URL: mysql://calorie:calorie_test@127.0.0.1:3306/calorie_vision_test
+          NEXTAUTH_URL: http://127.0.0.1:3000
+          FUNNEL_ANALYTICS: "off"
           SKIP_ENV_VALIDATION: "1"
           PLAYWRIGHT_BASE_URL: http://127.0.0.1:3000

@@ -1,12 +1,17 @@
 import { defineConfig, devices } from "@playwright/test";
+import { IPHONE_STORAGE_PATH } from "./e2e/iphone-user";
 
 /**
- * Guest critical-path E2E: landing, login, not-found, auth-gated profile/ration.
- * Run: npx playwright test
- * Requires a running app (`npm run build && npm start`) or `PLAYWRIGHT_BASE_URL`.
+ * Гостевые сценарии остаются на Desktop Chrome.
+ * Проект iphone — WebKit, устройство iPhone: вода и сундук.
+ * Для них нужны запущенное приложение и CV_TEST_DATABASE_URL
+ * (локальная тестовая MySQL, не прод).
+ * Запуск: npx playwright test
  */
 export default defineConfig({
   testDir: "./e2e",
+  testMatch: "**/*.spec.ts",
+  globalSetup: "./e2e/global-setup.ts",
   timeout: 60_000,
   expect: { timeout: 15_000 },
   fullyParallel: false,
@@ -17,5 +22,19 @@ export default defineConfig({
     baseURL: process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3000",
     trace: "on-first-retry",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    {
+      name: "chromium",
+      testIgnore: /iphone-.*\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "iphone",
+      testMatch: /iphone-.*\.spec\.ts/,
+      use: {
+        ...devices["iPhone 13"],
+        storageState: IPHONE_STORAGE_PATH,
+      },
+    },
+  ],
 });
