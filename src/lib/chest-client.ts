@@ -1,8 +1,10 @@
 import { withBasePath } from "@/lib/paths";
 import { notifyChestInbox } from "@/lib/chest-inbox";
+import { notifyChestQueueRefresh } from "@/lib/chest-queue-refresh";
 import { isLikelyOfflineError } from "@/lib/connectivity";
 import { trackChestOpenedGoal, trackGamChestOpenGoal, trackMetaChestGoal } from "@/lib/metrika-funnel";
 import type { ChestMeterModel } from "@/lib/chest-progress";
+import type { ReadyChestItem } from "@/lib/chest-ready-queue";
 import { enqueueRewardsDraft } from "@/lib/rewards-draft-queue";
 import type { ChestSource, RewardRarity } from "@/lib/rewards";
 
@@ -109,19 +111,116 @@ function persistPending(): void {
   writePendingToStorage(pendingMeta);
 }
 
-/**
- * Open a chest via API. Meta rewards are buffered until
- * {@link flushPendingMetaChests} (call after the primary celebration closes).
- */
-export async function openChest(args: OpenChestArgs): Promise<OpenChestResult | null> {
+type ReadyPayload = {
+  questDayCount?: number;
+  openedQuestChests?: number;
+  nextChestIn?: number;
+  readyCount?: number;
+  chest?: ChestMeterModel;
+};
+
+/** Один полёт на одинаковое открытие: пачка тапов не становится пачкой POST. */
+const openFlights = new Map<string, Promise<OpenChestResult | null>>();
+
+function isOpenAttempt(args: OpenChestArgs): boolean {
+  if (args.action === "mark") return false;
+  if (args.source === "quest" && args.action !== "open") return false;
+  return true;
+}
+
+function openFlightKey(args: OpenChestArgs): string {
+  return [
+    args.source,
+    args.action ?? "",
+    args.date ?? "",
+    args.weekStart ?? "",
+    args.challengeKey ?? "",
+    args.milestone ?? "",
+  ].join("\u001f");
+}
+
+function queueHasOpen(args: OpenChestArgs, queue: ReadyChestItem[]): boolean {
+  if (queue.length === 0) return false;
+  if (args.source === "next" || (args.source === "quest" && args.action === "open")) return true;
+  return queue.some((item) => {
+    if (item.source !== args.source) return false;
+    if (args.source === "streak" && args.milestone != null && item.milestone !== args.milestone) {
+      return false;
+    }
+    if (
+      (args.source === "week" || args.source === "challenge") &&
+      args.weekStart &&
+      item.weekStart !== args.weekStart
+    ) {
+      return false;
+    }
+    if (args.source === "challenge" && args.challengeKey && item.challengeKey !== args.challengeKey) {
+      return false;
+    }
+    return true;
+  });
+}
+
+function snapshotResult(data: ReadyPayload): OpenChestResult {
+  return {
+    newlyGranted: false,
+    reward: null,
+    questDayCount: data.questDayCount,
+    nextChestIn: data.nextChestIn ?? data.chest?.nextIn,
+    readyCount: data.readyCount ?? data.chest?.readyCount,
+    openedQuestChests: data.openedQuestChests,
+    chest: data.chest,
+  };
+}
+
+function queueOffline(args: OpenChestArgs): OpenChestResult {
+  enqueueRewardsDraft({
+    source: args.source,
+    action: args.action,
+    date: args.date,
+    weekStart: args.weekStart,
+    challengeKey: args.challengeKey,
+    milestone: args.milestone,
+  });
+  return { newlyGranted: false, reward: null, queuedOffline: true };
+}
+
+/** Свежий список готовых. `"offline"` — сеть пропала, POST не шлём. */
+async function lookUpReady(): Promise<ReadyPayload | "offline" | null> {
+  try {
+    const resp = await fetch(withBasePath("/api/rewards"), { cache: "no-store" });
+    if (!resp.ok) return null;
+    return (await resp.json()) as ReadyPayload;
+  } catch (err) {
+    if (isLikelyOfflineError(err)) return "offline";
+    return null;
+  }
+}
+
+async function performOpenChest(args: OpenChestArgs): Promise<OpenChestResult | null> {
   hydratePendingMetaChests();
   try {
+    if (isOpenAttempt(args)) {
+      const looked = await lookUpReady();
+      if (looked === "offline") return queueOffline(args);
+      const queue = looked?.chest?.queue;
+      if (looked && queue && !queueHasOpen(args, queue)) {
+        return snapshotResult(looked);
+      }
+    }
+
     const resp = await fetch(withBasePath("/api/rewards"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(args),
     });
-    if (!resp.ok) return null;
+    if (!resp.ok) {
+      // Ошибка не должна оставлять док в «готов». Перечитываем очередь.
+      notifyChestQueueRefresh();
+      const fresh = await lookUpReady();
+      if (fresh && fresh !== "offline") return snapshotResult(fresh);
+      return null;
+    }
     const data = (await resp.json()) as OpenChestResult;
     if (data.reward) {
       trackChestOpenedGoal();
@@ -141,23 +240,27 @@ export async function openChest(args: OpenChestArgs): Promise<OpenChestResult | 
     return data;
   } catch (err) {
     // Wave R/O — don't drop mark/open silently when the APK is offline.
-    if (isLikelyOfflineError(err)) {
-      enqueueRewardsDraft({
-        source: args.source,
-        action: args.action,
-        date: args.date,
-        weekStart: args.weekStart,
-        challengeKey: args.challengeKey,
-        milestone: args.milestone,
-      });
-      return {
-        newlyGranted: false,
-        reward: null,
-        queuedOffline: true,
-      };
-    }
+    if (isLikelyOfflineError(err)) return queueOffline(args);
     return null;
   }
+}
+
+/**
+ * Open a chest via API. Meta rewards are buffered until
+ * {@link flushPendingMetaChests} (call after the primary celebration closes).
+ * Одинаковые вызовы делят один запрос. Неготовый сундук на сервер не уходит.
+ */
+export async function openChest(args: OpenChestArgs): Promise<OpenChestResult | null> {
+  const key = openFlightKey(args);
+  const existing = openFlights.get(key);
+  if (existing) return existing;
+  const pending = Promise.resolve()
+    .then(() => performOpenChest(args))
+    .finally(() => {
+      if (openFlights.get(key) === pending) openFlights.delete(key);
+    });
+  openFlights.set(key, pending);
+  return pending;
 }
 
 /**
@@ -221,5 +324,6 @@ export function presentChestGrant(
 export function resetPendingMetaChestsForTests(): void {
   pendingMeta = [];
   hydrated = false;
+  openFlights.clear();
   writePendingToStorage([]);
 }

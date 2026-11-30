@@ -130,3 +130,48 @@ export async function listReadyChests(userId: string): Promise<{
 
   return { queue, questDayCount, openedQuestChests, todayMarked: Boolean(todayMarkedRow) };
 }
+
+const inflightOpens = new Map<string, Promise<unknown>>();
+
+/** Ключ одного открытия: параллельные POST с тем же телом делают одну выдачу. */
+export function readyOpenCoalesceKey(
+  userId: string,
+  body: {
+    source?: string;
+    action?: string;
+    date?: string;
+    weekStart?: string;
+    challengeKey?: string;
+    milestone?: number;
+  },
+): string {
+  return [
+    userId,
+    body.source ?? "",
+    body.action ?? "",
+    body.date ?? "",
+    body.weekStart ?? "",
+    body.challengeKey ?? "",
+    Number.isFinite(body.milestone) ? String(body.milestone) : "",
+  ].join("\u001f");
+}
+
+/**
+ * Пока первый запрос не закончился, повтор с тем же ключом получает тот же результат.
+ * После завершения новый вызов идёт заново — следующий сундук в очереди не теряется.
+ */
+export function coalesceReadyOpen<T>(key: string, run: () => Promise<T>): Promise<T> {
+  const existing = inflightOpens.get(key) as Promise<T> | undefined;
+  if (existing) return existing;
+  const pending = Promise.resolve()
+    .then(run)
+    .finally(() => {
+      if (inflightOpens.get(key) === pending) inflightOpens.delete(key);
+    });
+  inflightOpens.set(key, pending);
+  return pending;
+}
+
+export function resetReadyOpenCoalesceForTests(): void {
+  inflightOpens.clear();
+}
