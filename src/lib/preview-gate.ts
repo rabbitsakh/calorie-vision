@@ -38,6 +38,24 @@ export type PreviewAccessInput = {
   forwardedHost: string | null;
 };
 
+type HeaderSource = { get(name: string): string | null };
+
+/**
+ * Решение только по Host и X-Forwarded-Host.
+ * X-Forwarded-For, X-Real-IP и адрес сокета не читаем: nginx делает
+ * proxy_pass на 127.0.0.1 и всё равно проставляет Host calorievision.ru.
+ */
+export function previewAccessFromHeaders(
+  nodeEnv: string | undefined,
+  headers: HeaderSource,
+): PreviewAccessInput {
+  return {
+    nodeEnv,
+    host: headers.get("host"),
+    forwardedHost: headers.get("x-forwarded-host"),
+  };
+}
+
 /**
  * true — этот запрос к превью надо закрыть.
  * В development страницы открыты.

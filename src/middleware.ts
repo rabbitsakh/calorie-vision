@@ -3,6 +3,7 @@ import {
   NEXT_ACTION_REJECTION,
   isNextActionProbe,
   isPreviewPath,
+  previewAccessFromHeaders,
   shouldHidePreviewPage,
 } from "@/lib/preview-gate";
 
@@ -14,8 +15,9 @@ const CLOSED_PREVIEW_PATH = "/__closed-preview";
  * Server action в приложении нет, и Next иначе логирует failed-to-find-server-action.
  * Ответ отдаём сразу, до обработчика действия.
  *
- * Публичные /dev и /e2e уводим на not-found. Прямой loopback не трогаем:
- * Playwright в CI открывает эти страницы у `next start` на 127.0.0.1.
+ * Публичные /dev и /e2e уводим на not-found. Исключение — заголовок Host
+ * с loopback (Playwright бьёт в next start на 127.0.0.1), не адрес сокета.
+ * nginx проксирует на 127.0.0.1, но ставит Host: calorievision.ru — это 404.
  */
 export function middleware(request: NextRequest) {
   if (isNextActionProbe(request.headers.get("next-action"))) {
@@ -27,11 +29,7 @@ export function middleware(request: NextRequest) {
 
   if (
     isPreviewPath(request.nextUrl.pathname) &&
-    shouldHidePreviewPage({
-      nodeEnv: process.env.NODE_ENV,
-      host: request.headers.get("host"),
-      forwardedHost: request.headers.get("x-forwarded-host"),
-    })
+    shouldHidePreviewPage(previewAccessFromHeaders(process.env.NODE_ENV, request.headers))
   ) {
     const url = request.nextUrl.clone();
     url.pathname = CLOSED_PREVIEW_PATH;
