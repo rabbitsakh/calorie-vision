@@ -23,11 +23,10 @@ import {
   kindUsesRestTimer,
   type ExerciseKind,
 } from "@/lib/workouts/exercise-kind";
-import { sessionBillableElapsedSec } from "@/lib/day-facts";
 import { notifyWorkoutDayChanged } from "@/lib/workout-day-refresh";
 import {
   applyResume,
-  formatSessionClock,
+  liveWorkoutElapsedLabel,
 } from "@/lib/workouts/session-clock";
 import {
   browserResumeStorage,
@@ -1063,10 +1062,14 @@ export function WorkoutsView({
   }, [liveClockId, liveClockRunning]);
 
   const liveElapsedLabel = useMemo(() => {
-    if (!detail?.startedAt) return detail?.elapsedLabel ?? "00:00";
     void clockTick;
-    const sec = sessionBillableElapsedSec(detail);
-    return formatSessionClock(sec);
+    if (!detail?.startedAt) return detail?.elapsedLabel ?? "00:00";
+    return liveWorkoutElapsedLabel({
+      startedAt: detail.startedAt,
+      endedAt: detail.endedAt ?? null,
+      pausedAt: detail.pausedAt ?? null,
+      pausedMs: detail.pausedMs ?? 0,
+    });
   }, [detail, clockTick]);
 
   const patchSessionTimes = async (times: { startedAt: string; endedAt: string }) => {
