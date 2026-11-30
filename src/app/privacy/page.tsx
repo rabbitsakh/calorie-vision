@@ -1,13 +1,9 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalDocument } from "@/components/LegalDocument";
 import { withBasePath } from "@/lib/paths";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Политика конфиденциальности",
-  description:
-    "Какие данные собирает Calorie Vision (calorievision.ru), зачем обрабатывает и какие у вас права.",
-};
+export const metadata = pageMetadata("privacy");
 
 export default function PrivacyPage() {
   return (

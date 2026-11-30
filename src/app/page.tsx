@@ -4,6 +4,9 @@ import { CapacitorSkipLanding } from "@/components/CapacitorSkipLanding";
 import { LandingPage } from "@/components/LandingPage";
 import { ReferralCapture } from "@/components/ReferralCapture";
 import { authOptions } from "@/lib/auth-options";
+import { landingJsonLd, pageMetadata } from "@/lib/seo";
+
+export const metadata = pageMetadata("home");
 
 type HomeProps = {
   searchParams?: Promise<{ ref?: string }>;
@@ -20,6 +23,7 @@ export default async function HomePage({ searchParams }: HomeProps) {
 
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: landingJsonLd() }} />
       <ReferralCapture />
       {/* Capacitor shell: skip marketing → welcome or login */}
       <CapacitorSkipLanding />

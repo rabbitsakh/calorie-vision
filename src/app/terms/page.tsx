@@ -1,12 +1,9 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalDocument } from "@/components/LegalDocument";
 import { withBasePath } from "@/lib/paths";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Условия использования",
-  description: "Правила пользования сервисом Calorie Vision (calorievision.ru).",
-};
+export const metadata = pageMetadata("terms");
 
 export default function TermsPage() {
   return (

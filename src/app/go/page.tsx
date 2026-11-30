@@ -1,29 +1,14 @@
 import type { Metadata } from "next";
 import { GoLanding } from "@/components/GoLanding";
+import { pageMetadata } from "@/lib/seo";
 import { parseSignupAttribution } from "@/lib/signup-attribution";
 
-const title = "Фото еды → калории и БЖУ";
-const description =
-  "Сфотографируйте еду — калории и БЖУ за секунды. ИИ-тренер, программы и карта мышц в том же приложении. Бесплатно.";
+const seo = pageMetadata("go");
 
 export const metadata: Metadata = {
-  title,
-  description,
-  openGraph: {
-    title: "Calorie Vision — фото еды, калории и зал",
-    description,
-    url: "/go",
-    type: "website",
-    locale: "ru_RU",
-    images: [{ url: "/icon-512.png", width: 512, height: 512, alt: "Calorie Vision" }],
-  },
-  twitter: {
-    card: "summary",
-    title: "Calorie Vision — фото еды, калории и зал",
-    description,
-    images: ["/icon-512.png"],
-  },
-  alternates: { canonical: "/go" },
+  ...seo,
+  openGraph: seo.openGraph,
+  twitter: seo.twitter,
 };
 
 type Props = {

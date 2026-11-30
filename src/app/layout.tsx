@@ -7,23 +7,28 @@ import { StaleServerActionReload } from "@/components/StaleServerActionReload";
 import { Providers } from "@/components/Providers";
 import { YandexMetrikaGate } from "@/components/YandexMetrikaGate";
 import { bodyFont, displayFont } from "@/lib/app-fonts";
+import {
+  DEFAULT_OG_IMAGE,
+  OG_HEIGHT,
+  OG_WIDTH,
+  SITE_DESCRIPTION,
+  SITE_NAME,
+  SITE_TITLE,
+} from "@/lib/seo";
 import { getSiteOrigin } from "@/lib/site-url";
 import { resolveMetrikaId } from "@/lib/yandex-metrika";
 import "./globals.css";
 
 const siteOrigin = getSiteOrigin();
-const siteTitle = "Calorie Vision — калории и КБЖУ по фото еды";
-const siteDescription =
-  "Сфотографируйте еду — Calorie Vision распознает порцию и КБЖУ, сохранит день в дневнике и поможет с залом. Веб и Android в RuStore.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteOrigin),
   title: {
-    default: siteTitle,
-    template: "%s · Calorie Vision",
+    default: SITE_TITLE,
+    template: `%s · ${SITE_NAME}`,
   },
-  description: siteDescription,
-  applicationName: "Calorie Vision",
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
   keywords: [
     "калории по фото",
     "счётчик калорий",
@@ -32,25 +37,26 @@ export const metadata: Metadata = {
     "распознавание еды",
     "Calorie Vision",
   ],
-  authors: [{ name: "Calorie Vision", url: siteOrigin }],
-  creator: "Calorie Vision",
+  authors: [{ name: SITE_NAME, url: siteOrigin }],
+  creator: SITE_NAME,
+  // title, description и url задаёт каждая страница: иначе og:title и canonical
+  // всех маршрутов склеиваются с главной.
   openGraph: {
     type: "website",
     locale: "ru_RU",
-    url: siteOrigin,
-    siteName: "Calorie Vision",
-    title: siteTitle,
-    description: siteDescription,
-    images: [{ url: "/icon-512.png", width: 512, height: 512, alt: "Calorie Vision" }],
+    siteName: SITE_NAME,
+    images: [
+      {
+        url: DEFAULT_OG_IMAGE,
+        width: OG_WIDTH,
+        height: OG_HEIGHT,
+        alt: SITE_TITLE,
+      },
+    ],
   },
   twitter: {
-    card: "summary",
-    title: siteTitle,
-    description: siteDescription,
-    images: ["/icon-512.png"],
-  },
-  alternates: {
-    canonical: "/",
+    card: "summary_large_image",
+    images: [DEFAULT_OG_IMAGE],
   },
   robots: {
     index: true,
