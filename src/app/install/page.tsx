@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { ApkDownloadLink } from "@/components/ApkDownloadLink";
 import { InstallPageClient } from "@/components/InstallPageClient";
@@ -11,12 +10,9 @@ import {
 } from "@/lib/android-install";
 import { readHostedApkReleaseLabel } from "@/lib/read-apk-manifest";
 import { withBasePath } from "@/lib/paths";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Установка",
-  description:
-    "Установите Calorie Vision на экран «Домой» или скачайте Android APK — без App Store и Google Play.",
-};
+export const metadata = pageMetadata("install");
 
 export default function InstallPage() {
   const apkUrl = getApkDownloadUrl();

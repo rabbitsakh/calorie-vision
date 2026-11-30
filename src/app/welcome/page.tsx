@@ -83,7 +83,7 @@ export default function WelcomePage() {
   if (!ready || !showSlider) {
     return (
       <main className="app-welcome app-welcome--boot">
-        <p className="app-welcome-boot-copy">Открываем Calorie Vision…</p>
+        <h1 className="app-welcome-boot-copy">Открываем Calorie Vision…</h1>
       </main>
     );
   }

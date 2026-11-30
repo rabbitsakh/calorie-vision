@@ -1,10 +1,7 @@
-import type { Metadata } from "next";
 import { GuestTryClient } from "@/components/GuestTryClient";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Попробовать без входа",
-  description: "1–2 фото еды без регистрации: порция и КБЖУ за секунды.",
-};
+export const metadata = pageMetadata("try");
 
 export default function TryPage() {
   return <GuestTryClient />;

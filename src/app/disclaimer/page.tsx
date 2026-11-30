@@ -1,13 +1,9 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalDocument } from "@/components/LegalDocument";
 import { withBasePath } from "@/lib/paths";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Медицинский дисклеймер",
-  description:
-    "Calorie Vision не является медицинской консультацией. Оценки калорий и норм носят справочный характер.",
-};
+export const metadata = pageMetadata("disclaimer");
 
 export default function DisclaimerPage() {
   return (
