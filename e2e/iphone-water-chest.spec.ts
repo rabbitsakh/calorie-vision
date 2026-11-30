@@ -13,6 +13,8 @@ test.describe("iPhone WebKit", () => {
   test.skip(!hasTestDatabase, "Нет CV_TEST_DATABASE_URL — сценарий только с тестовой MySQL");
 
   test.beforeEach(async ({ page }) => {
+    // Бесконечная анимация «Забрать» иначе не даёт Playwright нажать кнопку.
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.addInitScript(() => {
       localStorage.setItem("cv-onboarding-v1", "1");
       localStorage.setItem("water-onboarding-tip", "1");
