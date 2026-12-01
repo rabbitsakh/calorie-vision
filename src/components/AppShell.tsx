@@ -1,6 +1,8 @@
 "use client";
 
 import "@/styles/app-screens.css";
+import "@/styles/wardrobe.css";
+import { WardrobeSkinBridge } from "@/components/wardrobe/WardrobeSkinBridge";
 import { AuthPanel } from "@/components/AuthPanel";
 import { OutboxRuntime } from "@/components/OutboxRuntime";
 import { SyncStatusBadge } from "@/components/SyncStatusBadge";
@@ -128,6 +130,7 @@ export function AppShell({
   }, [pathname]);
 
   return (
+    <WardrobeSkinBridge>
     <FoodAddHost date={date} enabled={foodAddEnabled}>
       <div className="cv-app-frame">
         <main
@@ -226,6 +229,7 @@ export function AppShell({
         <RuStoreReviewPrompt />
       </div>
     </FoodAddHost>
+    </WardrobeSkinBridge>
   );
 }
 

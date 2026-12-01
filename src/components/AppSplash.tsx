@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { BrandMark } from "@/components/BrandMark";
 import { LiveMascot } from "@/components/LiveMascot";
-import { resolveMascotSkin } from "@/lib/mascot-skin";
+import { useMascotSkinOverrides } from "@/lib/mascot-skin-context";
 import {
   buildPersonalSplashTip,
   pickSplashTip,
@@ -91,7 +91,8 @@ export function AppSplash({
 
   const statusLabel = splashStatusLabel(phase, status);
   const pose = splashMascotPose(phase, streak);
-  const skin = resolveMascotSkin();
+  const { skinOverride } = useMascotSkinOverrides();
+  const skinKey = skinOverride ?? "auto";
 
   const inner = (
     <div className="app-splash-inner relative z-10 flex w-full max-w-sm flex-col items-center px-6 text-center">
@@ -100,11 +101,10 @@ export function AppSplash({
         <span className="app-splash-wordmark">Calorie Vision</span>
       </div>
 
-      <div className="app-splash-mascot relative mt-8" key={`${pose}-${skin}`}>
+      <div className="app-splash-mascot relative mt-8" key={`${pose}-${skinKey}`}>
         <span className="app-splash-mascot-glow" aria-hidden />
         <LiveMascot
           pose={pose}
-          skin={skin}
           size="xl"
           title="Талисман"
           entrance

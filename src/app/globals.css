@@ -2,57 +2,79 @@
 
 :root {
   color-scheme: light;
-  /* Surfaces — cream + teal. Dark twin lives in prefers-color-scheme below the file. */
-  --background: #f5f3ee;
-  --foreground: #14181f;
-  --ink: #14181f;
+  /* Стиль «Сочный»: тёплый крем, бирюза, коралл. Тёмная пара — ниже по файлу. */
+  --background: #fff7ef;
+  --foreground: #1f1a16;
+  --ink: #1f1a16;
   --card: #ffffff;
-  --surface-chrome: rgba(255, 252, 248, 0.96);
+  --surface-chrome: rgba(255, 251, 246, 0.94);
   --surface-elevated: #ffffff;
-  --surface-mist: #eef6f2;
-  --surface-warm: #f8f3eb;
-  --surface-panel: #fbfaf7;
-  --on-ink: #f4faf8;
-  --muted: #5a635c;
-  --muted-strong: #2c3530;
+  --surface-mist: #eaf6f0;
+  --surface-warm: #fff0e3;
+  --surface-panel: #fffbf6;
+  --on-ink: #fff7ef;
+  --muted: #6e6259;
+  --muted-strong: #3a322b;
 
-  /* Brand — teal family only (no indigo/violet product accents) */
-  --accent: #0d7377;
-  --accent-hover: #14919b;
-  /* Button fill stays dark enough for white text (WCAG AA) in both themes. */
-  --accent-fill: #0d7377;
-  --accent-fill-hover: #0a5c5f;
+  /* Ссылки и шкалы. Заливка кнопки темнее, чтобы белый текст держал AA. */
+  --accent: #0b7a72;
+  --accent-hover: #0f8c82;
+  --accent-fill: #0b7a72;
+  --accent-fill-hover: #09625c;
   --on-accent: #ffffff;
-  --accent-soft: #d4f0ec;
-  --accent-ink: #0f5c5e;
-  --accent-water: #0284c7;
-  --accent-water-soft: #e0f2fe;
-  --accent-streak: #d97706;
-  --accent-streak-soft: #fffbeb;
-  --accent-summary: #0d7377;
-  --accent-summary-soft: #e3f6f2;
-  /* Macros: protein=teal, fat=amber, carbs=cyan (same family as water) */
-  --accent-protein: #0d7377;
-  --accent-fat: #d97706;
-  --accent-carbs: #0891b2;
-  --accent-carbs-soft: #cffafe;
+  --accent-soft: #d8f2ea;
+  --accent-ink: #0a5f59;
+  --accent-water: #0b72b5;
+  --accent-water-soft: #e3f3ff;
+  /* #b4530a чуть темнее макета #b5560a: метка серии на --accent-streak-soft иначе 4.38:1. */
+  --accent-streak: #b4530a;
+  --accent-streak-soft: #fff0e3;
+  --accent-summary: #0b7a72;
+  --accent-summary-soft: #e3f6f0;
+  /* Буквы Б/Ж/У — текстовые оттенки. Полоски берут --accent-*-fill. */
+  --accent-protein: #b84a2e;
+  --accent-fat: #9a5a00;
+  --accent-carbs: #0b7495;
+  --accent-carbs-soft: #dff3f8;
+  --accent-protein-fill: #e2593a;
+  --accent-fat-fill: #c46f00;
+  --accent-carbs-fill: #1c93b5;
+  --accent-water-fill: #2389cc;
 
-  --border-quiet: rgba(13, 115, 119, 0.14);
-  --border-hairline: rgba(44, 53, 48, 0.08);
+  --border-quiet: rgba(11, 122, 114, 0.14);
+  --border-hairline: rgba(31, 26, 22, 0.07);
   /* Alias for hairline borders (Assistant / gym; RuStore shell also uses --line) */
   --line: var(--border-hairline);
-  --success: #0d7377;
-  --warn: #d97706;
-  --warn-soft: #fff7ed;
+  --success: #0b7a72;
+  --warn: #b45309;
+  --warn-soft: #fff3e6;
   --warn-ink: #7c4a03;
   --danger: #b42318;
   --danger-fill: #b42318;
   --danger-soft: #fde8e6;
   --danger-ink: #7f1d1d;
   --on-danger: #ffffff;
-  --scrim: rgba(16, 24, 22, 0.48);
-  --stage-from: #0f5c5e;
-  --stage-to: #0a1f1e;
+  --scrim: rgba(31, 20, 12, 0.48);
+  --stage-from: #0b7a72;
+  --stage-to: #0a2b28;
+  /* Декор, не для текста: манго на белом около 2:1. */
+  --mango: #ff9f43;
+  --coral: #e8603f;
+  --chip-warm: #fff0e3;
+  --chip-warm-ink: #9a4a12;
+  --hero-from: #0b7a72;
+  --hero-via: #12846c;
+  --hero-to: #2e8f5e;
+  --hero-gradient: linear-gradient(140deg, var(--hero-from) 0%, var(--hero-via) 55%, var(--hero-to) 100%);
+  --on-hero: #ffffff;
+  --hero-scrim: rgba(0, 0, 0, 0.18);
+  --hero-glow: rgba(255, 255, 255, 0.12);
+  --fab-from: #e2593a;
+  --fab-to: #d9452f;
+  --fab-gradient: linear-gradient(135deg, var(--fab-from), var(--fab-to));
+  --app-wash:
+    radial-gradient(120% 60% at 100% 0%, rgba(255, 214, 180, 0.55) 0%, rgba(255, 214, 180, 0) 60%),
+    radial-gradient(90% 50% at 0% 10%, rgba(196, 238, 224, 0.6) 0%, rgba(196, 238, 224, 0) 60%);
 
   /* Offline chrome — same glass family as assistant banner (Wave D3) */
   --offline-glass-bg: rgba(255, 248, 230, 0.72);
@@ -70,11 +92,14 @@
 
   --radius-sm: 0.625rem;
   --radius-md: 0.875rem;
-  --radius-control: 0.875rem;
+  --radius-control: 1rem;
   --radius-lg: 1.25rem;
-  --radius-card: 1.625rem;
-  --radius-panel: 1.625rem;
+  --radius-card: 1.75rem;
+  --radius-panel: 1.75rem;
   --radius-pill: 999px;
+  --radius-hero: 2rem;
+  --radius-tile: 1.5rem;
+  --radius-photo: 1.25rem;
 
   --font-body: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-display: "Unbounded", var(--font-body);
@@ -87,11 +112,22 @@
   --type-body-size: 1rem;
   --type-body-leading: 1.45;
   --type-caption-size: 0.75rem;
-  --chart-weight: #0284c7;
-  --chart-weight-track: #bae6fd;
-  --chart-marker: #f59e0b;
+  --type-display-size: 1.625rem;
+  --type-display-weight: 700;
+  --type-display-tracking: -0.02em;
+  --type-number-xl-size: 1.875rem;
+  --type-number-lg-size: 1.5rem;
+  --type-number-weight: 700;
+  --type-number-tracking: -0.03em;
+  --type-title-size: 1.0625rem;
+  --type-title-weight: 800;
+  --type-meta-size: 0.75rem;
+  --type-meta-weight: 600;
+  --chart-weight: #0b72b5;
+  --chart-weight-track: #cfe8fa;
+  --chart-marker: #ff9f43;
   --chart-marker-ink: #0f172a;
-  --chart-line: #0d7377;
+  --chart-line: #0b7a72;
   --art-burst-1: #5eead4;
   --art-burst-2: #14b8a6;
   --art-burst-3: #f59e0b;
@@ -192,19 +228,26 @@
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
 
-  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.03), 0 10px 28px rgba(13, 115, 119, 0.06);
-  --shadow-sheet: 0 -8px 28px rgba(16, 24, 22, 0.12);
+  --shadow-card: 0 1px 2px rgba(60, 30, 10, 0.04), 0 14px 34px rgba(150, 80, 30, 0.10);
+  --shadow-sheet: 0 -8px 28px rgba(60, 30, 10, 0.12);
   --shadow-quiet: none;
+  --shadow-hero: 0 18px 40px rgba(11, 122, 114, 0.28);
+  --shadow-fab: 0 10px 24px rgba(217, 69, 47, 0.38);
+  --shadow-press: 0 4px 12px rgba(150, 80, 30, 0.12);
   --control-h: 56px;
   --chip-h: 44px;
   --motion-fast: 180ms;
   --motion: 200ms;
   --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --motion-slow: 420ms;
+  --motion-ring: 700ms;
+  --motion-press: 120ms;
 
-  /* Shared panel wash — ration / plan / stats / sheets */
+  /* Панель: тёплый край и мятная середина, тот же формат «радиал + линейный». */
   --panel-wash:
-    radial-gradient(ellipse 110% 70% at 0% 0%, rgba(20, 184, 166, 0.14), transparent 52%),
-    linear-gradient(180deg, #fbfaf7 0%, #eef6f2 55%, #f7f4ef 100%);
+    radial-gradient(ellipse 110% 70% at 100% 0%, rgba(255, 214, 180, 0.55), transparent 60%),
+    linear-gradient(180deg, #fffbf6 0%, #eaf6f0 55%, #fff7ef 100%);
 }
 
 * {
@@ -414,10 +457,10 @@ body {
   overflow-x: hidden;
   overscroll-behavior-y: none;
   color: var(--foreground);
-  background:
-    radial-gradient(ellipse 100% 60% at 8% -12%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 58%),
-    linear-gradient(180deg, var(--surface-panel) 0%, var(--background) 40%, var(--surface-warm) 100%);
-  background-attachment: fixed;
+  background-color: var(--background);
+  background-image: var(--app-wash);
+  background-repeat: no-repeat;
+  background-size: 100% 100vh;
   font-family: var(--font-body), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   min-height: 100vh;
   font-variant-numeric: tabular-nums;
@@ -4432,6 +4475,116 @@ html[data-theme="dark"] .gym-session-scene .bg-white,
   color: var(--accent-ink);
 }
 
+/* Новые роли «Сочного». В компоненты их подставят D2 и D3. */
+.ds-display {
+  margin: 0;
+  font-family: var(--font-display), var(--font-body), sans-serif;
+  font-size: var(--type-display-size);
+  font-weight: var(--type-display-weight);
+  letter-spacing: var(--type-display-tracking);
+  line-height: 1.15;
+  color: var(--foreground);
+}
+
+.ds-number-xl,
+.ds-number-lg {
+  margin: 0;
+  font-family: var(--font-display), var(--font-body), sans-serif;
+  font-weight: var(--type-number-weight);
+  letter-spacing: var(--type-number-tracking);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  color: var(--foreground);
+}
+
+.ds-number-xl {
+  font-size: var(--type-number-xl-size);
+}
+
+.ds-number-lg {
+  font-size: var(--type-number-lg-size);
+}
+
+.ds-title {
+  margin: 0;
+  font-family: var(--font-body), sans-serif;
+  font-size: var(--type-title-size);
+  font-weight: var(--type-title-weight);
+  line-height: 1.3;
+  color: var(--foreground);
+}
+
+.ds-meta {
+  margin: 0;
+  font-family: var(--font-body), sans-serif;
+  font-size: var(--type-meta-size);
+  font-weight: var(--type-meta-weight);
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+/* Только transform, opacity и stroke-dashoffset — без width/height/box-shadow. */
+@keyframes cv-press {
+  0% { transform: scale(1); }
+  50% { transform: scale(0.96); }
+  100% { transform: scale(1); }
+}
+
+@keyframes cv-pop-in {
+  from { opacity: 0; transform: scale(0.92); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes cv-fade-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes cv-ring-fill {
+  from { stroke-dashoffset: var(--ring-from); }
+  to { stroke-dashoffset: var(--ring-to); }
+}
+
+@keyframes cv-wave {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+@keyframes cv-wobble {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(4deg); }
+}
+
+.cv-anim-press {
+  animation: cv-press var(--motion-press) var(--motion-ease) both;
+}
+
+.cv-anim-pop-in {
+  animation: cv-pop-in var(--motion) var(--motion-spring) both;
+}
+
+.cv-anim-fade-up {
+  animation: cv-fade-up var(--motion) var(--motion-ease) both;
+}
+
+.cv-anim-ring {
+  animation: cv-ring-fill var(--motion-ring) var(--motion-ease) forwards;
+}
+
+.cv-anim-wobble {
+  animation: cv-wobble var(--motion-slow) var(--motion-ease) infinite;
+}
+
+/* Волна бесконечная и только пока элемент в кадре (.cv-infinite-inview). */
+.cv-anim-wave {
+  animation: cv-wave calc(var(--motion-slow) * 6) linear infinite;
+  animation-play-state: paused;
+}
+
+.cv-anim-wave.cv-infinite-inview {
+  animation-play-state: running;
+}
+
 .ds-sheet,
 .gym-sheet {
   color: var(--foreground);
@@ -4568,69 +4721,92 @@ html[data-theme="dark"] .gym-session-scene .bg-white,
   :root {
     --motion: 0ms;
     --motion-fast: 0ms;
+    --motion-slow: 0ms;
+    --motion-ring: 0ms;
+    --motion-press: 0ms;
   }
 }
 
 @media (prefers-color-scheme: dark) {
   html:not([data-theme="light"]) {
     color-scheme: dark;
-    --background: #101816;
-    --foreground: #f3faf7;
-    --ink: #f3faf7;
-    --card: #13211e;
-    --surface-chrome: rgba(19, 33, 30, 0.94);
-    --surface-elevated: #1a2c28;
-    --surface-mist: #1b2e2a;
-    --surface-warm: #101816;
-    --surface-panel: #152420;
-    --on-ink: #101816;
-    --muted: #b7c7c0;
-    --muted-strong: #d7e7e1;
-    --accent: #1aa6a6;
-    --accent-hover: #3ec4c4;
-    --accent-fill: #0d7377;
-    --accent-fill-hover: #0a5c5f;
+    --background: #14110f;
+    --foreground: #fbf4ee;
+    --ink: #fbf4ee;
+    --card: #1f1b18;
+    --surface-chrome: rgba(31, 27, 24, 0.94);
+    --surface-elevated: #28231f;
+    --surface-mist: #1c2a26;
+    --surface-warm: #14110f;
+    --surface-panel: #1a1714;
+    --on-ink: #14110f;
+    --muted: #bcaea2;
+    --muted-strong: #e3d6cb;
+    --accent: #3fd0b8;
+    --accent-hover: #6fe0cc;
+    --accent-fill: #0b7a72;
+    --accent-fill-hover: #09625c;
     --on-accent: #ffffff;
-    --accent-soft: #163e3c;
+    --accent-soft: #163a35;
     --accent-ink: #b7f3ec;
-    --accent-water: #7dd3fc;
-    --accent-water-soft: #123044;
-    --accent-streak: #f0a202;
-    --accent-streak-soft: #3a2a12;
-    --accent-summary: #1aa6a6;
-    --accent-summary-soft: #163e3c;
-    --accent-protein: #2ec4b6;
-    --accent-fat: #f0a202;
-    --accent-carbs: #3ec6e0;
+    --accent-water: #6cc2ff;
+    --accent-water-soft: #17303f;
+    --accent-streak: #ffb067;
+    --accent-streak-soft: #33251a;
+    --accent-summary: #3fd0b8;
+    --accent-summary-soft: #163a35;
+    --accent-protein: #ff9478;
+    --accent-fat: #ffc14d;
+    --accent-carbs: #5ccbea;
     --accent-carbs-soft: #12343c;
-    --border-quiet: rgba(183, 243, 236, 0.22);
-    --border-hairline: rgba(255, 255, 255, 0.1);
-    --success: #2ec4b6;
-    --warn: #f0a202;
-    --warn-soft: #3a2a12;
-    --warn-ink: #f6d7a2;
+    --accent-protein-fill: #ff9478;
+    --accent-fat-fill: #ffc14d;
+    --accent-carbs-fill: #5ccbea;
+    --accent-water-fill: #6cc2ff;
+    --mango: #ffb067;
+    --coral: #ff8a5b;
+    --chip-warm: #33251a;
+    --chip-warm-ink: #ffd3ae;
+    --border-quiet: rgba(183, 243, 236, 0.18);
+    --border-hairline: rgba(255, 255, 255, 0.08);
+    --success: #3fd0b8;
+    --warn: #ffb067;
+    --warn-soft: #33251a;
+    --warn-ink: #ffd3ae;
     --danger: #f0a8a2;
     --danger-fill: #b42318;
     --danger-soft: #3a1717;
     --danger-ink: #fecaca;
     --on-danger: #ffffff;
     --scrim: rgba(0, 0, 0, 0.62);
-    --stage-from: #0c3f3c;
-    --stage-to: #071412;
+    --stage-from: #0b5f59;
+    --stage-to: #0a1512;
+    --hero-from: #0b5f59;
+    --hero-via: #11806c;
+    --hero-to: #3a7f50;
+    --hero-gradient: linear-gradient(140deg, var(--hero-from) 0%, var(--hero-via) 55%, var(--hero-to) 100%);
+    --hero-scrim: rgba(0, 0, 0, 0.22);
+    --app-wash:
+      radial-gradient(120% 60% at 100% 0%, rgba(255, 138, 91, 0.14) 0%, rgba(255, 138, 91, 0) 60%),
+      radial-gradient(90% 50% at 0% 10%, rgba(24, 168, 138, 0.16) 0%, rgba(24, 168, 138, 0) 60%);
     --offline-glass-bg: rgba(58, 42, 18, 0.88);
     --offline-glass-border: rgba(240, 162, 2, 0.45);
     --offline-glass-ink: #f6d7a2;
     --offline-glass-muted: rgba(246, 215, 162, 0.82);
-    --shadow-card: 0 10px 28px rgba(0, 0, 0, 0.28);
-    --shadow-sheet: 0 -12px 32px rgba(0, 0, 0, 0.45);
+    --shadow-card: 0 14px 34px rgba(0, 0, 0, 0.35);
+    --shadow-sheet: 0 -12px 32px rgba(0, 0, 0, 0.5);
+    --shadow-hero: 0 18px 40px rgba(0, 0, 0, 0.45);
+    --shadow-fab: 0 10px 24px rgba(0, 0, 0, 0.5);
+    --shadow-press: 0 4px 12px rgba(0, 0, 0, 0.4);
     --panel-wash:
-      radial-gradient(ellipse 90% 60% at 0% 0%, rgba(26, 166, 166, 0.2), transparent 55%),
-      #101816;
-    --chart-weight: #7dd3fc;
-    --chart-weight-track: #123044;
-    --chart-marker: #f0a202;
-    --chart-marker-ink: #e7f4ef;
-    --chart-line: #1aa6a6;
+      radial-gradient(ellipse 90% 60% at 100% 0%, rgba(255, 138, 91, 0.14), transparent 60%),
+      radial-gradient(ellipse 70% 50% at 0% 10%, rgba(24, 168, 138, 0.16), transparent 60%),
+      #14110f;
+    --chart-weight: #6cc2ff;
+    --chart-weight-track: #17303f;
+    --chart-marker: #ffb067;
+    --chart-marker-ink: #fbf4ee;
+    --chart-line: #3fd0b8;
     --art-burst-1: #2ec4b6;
     --art-burst-2: #1aa6a6;
     --art-burst-3: #f0a202;
@@ -4816,63 +4992,83 @@ html[data-theme="dark"] .gym-session-scene .bg-white,
 }
 html[data-theme="dark"] {
     color-scheme: dark;
-    --background: #101816;
-    --foreground: #f3faf7;
-    --ink: #f3faf7;
-    --card: #13211e;
-    --surface-chrome: rgba(19, 33, 30, 0.94);
-    --surface-elevated: #1a2c28;
-    --surface-mist: #1b2e2a;
-    --surface-warm: #101816;
-    --surface-panel: #152420;
-    --on-ink: #101816;
-    --muted: #b7c7c0;
-    --muted-strong: #d7e7e1;
-    --accent: #1aa6a6;
-    --accent-hover: #3ec4c4;
-    --accent-fill: #0d7377;
-    --accent-fill-hover: #0a5c5f;
+    --background: #14110f;
+    --foreground: #fbf4ee;
+    --ink: #fbf4ee;
+    --card: #1f1b18;
+    --surface-chrome: rgba(31, 27, 24, 0.94);
+    --surface-elevated: #28231f;
+    --surface-mist: #1c2a26;
+    --surface-warm: #14110f;
+    --surface-panel: #1a1714;
+    --on-ink: #14110f;
+    --muted: #bcaea2;
+    --muted-strong: #e3d6cb;
+    --accent: #3fd0b8;
+    --accent-hover: #6fe0cc;
+    --accent-fill: #0b7a72;
+    --accent-fill-hover: #09625c;
     --on-accent: #ffffff;
-    --accent-soft: #163e3c;
+    --accent-soft: #163a35;
     --accent-ink: #b7f3ec;
-    --accent-water: #7dd3fc;
-    --accent-water-soft: #123044;
-    --accent-streak: #f0a202;
-    --accent-streak-soft: #3a2a12;
-    --accent-summary: #1aa6a6;
-    --accent-summary-soft: #163e3c;
-    --accent-protein: #2ec4b6;
-    --accent-fat: #f0a202;
-    --accent-carbs: #3ec6e0;
+    --accent-water: #6cc2ff;
+    --accent-water-soft: #17303f;
+    --accent-streak: #ffb067;
+    --accent-streak-soft: #33251a;
+    --accent-summary: #3fd0b8;
+    --accent-summary-soft: #163a35;
+    --accent-protein: #ff9478;
+    --accent-fat: #ffc14d;
+    --accent-carbs: #5ccbea;
     --accent-carbs-soft: #12343c;
-    --border-quiet: rgba(183, 243, 236, 0.22);
-    --border-hairline: rgba(255, 255, 255, 0.1);
-    --success: #2ec4b6;
-    --warn: #f0a202;
-    --warn-soft: #3a2a12;
-    --warn-ink: #f6d7a2;
+    --accent-protein-fill: #ff9478;
+    --accent-fat-fill: #ffc14d;
+    --accent-carbs-fill: #5ccbea;
+    --accent-water-fill: #6cc2ff;
+    --mango: #ffb067;
+    --coral: #ff8a5b;
+    --chip-warm: #33251a;
+    --chip-warm-ink: #ffd3ae;
+    --border-quiet: rgba(183, 243, 236, 0.18);
+    --border-hairline: rgba(255, 255, 255, 0.08);
+    --success: #3fd0b8;
+    --warn: #ffb067;
+    --warn-soft: #33251a;
+    --warn-ink: #ffd3ae;
     --danger: #f0a8a2;
     --danger-fill: #b42318;
     --danger-soft: #3a1717;
     --danger-ink: #fecaca;
     --on-danger: #ffffff;
     --scrim: rgba(0, 0, 0, 0.62);
-    --stage-from: #0c3f3c;
-    --stage-to: #071412;
+    --stage-from: #0b5f59;
+    --stage-to: #0a1512;
+    --hero-from: #0b5f59;
+    --hero-via: #11806c;
+    --hero-to: #3a7f50;
+    --hero-gradient: linear-gradient(140deg, var(--hero-from) 0%, var(--hero-via) 55%, var(--hero-to) 100%);
+    --hero-scrim: rgba(0, 0, 0, 0.22);
+    --app-wash:
+      radial-gradient(120% 60% at 100% 0%, rgba(255, 138, 91, 0.14) 0%, rgba(255, 138, 91, 0) 60%),
+      radial-gradient(90% 50% at 0% 10%, rgba(24, 168, 138, 0.16) 0%, rgba(24, 168, 138, 0) 60%);
     --offline-glass-bg: rgba(58, 42, 18, 0.88);
     --offline-glass-border: rgba(240, 162, 2, 0.45);
     --offline-glass-ink: #f6d7a2;
     --offline-glass-muted: rgba(246, 215, 162, 0.82);
-    --shadow-card: 0 10px 28px rgba(0, 0, 0, 0.28);
-    --shadow-sheet: 0 -12px 32px rgba(0, 0, 0, 0.45);
+    --shadow-card: 0 14px 34px rgba(0, 0, 0, 0.35);
+    --shadow-sheet: 0 -12px 32px rgba(0, 0, 0, 0.5);
+    --shadow-hero: 0 18px 40px rgba(0, 0, 0, 0.45);
+    --shadow-fab: 0 10px 24px rgba(0, 0, 0, 0.5);
+    --shadow-press: 0 4px 12px rgba(0, 0, 0, 0.4);
     --panel-wash:
-      radial-gradient(ellipse 90% 60% at 0% 0%, rgba(26, 166, 166, 0.2), transparent 55%),
-      #101816;
-    --chart-weight: #7dd3fc;
-    --chart-weight-track: #123044;
-    --chart-marker: #f0a202;
-    --chart-marker-ink: #e7f4ef;
-    --chart-line: #1aa6a6;
+      radial-gradient(ellipse 90% 60% at 100% 0%, rgba(255, 138, 91, 0.14), transparent 60%),
+      radial-gradient(ellipse 70% 50% at 0% 10%, rgba(24, 168, 138, 0.16), transparent 60%),
+      #14110f;
+    --chart-weight: #6cc2ff;
+    --chart-weight-track: #17303f;
+    --chart-marker: #ffb067;
+    --chart-marker-ink: #fbf4ee;
+    --chart-line: #3fd0b8;
     --art-burst-1: #2ec4b6;
     --art-burst-2: #1aa6a6;
     --art-burst-3: #f0a202;
@@ -5136,6 +5332,14 @@ html[data-theme="dark"] .text-red-900,
 
 /* Бесконечные анимации живут только в кадре и на открытой вкладке. */
 @media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion: 0ms;
+    --motion-fast: 0ms;
+    --motion-slow: 0ms;
+    --motion-ring: 0ms;
+    --motion-press: 0ms;
+  }
+
   *,
   *::before,
   *::after {
@@ -5159,6 +5363,9 @@ html.reduce-motion *::after {
 html.reduce-motion {
   --motion: 0ms;
   --motion-fast: 0ms;
+  --motion-slow: 0ms;
+  --motion-ring: 0ms;
+  --motion-press: 0ms;
 }
 
 html[data-doc-hidden="1"] *,

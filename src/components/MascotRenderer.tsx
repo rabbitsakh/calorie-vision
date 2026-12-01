@@ -7,17 +7,18 @@ import { shouldUseMascotArt } from "@/lib/mascot-art";
 import { prefersReducedMascotMotion } from "@/lib/mascot-liveness";
 import { useMascotSkinOverrides } from "@/lib/mascot-skin-context";
 import {
+  isMascotOutfitId,
   mascotRivUrl,
   resolveMascotRendererMode,
   resolveMascotSkin,
   shouldUseMascotRive,
+  type MascotLookId,
   type MascotRendererMode,
-  type MascotSkinId,
 } from "@/lib/mascot-skin";
 import type { MascotBaseProps } from "@/lib/mascot-types";
 
 export type MascotRendererProps = Omit<MascotBaseProps, "skin"> & {
-  skin?: MascotSkinId;
+  skin?: MascotLookId;
   renderer?: MascotRendererMode;
 };
 
@@ -29,23 +30,25 @@ export type MascotRendererProps = Omit<MascotBaseProps, "skin"> & {
 export function MascotRenderer({ skin, renderer, ...props }: MascotRendererProps) {
   const { skinOverride, rendererOverride } = useMascotSkinOverrides();
   const resolvedSkin = skin ?? skinOverride ?? resolveMascotSkin();
+  const outfit = isMascotOutfitId(resolvedSkin);
   const mode = renderer ?? rendererOverride ?? resolveMascotRendererMode();
   const reducedMotion = prefersReducedMascotMotion();
   const size = props.size ?? "md";
-  const rivUrl = mascotRivUrl(resolvedSkin);
+  const rivUrl = outfit ? null : mascotRivUrl(resolvedSkin);
 
   const [riveAvailable, setRiveAvailable] = useState(false);
   const [artFailed, setArtFailed] = useState(false);
   const [RiveComp, setRiveComp] = useState<ComponentType<MascotRiveProps> | null>(null);
 
-  const preferArt = shouldUseMascotArt({ mode, size, reducedMotion }) && !artFailed;
+  // У наряда нет .riv: сразу арт, без HEAD на /mascot/<id>.riv.
+  const preferArt = outfit || (shouldUseMascotArt({ mode, size, reducedMotion }) && !artFailed);
 
   useEffect(() => {
     setArtFailed(false);
   }, [mode, size, resolvedSkin]);
 
   useEffect(() => {
-    if (preferArt || mode === "art") {
+    if (outfit || preferArt || mode === "art" || !rivUrl) {
       setRiveAvailable(false);
       return;
     }
@@ -60,7 +63,7 @@ export function MascotRenderer({ skin, renderer, ...props }: MascotRendererProps
     return () => {
       cancelled = true;
     };
-  }, [mode, rivUrl, preferArt]);
+  }, [outfit, mode, rivUrl, preferArt]);
 
   const useRive = useMemo(
     () =>
@@ -94,7 +97,7 @@ export function MascotRenderer({ skin, renderer, ...props }: MascotRendererProps
     );
   }
 
-  if (useRive) {
+  if (useRive && !isMascotOutfitId(resolvedSkin)) {
     if (!RiveComp) {
       return <MascotArt {...props} skin={resolvedSkin} size={size} />;
     }
