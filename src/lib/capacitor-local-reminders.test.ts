@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   buildCapacitorReminderSchedule,
+  CAP_CLOSE_DAY_ID,
   CAP_REMINDER_IDS,
   checkCapacitorNotificationPermission,
   cvReminders,
@@ -74,11 +75,14 @@ test("localReminderCopy uses diary snapshot for lunch and water", () => {
 test("buildCapacitorReminderSchedule uses quiet defaults and stable ids", () => {
   const items = buildCapacitorReminderSchedule(quietFirstRunPrefs(), null, null, null);
   const kinds = items.map((i) => i.kind).sort();
-  assert.deepEqual(kinds, ["checkin", "dinner", "lunch", "reactivation", "streak", "weekly"].sort());
+  assert.deepEqual(kinds, ["close_day", "lunch", "weekly"].sort());
   for (const item of items) {
-    assert.equal(item.id, CAP_REMINDER_IDS[item.kind]);
+    const expectedId =
+      item.kind === "close_day" ? CAP_CLOSE_DAY_ID : CAP_REMINDER_IDS[item.kind];
+    assert.equal(item.id, expectedId);
     assert.ok(item.hour >= 0 && item.hour <= 23);
   }
+  assert.equal(items.find((item) => item.kind === "close_day")?.hour, 20);
   const weekly = items.find((i) => i.kind === "weekly");
   assert.equal(weekly?.weekday, 1);
 });
@@ -181,7 +185,8 @@ test("disabled kinds are omitted", () => {
     null,
   );
   assert.ok(!items.some((i) => i.kind === "lunch"));
-  assert.ok(items.some((i) => i.kind === "dinner"));
+  assert.ok(!items.some((i) => i.kind === "dinner"));
+  assert.ok(items.some((i) => i.kind === "close_day"));
 });
 
 test("cvReminders prefers window.CvReminders over Cap plugin stubs", async () => {

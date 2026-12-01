@@ -82,9 +82,15 @@ export function shouldShowGrowthNudges(minDays = 7): boolean {
   return !isFirstWeekQuiet(minDays);
 }
 
-/** One soft «aha» after a week of use. */
-export function shouldShowSevenDayAha(daysLoggedTotal: number): boolean {
-  if (daysLoggedTotal < 7) return false;
+/** One soft «aha» after a week of logging or after the 7th day since registration. */
+export function shouldShowSevenDayAha(
+  daysLoggedTotal: number,
+  daysSinceRegistration?: number | null,
+): boolean {
+  const weekDone =
+    daysLoggedTotal >= 7 ||
+    (daysSinceRegistration != null && daysSinceRegistration >= 7);
+  if (!weekDone) return false;
   const s = store();
   if (!s || s.getItem(SEVEN_DAY_AHA_KEY) === "1") return false;
   return true;

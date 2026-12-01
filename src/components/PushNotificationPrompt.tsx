@@ -13,7 +13,15 @@ import {
 } from "@/lib/push-client";
 import { subscribeBrowserPush } from "@/lib/push-subscribe";
 import { trackPushEnabledGoal } from "@/lib/metrika-funnel";
-import { shouldShowGrowthNudges } from "@/lib/first-hour-trust";
+import { useOptionalRationDay } from "@/components/RationDayProvider";
+import {
+  PUSH_OFFER_DEFAULTS,
+  PUSH_OFFER_LINES,
+  prefsFromPushOffer,
+  shouldOfferPushReminders,
+  togglePushOffer,
+  type PushOfferKind,
+} from "@/lib/push-offer";
 import { withBasePath } from "@/lib/paths";
 
 export function PushNotificationPrompt() {
@@ -24,9 +32,19 @@ export function PushNotificationPrompt() {
   const [error, setError] = useState<string | null>(null);
   const [wizardOpen, setWizardOpen] = useState(false);
   const [capacitorLocal, setCapacitorLocal] = useState(false);
+  const [selected, setSelected] = useState<PushOfferKind[]>([...PUSH_OFFER_DEFAULTS]);
+  const day = useOptionalRationDay();
+  const mealsToday = day?.data?.meals?.entries?.length ?? 0;
+  const daysLogged = day?.data?.streak?.daysLoggedTotal ?? 0;
+  const hasSavedMeal = mealsToday > 0 || daysLogged > 0;
 
   useEffect(() => {
     if (typeof window === "undefined") return;
+    if (day?.loading && !day.data) return;
+    if (!shouldOfferPushReminders({ hasSavedMeal, dismissed: getPushPromptDismissed() })) {
+      setVisible(false);
+      return;
+    }
     let cancelled = false;
 
     void (async () => {
@@ -44,8 +62,6 @@ export function PushNotificationPrompt() {
 
       if (cap.channel === "capacitor-local") {
         if (getPushPromptDismissed()) return;
-        // First week: onboarding owns attention — push waits for habit.
-        if (!shouldShowGrowthNudges()) return;
         setCapacitorLocal(true);
         setHintOnly(false);
         setHintText(null);
@@ -55,8 +71,6 @@ export function PushNotificationPrompt() {
 
       if (!cap.canSubscribe || cap.permission !== "default") return;
       if (getPushPromptDismissed()) return;
-      // Same quiet gate for web push until first week of logging.
-      if (!shouldShowGrowthNudges()) return;
 
       setHintOnly(false);
       setHintText(null);
@@ -66,13 +80,21 @@ export function PushNotificationPrompt() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [day?.data, day?.loading, hasSavedMeal]);
 
   const subscribe = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const result = await subscribeBrowserPush();
+      const prefs = prefsFromPushOffer(selected);
+      await fetch(withBasePath("/api/account"), {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pushReminderPrefs: prefs }),
+      }).catch(() => {
+        // разрешение всё равно спросим только по этой кнопке
+      });
+      const result = await subscribeBrowserPush({ prefs });
       if (result.ok) {
         trackPushEnabledGoal();
         setPushPromptDismissed(false);
@@ -85,7 +107,7 @@ export function PushNotificationPrompt() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [selected]);
 
   function dismiss() {
     setPushPromptDismissed(true);
@@ -137,9 +159,34 @@ export function PushNotificationPrompt() {
                 <p className="font-semibold text-[var(--accent-ink)]">{MASCOT_COPY.pushPrompt.title}</p>
                 <p className="mt-1 text-sm text-[var(--muted-strong)]">
                   {capacitorLocal
-                    ? "В приложении — локальные напоминания на устройстве. Разрешите уведомления Android."
-                    : MASCOT_COPY.pushPrompt.body}
+                    ? "В приложении — локальные напоминания. Разрешение спросим только после «Включить»."
+                    : "Разрешение системы спросим только после «Включить»."}
                 </p>
+                <ul className="mt-2 space-y-1 text-sm text-[var(--muted-strong)]" data-testid="push-offer-preview">
+                  {PUSH_OFFER_LINES.map((line) => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ul>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {(["lunch", "close_day"] as const).map((kind) => {
+                    const on = selected.includes(kind);
+                    return (
+                      <button
+                        key={kind}
+                        type="button"
+                        className={`min-h-11 rounded-full px-3 text-sm font-semibold ${
+                          on
+                            ? "bg-[var(--accent)] text-white"
+                            : "bg-[var(--surface-mist)] text-[var(--foreground)]"
+                        }`}
+                        aria-pressed={on}
+                        onClick={() => setSelected((current) => togglePushOffer(current, kind))}
+                      >
+                        {kind === "lunch" ? "Обед" : "Закрыть день"}
+                      </button>
+                    );
+                  })}
+                </div>
                 {error ? <p className="mt-2 text-sm text-rose-700">{error}</p> : null}
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button

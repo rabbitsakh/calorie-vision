@@ -45,7 +45,12 @@ export function themeColorFor(resolved: ResolvedTheme): string {
 /** Неизвестный ключ не затирает воду и остальные поля JSON. */
 export function mergeUiPrefs(
   json: unknown,
-  patch: { theme?: ThemeChoice; haptics?: boolean; reduceMotion?: boolean },
+  patch: {
+    theme?: ThemeChoice;
+    haptics?: boolean;
+    reduceMotion?: boolean;
+    gamificationQuiet?: boolean;
+  },
 ): Record<string, unknown> {
   const base =
     json && typeof json === "object" && !Array.isArray(json)
@@ -54,6 +59,7 @@ export function mergeUiPrefs(
   if (patch.theme) base.theme = patch.theme;
   if (typeof patch.haptics === "boolean") base.haptics = patch.haptics;
   if (typeof patch.reduceMotion === "boolean") base.reduceMotion = patch.reduceMotion;
+  if (typeof patch.gamificationQuiet === "boolean") base.gamificationQuiet = patch.gamificationQuiet;
   return base;
 }
 

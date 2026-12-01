@@ -20,7 +20,10 @@ import {
   formatDateWords,
   shiftDateKey,
 } from "@/lib/dates";
+import { emptyDayMode } from "@/lib/empty-day";
 import { emitMascotReaction } from "@/lib/mascot-reactions";
+import { requestOpenFoodText } from "@/lib/open-food-camera";
+import { markStarterSignal } from "@/lib/starter-quests";
 import { withBasePath } from "@/lib/paths";
 import { decodeHtmlEntities } from "@/lib/html-text";
 import {
@@ -796,6 +799,7 @@ export function DailyLog({
       });
       const data = (await resp.json()) as { copied?: number; error?: string };
       if (resp.ok) {
+        markStarterSignal("repeat_yesterday");
         await reloadDayAfterMutation(false);
         onChanged?.();
       } else {
@@ -824,6 +828,7 @@ export function DailyLog({
       });
       const data = (await resp.json()) as { copied?: number; error?: string };
       if (resp.ok) {
+        markStarterSignal("repeat_yesterday");
         await reloadDayAfterMutation(false);
         onChanged?.();
       } else {
@@ -1131,6 +1136,11 @@ export function DailyLog({
             copyError={copyError}
             onCopyYesterdayBreakfast={() => void handleCopyYesterdayBreakfast()}
             onCopyYesterday={() => void handleCopyYesterday()}
+            emptyMode={emptyDayMode({
+              totalMealEntries: day?.data?.streak?.daysLoggedTotal ?? null,
+              yesterdayHasMeals: yesterdayHasMeals || yesterdayHasBreakfast,
+            })}
+            onNewbieFood={(query) => requestOpenFoodText(query)}
           />
         ) : null}
 

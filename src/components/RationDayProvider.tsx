@@ -54,6 +54,7 @@ export type RationDayPayload = {
     waterTargetMl: number | null;
     fiberTargetG: number | null;
     sugarTargetG: number | null;
+    createdAt?: string | null;
   };
   week: {
     days: Array<{ date: string; calories: number }>;

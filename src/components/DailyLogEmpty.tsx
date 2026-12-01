@@ -2,6 +2,7 @@
 
 import { Mascot } from "@/components/Mascot";
 import { MASCOT_COPY } from "@/lib/mascot-copy";
+import { NEWBIE_FOODS, type EmptyDayMode } from "@/lib/empty-day";
 
 type DailyLogEmptyProps = {
   sceneFeed?: boolean;
@@ -16,6 +17,8 @@ type DailyLogEmptyProps = {
   copyError: string | null;
   onCopyYesterdayBreakfast: () => void;
   onCopyYesterday: () => void;
+  emptyMode?: EmptyDayMode;
+  onNewbieFood?: (query: string) => void;
 };
 
 /** Wave 4: theatrical empty day — primary «+», optional text, tertiary copy-yesterday. */
@@ -32,7 +35,11 @@ export function DailyLogEmpty({
   copyError,
   onCopyYesterdayBreakfast,
   onCopyYesterday,
+  emptyMode = "copy-yesterday",
+  onNewbieFood,
 }: DailyLogEmptyProps) {
+  const showCopy = emptyMode === "copy-yesterday" && (yesterdayHasMeals || yesterdayHasBreakfast);
+  const newbie = emptyMode === "newbie";
   return (
     <div
       className={`ration-empty-day flex flex-col items-center gap-5 px-6 py-14 text-center ${
@@ -46,14 +53,33 @@ export function DailyLogEmpty({
       <p className="max-w-sm text-base leading-relaxed text-[var(--muted-strong)]">
         {MASCOT_COPY.emptyDiary.body}
       </p>
+      {newbie ? (
+        <p className="max-w-sm text-base font-semibold text-[var(--foreground)]">
+          Сфотографируй любую тарелку
+        </p>
+      ) : null}
       {onAddFood ? (
         <button
           type="button"
           className="btn btn-primary mt-2 min-h-12 px-8 text-base"
           onClick={() => onAddFood(mealFilter !== "ALL" ? mealFilter : undefined)}
         >
-          Добавить через «+»
+          {newbie ? "Сфотографировать" : "Добавить через «+»"}
         </button>
+      ) : null}
+      {newbie && onNewbieFood ? (
+        <div className="flex flex-wrap justify-center gap-2">
+          {NEWBIE_FOODS.map((food) => (
+            <button
+              key={food.name}
+              type="button"
+              className="min-h-11 rounded-full bg-[var(--accent-soft)] px-4 text-base font-semibold text-[var(--accent-ink)]"
+              onClick={() => onNewbieFood(food.query)}
+            >
+              {food.name}
+            </button>
+          ))}
+        </div>
       ) : null}
       {onAddFoodText ? (
         <button
@@ -64,7 +90,7 @@ export function DailyLogEmpty({
           Текстом
         </button>
       ) : null}
-      {yesterdayHasMeals || yesterdayHasBreakfast ? (
+      {showCopy ? (
         <div className="flex flex-col items-center gap-2">
           <button
             type="button"

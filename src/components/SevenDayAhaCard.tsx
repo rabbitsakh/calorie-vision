@@ -8,6 +8,7 @@ import {
   shouldShowSevenDayAha,
 } from "@/lib/first-hour-trust";
 import { withBasePath } from "@/lib/paths";
+import { markStarterSignal, registrationDayIndex } from "@/lib/starter-quests";
 
 /** Soft insight after ~7 logged days — deep-link to stats. */
 export function SevenDayAhaCard({ today, selectedDate }: { today: string; selectedDate: string }) {
@@ -20,8 +21,15 @@ export function SevenDayAhaCard({ today, selectedDate }: { today: string; select
       setVisible(false);
       return;
     }
-    setVisible(shouldShowSevenDayAha(daysLogged));
-  }, [daysLogged, selectedDate, today]);
+    const since = registrationDayIndex(
+      day?.data?.account.createdAt,
+      today,
+      day?.data?.account.timezone,
+    );
+    const show = shouldShowSevenDayAha(daysLogged, since);
+    setVisible(show);
+    if (show) markStarterSignal("week_summary");
+  }, [day?.data?.account.createdAt, day?.data?.account.timezone, daysLogged, selectedDate, today]);
 
   if (!visible) return null;
 

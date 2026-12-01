@@ -12,13 +12,24 @@ import {
   localHour,
   localWeekday,
   parsePushReminderPrefs,
-  remindersForLocalTime,
   resolvePushTimezone,
   type ReminderKind,
   type UserReminderContext,
 } from "@/lib/push-reminders";
 import { isInQuietHours } from "@/lib/quiet-hours";
 import { isInGymQuietWindow } from "@/lib/push-gym-reminder";
+import {
+  CLOSE_DAY_KIND,
+  budgetRemaining,
+  pickCloseDaySource,
+  rankDueReminders,
+} from "@/lib/push-budget";
+import { closeDayLink } from "@/lib/push-deeplink";
+import { pushWaterRequestId, reminderActions } from "@/lib/reminder-actions";
+import { shiftDateKeyUtc } from "@/lib/streak-utils";
+import { shouldSendWaterReminder } from "@/lib/water-pace";
+import { resolveWaterTargetMl } from "@/lib/water-target";
+import { readWaterPresetsFromUiPrefs } from "@/lib/water-presets";
 export const dynamic = "force-dynamic";
 
 async function loadUserReminderContext(
@@ -26,7 +37,8 @@ async function loadUserReminderContext(
   today: string,
   timezone: string,
 ): Promise<UserReminderContext> {
-  const [meals, waterTotal, diary, recentMeals, freezes, workoutSessions] =
+  const yesterday = shiftDateKeyUtc(today, -1);
+  const [meals, waterTotal, diary, recentMeals, freezes, workoutSessions, yesterdayMeals] =
     await Promise.all([
       prisma.mealEntry.findMany({
         where: { userId, date: today },
@@ -61,6 +73,10 @@ async function loadUserReminderContext(
             },
           },
         },
+      }),
+      prisma.mealEntry.findMany({
+        where: { userId, date: yesterday },
+        select: { mealType: true },
       }),
     ]);
 
@@ -116,6 +132,9 @@ async function loadUserReminderContext(
     hasFinishedWorkoutToday,
     hasLoggedWorkoutSetToday,
     inWorkoutNow,
+    yesterdayMealTypes: yesterdayMeals
+      .map((meal) => meal.mealType)
+      .filter((mealType): mealType is NonNullable<typeof mealType> => Boolean(mealType)),
   };
 }
 
@@ -143,6 +162,7 @@ export async function GET(request: NextRequest) {
         quietHoursStart: true,
         quietHoursEnd: true,
         pushReminderPrefs: true,
+        uiPrefsJson: true,
         pushSubscriptions: {
           select: { endpoint: true, p256dh: true, auth: true },
         },
@@ -152,7 +172,7 @@ export async function GET(request: NextRequest) {
     let sent = 0;
     let skipped = 0;
     const errors: string[] = [];
-    const preview: Array<{ userId: string; kind: ReminderKind; title: string; body: string }> = [];
+    const preview: Array<{ userId: string; kind: string; title: string; body: string }> = [];
 
     for (const user of users) {
       const timezone = resolvePushTimezone(user.timezone);
@@ -163,40 +183,110 @@ export async function GET(request: NextRequest) {
         continue;
       }
       const prefs = parsePushReminderPrefs(user.pushReminderPrefs);
-      const kinds = remindersForLocalTime(hour, weekday, prefs);
-      if (kinds.length === 0) {
+      const ranked = rankDueReminders(hour, weekday, prefs);
+      if (ranked.length === 0) {
         skipped += 1;
         continue;
       }
 
       const today = toDateKeyTz(now, timezone);
+      const sentRows = await prisma.pushReminderLog.findMany({
+        where: { userId: user.id, date: today },
+        select: { kind: true },
+      });
+      const sentKinds = new Set(sentRows.map((row) => row.kind));
+      let room = budgetRemaining(sentRows.length);
+      if (room <= 0) {
+        skipped += 1;
+        continue;
+      }
+
       const ctx = await loadUserReminderContext(user.id, today, timezone);
+      const waterTarget = resolveWaterTargetMl(ctx.waterTargetMl);
+      const presetMl = readWaterPresetsFromUiPrefs(user.uiPrefsJson)?.[0] ?? null;
+      const yesterday = shiftDateKeyUtc(today, -1);
 
-      for (const kind of kinds) {
-        const alreadySent = await prisma.pushReminderLog.findUnique({
-          where: {
-            userId_kind_date: { userId: user.id, kind, date: today },
-          },
-          select: { id: true },
+      for (const planned of ranked) {
+        if (room <= 0) break;
+        const kind = planned.kind;
+        if (sentKinds.has(kind)) {
+          skipped += 1;
+          continue;
+        }
+
+        const paceOk = shouldSendWaterReminder({
+          localHour: hour,
+          waterMl: ctx.waterMl,
+          targetMl: waterTarget,
         });
-        if (alreadySent) {
+        let sourceKind: ReminderKind | null = kind === CLOSE_DAY_KIND ? null : kind;
+        let payload = null;
+        if (kind === CLOSE_DAY_KIND) {
+          const picked = pickCloseDaySource(planned.sources ?? [], (source) => {
+            if (source === "water_evening" && !paceOk) return null;
+            return buildReminderPayload(source, ctx, { userId: user.id });
+          });
+          if (!picked) {
+            skipped += 1;
+            continue;
+          }
+          sourceKind = picked.kind;
+          payload = {
+            ...picked.payload,
+            title: "Закрыть день",
+            url: closeDayLink(),
+            tag: "cv-close-day",
+          };
+        } else if (kind === "water_midday" && !paceOk) {
+          skipped += 1;
+          continue;
+        } else {
+          payload = buildReminderPayload(kind, ctx, { userId: user.id });
+        }
+        if (!payload || !sourceKind) {
           skipped += 1;
           continue;
         }
 
-        const payload = buildReminderPayload(kind, ctx, { userId: user.id });
-        if (!payload) {
-          skipped += 1;
-          continue;
-        }
+        const mealType =
+          sourceKind === "breakfast"
+            ? "BREAKFAST"
+            : sourceKind === "lunch"
+              ? "LUNCH"
+              : sourceKind === "dinner" || sourceKind === "unlogged_dinner"
+                ? "DINNER"
+                : null;
+        const actions = reminderActions({
+          kind,
+          sourceKind,
+          waterPresetMl: presetMl,
+          yesterdayHasMeal: mealType
+            ? (ctx.yesterdayMealTypes ?? []).includes(mealType)
+            : false,
+        });
+        const enriched = {
+          ...payload,
+          ...(actions.length > 0 ? { actions } : {}),
+          meta: {
+            kind,
+            sourceKind,
+            date: today,
+            ml: presetMl ?? 250,
+            clientRequestId: pushWaterRequestId(today, presetMl ?? 250),
+            ...(mealType
+              ? { fromDate: yesterday, toDate: today, mealType }
+              : {}),
+          },
+        };
 
         if (dryRun) {
           preview.push({
             userId: user.id,
             kind,
-            title: payload.title,
-            body: payload.body,
+            title: enriched.title,
+            body: enriched.body,
           });
+          room -= 1;
           continue;
         }
 
@@ -222,7 +312,7 @@ export async function GET(request: NextRequest) {
                 endpoint: sub.endpoint,
                 keys: { p256dh: sub.p256dh, auth: sub.auth },
               },
-              payload,
+              enriched,
             );
             sent += 1;
             delivered = true;
@@ -245,6 +335,9 @@ export async function GET(request: NextRequest) {
           await prisma.pushReminderLog.deleteMany({
             where: { userId: user.id, kind, date: today },
           });
+        } else {
+          room -= 1;
+          sentKinds.add(kind);
         }
       }
     }

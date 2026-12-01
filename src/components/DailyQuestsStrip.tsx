@@ -3,6 +3,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { useOptionalRationDay } from "@/components/RationDayProvider";
 import { computeDailyQuests } from "@/lib/daily-quests";
+import {
+  applyStarterQuest,
+  markStarterSignal,
+  mergeStarterSignals,
+  pickStarterQuest,
+  readStarterSignals,
+  registrationDayIndex,
+} from "@/lib/starter-quests";
 import { isFirstWeekQuiet } from "@/lib/first-hour-trust";
 import { trackQuestDoneGoal } from "@/lib/metrika-funnel";
 import { withBasePath } from "@/lib/paths";
@@ -56,13 +64,30 @@ export function DailyQuestsStrip({ selectedDate, today, refreshKey }: DailyQuest
   const progress = useMemo(() => {
     if (!day?.data || day.date !== selectedDate) return null;
     const mealCount = day.data.meals?.entries?.length ?? 0;
-    return computeDailyQuests({
+    const base = computeDailyQuests({
       mealCount,
       waterMl: day.data.water.totalMl,
       waterTarget: day.data.water.target,
       gymSessionCount,
     });
-  }, [day, selectedDate, gymSessionCount]);
+    const entries = day.data.meals?.entries ?? [];
+    const observed = {
+      photo_meal: entries.some((entry) => Boolean(entry.imagePath || entry.photoKind)),
+      water_goal: day.data.water.target > 0 && day.data.water.totalMl >= day.data.water.target,
+      log_weight: day.data.weightKg != null,
+      move: gymSessionCount > 0,
+    };
+    for (const [id, done] of Object.entries(observed)) {
+      if (done) markStarterSignal(id as "photo_meal");
+    }
+    const dayIndex = registrationDayIndex(
+      day.data.account.createdAt,
+      today,
+      day.data.account.timezone,
+    );
+    const starter = pickStarterQuest(dayIndex, mergeStarterSignals(readStarterSignals(), observed));
+    return { ...base, quests: applyStarterQuest(base.quests, starter) };
+  }, [day, selectedDate, gymSessionCount, today]);
 
   useEffect(() => {
     if (selectedDate !== today || !progress) return;

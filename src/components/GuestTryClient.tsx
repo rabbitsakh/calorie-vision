@@ -22,6 +22,7 @@ import {
   type SignupAttribution,
 } from "@/lib/signup-attribution";
 import { PHOTO_SCALE_TIP_SHORT } from "@/lib/photo-scale-tip";
+import { saveGuestDiaryResult } from "@/lib/guest-diary-handoff";
 
 const GUEST_USED_KEY = "cv-guest-recognize-used";
 const GUEST_LIMIT = GUEST_RECOGNIZE_LIMIT;
@@ -123,7 +124,9 @@ export function GuestTryClient() {
         return;
       }
       setUsed(bumpUsed());
-      setResult({ imagePath: payload.imagePath, recognition: payload.recognition });
+      const guestResult = { imagePath: payload.imagePath, recognition: payload.recognition };
+      saveGuestDiaryResult(guestResult);
+      setResult(guestResult);
     } catch {
       setError("Нет сети или сервер недоступен");
     } finally {

@@ -27,6 +27,7 @@ import {
   type PushReminderPrefs,
   type ReminderKind,
 } from "@/lib/push-reminder-schedule";
+import { habitHourPrompt } from "@/lib/habit-hour";
 import { clampHour, formatQuietHoursLabel } from "@/lib/quiet-hours";
 import { syncQuietHoursPrefs, syncQuietHoursTimezone } from "@/lib/quiet-hours-prefs";
 import {
@@ -136,6 +137,9 @@ export function PushRemindersSettings() {
   const [quietEnd, setQuietEnd] = useState<string>("");
   const [quietSaving, setQuietSaving] = useState(false);
   const [reminderPrefs, setReminderPrefs] = useState<Record<ReminderKind, ReminderPrefRow>>(defaultPrefRows);
+  const [habitSuggestions, setHabitSuggestions] = useState<
+    Array<{ mealType: "BREAKFAST" | "LUNCH" | "DINNER"; hour: number; prompt: string }>
+  >([]);
   const [prefsSaving, setPrefsSaving] = useState(false);
   const [showMoreReminders, setShowMoreReminders] = useState(false);
   const [wizardOpen, setWizardOpen] = useState(false);
@@ -215,6 +219,18 @@ export function PushRemindersSettings() {
       }
     } catch {
       // keep defaults
+    }
+
+    try {
+      const habitResp = await fetch(withBasePath("/api/push/habit-hours"));
+      if (habitResp.ok) {
+        const data = (await habitResp.json()) as {
+          suggestions?: Array<{ mealType: "BREAKFAST" | "LUNCH" | "DINNER"; hour: number; prompt: string }>;
+        };
+        setHabitSuggestions(Array.isArray(data.suggestions) ? data.suggestions : []);
+      }
+    } catch {
+      setHabitSuggestions([]);
     }
   }, []);
 
@@ -552,6 +568,52 @@ export function PushRemindersSettings() {
         <p className="mt-1 text-sm text-[var(--muted-strong)]">
           По умолчанию: обед, ужин, серия, неделя, возвращение и чек-ин. «Вы ещё не записали ужин» и «Подведём итог дня?» выключены, пока не включите. Остальные — по желанию.
         </p>
+        {habitSuggestions.length > 0 ? (
+          <div className="mt-3 flex flex-col gap-2">
+            {habitSuggestions.map((suggestion) => {
+              const kind =
+                suggestion.mealType === "BREAKFAST"
+                  ? "breakfast"
+                  : suggestion.mealType === "LUNCH"
+                    ? "lunch"
+                    : "dinner";
+              const current = reminderPrefs[kind]?.hour;
+              if (current === suggestion.hour) return null;
+              return (
+                <button
+                  key={suggestion.mealType}
+                  type="button"
+                  className="min-h-11 rounded-xl border border-[var(--border-quiet)] px-3 text-left text-sm font-semibold text-[var(--accent-ink)]"
+                  onClick={() => {
+                    const next = {
+                      ...reminderPrefs,
+                      [kind]: {
+                        enabled: reminderPrefs[kind]?.enabled ?? true,
+                        hour: suggestion.hour,
+                      },
+                    };
+                    setReminderPrefs(next);
+                    const payload: PushReminderPrefs = {};
+                    for (const slot of REMINDER_SCHEDULE) {
+                      const row = next[slot.kind];
+                      payload[slot.kind] = {
+                        enabled: row?.enabled ?? !isOptInReminder(slot.kind),
+                        hour: row?.hour ?? slot.hour,
+                      };
+                    }
+                    void fetch(withBasePath("/api/account"), {
+                      method: "PUT",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ pushReminderPrefs: payload }),
+                    });
+                  }}
+                >
+                  {suggestion.prompt || habitHourPrompt(suggestion.mealType, suggestion.hour)}
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
         <ul className="mt-3 space-y-2">
           {REMINDER_SCHEDULE.filter((slot) => QUIET_FIRST_RUN_KINDS.includes(slot.kind)).map((slot) => {
             const row = reminderPrefs[slot.kind] ?? {

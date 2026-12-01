@@ -16,30 +16,13 @@ type Slide = {
   pose: MascotPose;
 };
 
+/** Один экран перед входом в APK. Для уже вошедших /welcome сразу уводит на «Сегодня». */
 const SLIDES: Slide[] = [
   {
     id: "photo",
     title: "Сфотографируйте еду",
-    body: "Тарелка, этикетка или штрихкод — приложение оценит порцию и КБЖУ.",
+    body: "Тарелка, этикетка или текст — дневник, вода и зал в одном приложении. Бесплатно.",
     pose: "tip",
-  },
-  {
-    id: "diary",
-    title: "Дневник под рукой",
-    body: "Рацион, вода, вес и серия дней — всё в одном месте, без таблиц ради таблиц.",
-    pose: "idle",
-  },
-  {
-    id: "offline",
-    title: "Не теряется офлайн",
-    body: "Фото встанет в очередь без сети и сохранится, когда связь вернётся.",
-    pose: "goal",
-  },
-  {
-    id: "free",
-    title: "Полностью бесплатно",
-    body: "Войдите и ведите дневник — без подписки и без «сайта снаружи».",
-    pose: "cheer",
   },
 ];
 
@@ -97,6 +80,7 @@ export function AppWelcomeSlider({ onFinished }: AppWelcomeSliderProps) {
         <p className="app-welcome-body">{slide.body}</p>
       </div>
 
+      {SLIDES.length > 1 ? (
       <div className="app-welcome-dots" role="tablist" aria-label="Слайды">
         {SLIDES.map((s, i) => (
           <button
@@ -110,6 +94,7 @@ export function AppWelcomeSlider({ onFinished }: AppWelcomeSliderProps) {
           />
         ))}
       </div>
+      ) : null}
 
       <div className="app-welcome-actions">
         <button

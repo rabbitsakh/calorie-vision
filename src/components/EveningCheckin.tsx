@@ -39,10 +39,12 @@ type EveningCheckinProps = {
   today: string;
   selectedDate: string;
   timezone?: string | null;
+  /** В листе «Закрыть день» настроение доступно сразу, без ожидания 20:00. */
+  embedded?: boolean;
 };
 
 /** Short evening check-in: one mood tap by default (#38). Wave U — works offline. */
-export function EveningCheckin({ today, selectedDate, timezone }: EveningCheckinProps) {
+export function EveningCheckin({ today, selectedDate, timezone, embedded = false }: EveningCheckinProps) {
   const day = useOptionalRationDay();
   const [visible, setVisible] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -52,6 +54,10 @@ export function EveningCheckin({ today, selectedDate, timezone }: EveningCheckin
   useEffect(() => {
     if (selectedDate !== today) {
       setVisible(false);
+      return;
+    }
+    if (embedded) {
+      setVisible(true);
       return;
     }
     if (isSeen(today)) {
@@ -109,7 +115,7 @@ export function EveningCheckin({ today, selectedDate, timezone }: EveningCheckin
         setVisible(true);
       }
     })();
-  }, [today, selectedDate, timezone, day]);
+  }, [embedded, today, selectedDate, timezone, day]);
 
   function finishLocal(mood: number, offline: boolean) {
     try {
