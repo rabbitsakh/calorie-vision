@@ -57,12 +57,20 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    await prisma.mealEntry.createMany({
-      data: source.map((row) => mealEntryCloneData(row, { date: toDate })),
-    });
+    const created = await prisma.$transaction(
+      source.map((row) =>
+        prisma.mealEntry.create({
+          data: mealEntryCloneData(row, { date: toDate }),
+        }),
+      ),
+    );
     await grantGymChestForDate(session.user.id, toDate);
 
-    return NextResponse.json({ copied: source.length, mealType: mealType ?? null });
+    return NextResponse.json({
+      copied: created.length,
+      ids: created.map((row) => row.id),
+      mealType: mealType ?? null,
+    });
   } catch (error) {
     console.error(error);
     return NextResponse.json({ error: "Не удалось скопировать записи" }, { status: 500 });

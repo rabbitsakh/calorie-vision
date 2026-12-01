@@ -21,6 +21,7 @@ type QuickAddItem = {
   mealType: MealType | null;
   count: number;
   why: string;
+  lastEatenAt?: string | null;
 };
 
 const MEAL_TYPE_LABELS: Record<MealType, string> = {
@@ -79,6 +80,7 @@ export async function GET(_request: NextRequest) {
       mealType: MealType | null;
       count: number;
       slotCount: number;
+      lastEatenAt: string | null;
     };
 
     const byDish = new Map<string, Agg>();
@@ -105,6 +107,7 @@ export async function GET(_request: NextRequest) {
           mealType: entry.mealType,
           count: 1,
           slotCount: entrySlot === currentMealType ? 1 : 0,
+          lastEatenAt: (entry.eatenAt ?? entry.createdAt).toISOString(),
         });
         continue;
       }
@@ -139,6 +142,7 @@ export async function GET(_request: NextRequest) {
         portionGrams: item.portionGrams,
         mealType: item.mealType ?? currentMealType,
         count: item.count,
+        lastEatenAt: item.lastEatenAt,
         why:
           item.slotCount >= 2
             ? `Часто на ${MEAL_TYPE_LABELS[currentMealType]} (${item.slotCount}×)`

@@ -17,6 +17,9 @@ export type DayTemplate = {
   name: string;
   meals: DayTemplateMeal[];
   createdAt: string;
+  /** Нет поля — шаблон всего дня. */
+  scope?: "day" | "meal";
+  mealType?: string | null;
 };
 
 export const DAY_TEMPLATES_KEY = "cv-day-templates";

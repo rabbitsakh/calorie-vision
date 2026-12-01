@@ -4,6 +4,7 @@ import { requireDateKey } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
 import { DEFAULT_PROGRESS_RATE, parseProgressRate } from "@/lib/workouts/load";
 import { touchExerciseLibraryMany } from "@/lib/workouts/library";
+import { repeatSetCreateData } from "@/lib/workouts/repeat-plan";
 import {
   serializeSessionDetail,
   serializeSessionSummary,
@@ -83,14 +84,7 @@ export async function POST(request: NextRequest, context: Ctx) {
             await tx.workoutSet.createMany({
               data: sets.map((s, j) => ({
                 exerciseId: createdEx.id,
-                weightKg: s.weightKg,
-                reps: s.reps,
-                distanceKm: s.distanceKm,
-                durationSec: s.durationSec,
-                setType: s.setType ?? "working",
-                completed: s.completed !== false,
-                rpe: s.rpe,
-                sortOrder: j,
+                ...repeatSetCreateData(s, j),
               })),
             });
           }

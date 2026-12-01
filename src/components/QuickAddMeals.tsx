@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AllergenHint } from "@/components/AllergenHint";
 import { parseAllergensJson, type AllergenId } from "@/lib/allergens";
 import { isLikelyOfflineError, shouldQueueMealSave } from "@/lib/connectivity";
@@ -14,6 +14,10 @@ import { withBasePath } from "@/lib/paths";
 import { hidePanelToday, isPanelHiddenToday, showPanelToday } from "@/lib/panel-visibility";
 import type { SaveMealInput } from "@/lib/save-meal";
 import { clientRequestIdForAttempt, finishClientRequestAttempt } from "@/lib/meal-request-id";
+import { FOOD_ADD_LONG_PRESS_MS } from "@/lib/food-add-modes";
+import { filterFoodsByName, sortRecentFoods } from "@/lib/my-food";
+import { buildQuickMealLogExtras } from "@/lib/quick-meal-log";
+import { useTimezone } from "@/lib/use-timezone";
 import { MEAL_TYPE_LABELS, type MealType } from "@/types";
 
 const PANEL_ID = "quick-add";
@@ -31,6 +35,7 @@ type QuickAddItem = {
   mealType: string | null;
   count: number;
   why: string;
+  lastEatenAt?: string | null;
 };
 
 type QuickAddResponse = {
@@ -48,6 +53,9 @@ type QuickAddMealsProps = {
   onSaved: () => void;
   /** Inside QuickAddAgain — no outer chrome / hide chip. */
   embedded?: boolean;
+  nameQuery?: string;
+  /** Один тап пишет в приём по текущему времени. */
+  intoCurrentMeal?: boolean;
 };
 
 const SLOT_ORDER: MealType[] = ["BREAKFAST", "LUNCH", "DINNER", "SNACK"];
@@ -74,7 +82,15 @@ function writeQuickAddCache(payload: QuickAddResponse): void {
   }
 }
 
-export function QuickAddMeals({ selectedDate, refreshKey, onSaved, embedded = false }: QuickAddMealsProps) {
+export function QuickAddMeals({
+  selectedDate,
+  refreshKey,
+  onSaved,
+  embedded = false,
+  nameQuery = "",
+  intoCurrentMeal = false,
+}: QuickAddMealsProps) {
+  const timezone = useTimezone();
   const [data, setData] = useState<QuickAddResponse | null>(null);
   const [fromCache, setFromCache] = useState(false);
   const [adding, setAdding] = useState<string | null>(null);
@@ -83,6 +99,10 @@ export function QuickAddMeals({ selectedDate, refreshKey, onSaved, embedded = fa
   const [addNotice, setAddNotice] = useState<string | null>(null);
   const [hidden, setHidden] = useState(false);
   const [userAllergens, setUserAllergens] = useState<AllergenId[]>([]);
+  const [optionsItem, setOptionsItem] = useState<QuickAddItem | null>(null);
+  const [optionMeal, setOptionMeal] = useState<MealType | "">("");
+  const [optionGrams, setOptionGrams] = useState("");
+  const skipClickRef = useRef(false);
 
   useEffect(() => {
     setHidden(isPanelHiddenToday(PANEL_ID, selectedDate));
@@ -133,9 +153,13 @@ export function QuickAddMeals({ selectedDate, refreshKey, onSaved, embedded = fa
     void load();
   }, [load, refreshKey]);
 
-  async function addMeal(item: QuickAddItem) {
+  async function addMeal(
+    item: QuickAddItem,
+    overrides?: { mealType?: string | null; portionGrams?: number | null },
+  ) {
     setAdding(item.dishName);
     setAddNotice(null);
+    const extras = intoCurrentMeal ? buildQuickMealLogExtras(selectedDate, timezone) : null;
     const attempt = `quick-add:${selectedDate}:${item.dishName}:${item.calories}`;
     const body: SaveMealInput = {
       date: selectedDate,
@@ -146,8 +170,9 @@ export function QuickAddMeals({ selectedDate, refreshKey, onSaved, embedded = fa
       carbs: item.carbs ?? undefined,
       fiber: item.fiber ?? undefined,
       sugar: item.sugar ?? undefined,
-      portionGrams: item.portionGrams ?? undefined,
-      mealType: item.mealType ?? undefined,
+      portionGrams: overrides?.portionGrams ?? item.portionGrams ?? undefined,
+      mealType: overrides?.mealType ?? extras?.mealType ?? item.mealType ?? undefined,
+      eatenAt: extras?.eatenAt,
       clientRequestId: clientRequestIdForAttempt(attempt),
     };
     try {
@@ -160,6 +185,7 @@ export function QuickAddMeals({ selectedDate, refreshKey, onSaved, embedded = fa
         finishClientRequestAttempt(attempt);
         trackFirstMealSaveGoal();
         trackMealSavedGoal();
+        setOptionsItem(null);
         onSaved();
         return;
       }
@@ -231,9 +257,15 @@ export function QuickAddMeals({ selectedDate, refreshKey, onSaved, embedded = fa
     SNACK: 0,
   };
   const slotChips = SLOT_ORDER.filter((type) => (bySlot[type] ?? 0) > 0 || cachedYesterdayMealCount(selectedDate, type) > 0);
-  const showCopy = (data.yesterdayCount > 0 || cachedCount > 0);
-  const showSuggestions = data.suggestions.length > 0;
-  if (!showCopy && !showSuggestions) return null;
+  const showCopy = (data.yesterdayCount > 0 || cachedCount > 0) && !nameQuery.trim();
+  const visibleSuggestions = sortRecentFoods(
+    filterFoodsByName(
+      data.suggestions.map((item) => ({ ...item, eatenAt: item.lastEatenAt ?? null })),
+      nameQuery,
+    ),
+  );
+  const showSuggestions = visibleSuggestions.length > 0;
+  if (!showCopy && !showSuggestions && !nameQuery.trim()) return null;
 
   if (hidden && !embedded) {
     return (
@@ -333,31 +365,123 @@ export function QuickAddMeals({ selectedDate, refreshKey, onSaved, embedded = fa
       {copyError ? <p className="mb-2 text-xs text-red-600">{copyError}</p> : null}
       {addNotice ? <p className="mb-2 text-xs text-amber-800">{addNotice}</p> : null}
 
+      {nameQuery.trim() && visibleSuggestions.length === 0 ? (
+        <p className="text-sm text-[var(--muted)]">В недавнем ничего не нашлось</p>
+      ) : null}
+
       {showSuggestions ? (
         <div className="flex flex-col gap-2">
-          {data.suggestions.map((item) => (
-            <button
-              key={item.dishName}
-              type="button"
-              disabled={busy}
-              className="flex min-h-[3.5rem] items-center justify-between gap-3 rounded-xl border border-[var(--border-quiet)] bg-[var(--surface-mist)]/70 px-3.5 py-3.5 text-left transition-colors hover:border-[var(--accent)]/35 hover:bg-[var(--accent-soft)] disabled:opacity-60"
-              onClick={() => void addMeal(item)}
-            >
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-base font-semibold text-[var(--foreground)]">{item.dishName}</p>
-                <AllergenHint text={item.dishName} allergens={userAllergens} />
-                <p className="text-xs text-[var(--muted)]">{item.why}</p>
-              </div>
-              <div className="shrink-0 text-right">
-                <p className="text-base font-bold text-[var(--accent-ink)]">{item.calories} ккал</p>
-                {adding === item.dishName ? (
-                  <span className="text-xs text-[var(--accent)]">Добавляем…</span>
-                ) : (
-                  <span className="text-xs text-[var(--accent)]">+ Добавить</span>
-                )}
-              </div>
-            </button>
+          {visibleSuggestions.map((item) => (
+            <div key={item.dishName} className="flex items-stretch gap-2">
+              <button
+                type="button"
+                disabled={busy}
+                className="flex min-h-11 flex-1 items-center justify-between gap-3 rounded-xl border border-[var(--border-quiet)] bg-[var(--surface-mist)]/70 px-3.5 py-3 text-left transition-colors hover:border-[var(--accent)]/35 hover:bg-[var(--accent-soft)] disabled:opacity-60"
+                onPointerDown={() => {
+                  skipClickRef.current = false;
+                  window.setTimeout(() => {
+                    if (skipClickRef.current) return;
+                  }, FOOD_ADD_LONG_PRESS_MS);
+                  const timer = window.setTimeout(() => {
+                    skipClickRef.current = true;
+                    setOptionsItem(item);
+                    setOptionMeal((item.mealType as MealType) || "");
+                    setOptionGrams(item.portionGrams ? String(item.portionGrams) : "");
+                  }, FOOD_ADD_LONG_PRESS_MS);
+                  const clear = () => window.clearTimeout(timer);
+                  window.addEventListener("pointerup", clear, { once: true });
+                  window.addEventListener("pointercancel", clear, { once: true });
+                }}
+                onClick={() => {
+                  if (skipClickRef.current) {
+                    skipClickRef.current = false;
+                    return;
+                  }
+                  void addMeal(item);
+                }}
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-base font-semibold text-[var(--foreground)]">{item.dishName}</p>
+                  <AllergenHint text={item.dishName} allergens={userAllergens} />
+                  <p className="text-xs text-[var(--muted)]">{item.why}</p>
+                </div>
+                <div className="shrink-0 text-right">
+                  <p className="text-base font-bold tabular-nums text-[var(--accent-ink)]">{item.calories} ккал</p>
+                  {adding === item.dishName ? (
+                    <span className="text-xs text-[var(--accent)]">Добавляем…</span>
+                  ) : (
+                    <span className="text-xs text-[var(--accent)]">+ Добавить</span>
+                  )}
+                </div>
+              </button>
+              <button
+                type="button"
+                className="min-h-11 min-w-11 rounded-xl border border-[var(--border-quiet)] text-lg text-[var(--muted-strong)]"
+                aria-label={`Приём и порция: ${item.dishName}`}
+                disabled={busy}
+                onClick={() => {
+                  setOptionsItem(item);
+                  setOptionMeal((item.mealType as MealType) || "");
+                  setOptionGrams(item.portionGrams ? String(item.portionGrams) : "");
+                }}
+              >
+                …
+              </button>
+            </div>
           ))}
+        </div>
+      ) : null}
+
+      {optionsItem ? (
+        <div className="mt-3 flex flex-col gap-2 rounded-xl bg-[var(--surface-mist)] p-3">
+          <p className="text-sm font-semibold text-[var(--foreground)]">{optionsItem.dishName}</p>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Приём пищи">
+            {SLOT_ORDER.map((type) => (
+              <button
+                key={type}
+                type="button"
+                className={`min-h-11 rounded-full px-3 text-sm font-semibold ${
+                  optionMeal === type
+                    ? "bg-[var(--accent-fill)] text-[var(--on-accent)]"
+                    : "bg-[var(--card)] text-[var(--foreground)]"
+                }`}
+                onClick={() => setOptionMeal(type)}
+              >
+                {MEAL_TYPE_LABELS[type]}
+              </button>
+            ))}
+          </div>
+          <label className="text-xs text-[var(--muted)]">
+            Порция, г
+            <input
+              className="mt-1 w-full rounded-xl border border-[var(--border-quiet)] bg-[var(--card)] px-3 py-2 text-base tabular-nums text-[var(--foreground)]"
+              inputMode="decimal"
+              value={optionGrams}
+              onChange={(event) => setOptionGrams(event.target.value)}
+            />
+          </label>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              className="min-h-11 flex-1 rounded-xl bg-[var(--accent-fill)] text-sm font-semibold text-[var(--on-accent)]"
+              onClick={() => {
+                const grams = Number(optionGrams.replace(",", "."));
+                void addMeal(optionsItem, {
+                  mealType: optionMeal || null,
+                  portionGrams: Number.isFinite(grams) && grams > 0 ? grams : optionsItem.portionGrams,
+                });
+              }}
+            >
+              Добавить
+            </button>
+            <button
+              type="button"
+              className="min-h-11 rounded-xl px-3 text-sm text-[var(--muted)]"
+              onClick={() => setOptionsItem(null)}
+            >
+              Закрыть
+            </button>
+          </div>
         </div>
       ) : null}
     </div>

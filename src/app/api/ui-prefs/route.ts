@@ -6,6 +6,7 @@ import { readGamificationQuietFromUiPrefs } from "@/lib/gamification-quiet";
 import {
   mergeUiPrefs,
   parseThemeChoice,
+  readAutoSaveConfidentFromUiPrefs,
   readHapticsFromUiPrefs,
   readReduceMotionFromUiPrefs,
   readThemeFromUiPrefs,
@@ -33,6 +34,7 @@ export async function GET() {
       haptics: readHapticsFromUiPrefs(user?.uiPrefsJson),
       reduceMotion: readReduceMotionFromUiPrefs(user?.uiPrefsJson),
       gamificationQuiet: readGamificationQuietFromUiPrefs(user?.uiPrefsJson),
+      autoSaveConfident: readAutoSaveConfidentFromUiPrefs(user?.uiPrefsJson),
     });
   } catch (error) {
     console.error("GET /api/ui-prefs", error);
@@ -51,13 +53,15 @@ export async function PUT(request: NextRequest) {
       haptics?: unknown;
       reduceMotion?: unknown;
       gamificationQuiet?: unknown;
+      autoSaveConfident?: unknown;
     };
     const hasWater = "waterPresetsMl" in body;
     const hasTheme = "theme" in body;
     const hasHaptics = "haptics" in body;
     const hasMotion = "reduceMotion" in body;
     const hasQuiet = "gamificationQuiet" in body;
-    if (!hasWater && !hasTheme && !hasHaptics && !hasMotion && !hasQuiet) {
+    const hasAutoSave = "autoSaveConfident" in body;
+    if (!hasWater && !hasTheme && !hasHaptics && !hasMotion && !hasQuiet && !hasAutoSave) {
       return NextResponse.json({ error: "Нет настроек для сохранения" }, { status: 400 });
     }
 
@@ -82,6 +86,9 @@ export async function PUT(request: NextRequest) {
     if (hasQuiet && typeof body.gamificationQuiet !== "boolean") {
       return NextResponse.json({ error: "Тихий режим: да или нет" }, { status: 400 });
     }
+    if (hasAutoSave && typeof body.autoSaveConfident !== "boolean") {
+      return NextResponse.json({ error: "Автосохранение: да или нет" }, { status: 400 });
+    }
 
     const current = await prisma.user.findUnique({
       where: { id: session.user.id },
@@ -97,6 +104,7 @@ export async function PUT(request: NextRequest) {
       haptics: hasHaptics ? (body.haptics as boolean) : undefined,
       reduceMotion: hasMotion ? (body.reduceMotion as boolean) : undefined,
       gamificationQuiet: hasQuiet ? (body.gamificationQuiet as boolean) : undefined,
+      autoSaveConfident: hasAutoSave ? (body.autoSaveConfident as boolean) : undefined,
     });
     await prisma.user.update({
       where: { id: session.user.id },
@@ -108,6 +116,7 @@ export async function PUT(request: NextRequest) {
       haptics: readHapticsFromUiPrefs(next),
       reduceMotion: readReduceMotionFromUiPrefs(next),
       gamificationQuiet: readGamificationQuietFromUiPrefs(next),
+      autoSaveConfident: readAutoSaveConfidentFromUiPrefs(next),
     });
   } catch (error) {
     console.error("PUT /api/ui-prefs", error);

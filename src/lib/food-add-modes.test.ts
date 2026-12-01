@@ -5,8 +5,12 @@ import {
   FOOD_ADD_MODE_OPTIONS,
   FOOD_ADD_PHOTO_SOURCES,
   FOOD_ADD_UTILITY_OPTIONS,
+  foodAddModeRecentMark,
   foodAddSuggestedLabel,
+  orderFoodAddModes,
+  readLastFoodAddMode,
   suggestFoodAddAction,
+  writeLastFoodAddMode,
 } from "./food-add-modes.ts";
 
 test("long-press threshold is stable", () => {
@@ -58,6 +62,29 @@ test("suggestFoodAddAction maps morning weight, day/evening photo, night water �
   assert.equal(suggestFoodAddAction(5), "weight");
   assert.equal(suggestFoodAddAction(11), "photo");
   assert.equal(suggestFoodAddAction(22), "water");
+});
+
+test("последний способ добавления становится первой плиткой", () => {
+  const bag = new Map<string, string>();
+  const storage = {
+    getItem: (key: string) => bag.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      bag.set(key, value);
+    },
+  };
+  assert.equal(readLastFoodAddMode(storage), null);
+  writeLastFoodAddMode("barcode", storage);
+  assert.equal(readLastFoodAddMode(storage), "barcode");
+  assert.deepEqual(
+    orderFoodAddModes(FOOD_ADD_MODE_OPTIONS, "barcode").map((option) => option.id),
+    ["barcode", "photo", "text"],
+  );
+  assert.deepEqual(
+    orderFoodAddModes(FOOD_ADD_MODE_OPTIONS, null).map((option) => option.id),
+    ["photo", "text", "barcode"],
+  );
+  assert.equal(foodAddModeRecentMark("barcode", "barcode"), "недавний");
+  assert.equal(foodAddModeRecentMark("photo", "barcode"), null);
 });
 
 test("foodAddSuggestedLabel is non-empty for each action", () => {

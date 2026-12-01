@@ -61,7 +61,11 @@ import {
   enqueueFailedDelete,
   enqueueFailedPatch,
   enqueueFailedSave,
+  removeMealDraft,
 } from "@/lib/meal-draft-queue";
+import { buildMealTemplatePayload } from "@/lib/meal-template";
+import { undoTargetsQueue, useUndoAction } from "@/lib/undo-action";
+import { MEAL_TYPE_LABELS, type MealType } from "@/types";
 import {
   cachedYesterdayMealCount,
   copyYesterdayEntriesFromCache,
@@ -147,6 +151,11 @@ export function DailyLog({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [pendingDeletes, setPendingDeletes] = useState<PendingDeleteSlot[]>([]);
+  const editUndo = useUndoAction<
+    | { kind: "patch"; before: MealEntry }
+    | { kind: "copy"; ids: string[] }
+  >();
+  const [statusNote, setStatusNote] = useState<string | null>(null);
   const [streakDays, setStreakDays] = useState<number>(0);
   const [showNormDetails, setShowNormDetails] = useState(() => {
     // Wave 1: scene feed keeps first fold = meals only; norm stays collapsed.
@@ -428,6 +437,10 @@ export function DailyLog({
   }, [loading, error, entries, selectedDate, loadEntries, dayRefresh]);
 
   async function handleEdit(id: string, patch: EditPatch) {
+    const before = entries.find((entry) => entry.id === id) ?? null;
+    const portionChanged =
+      before != null &&
+      (before.portionGrams !== (patch.portionGrams ?? null) || before.calories !== patch.calories);
     // Optimistic update so meal-type budget bars move immediately.
     // Moving to another day removes the row from this day's list.
     setEntries((prev) =>
@@ -472,12 +485,22 @@ export function DailyLog({
       if (!response.ok) {
         throw new Error(data.error ?? "Не удалось обновить запись");
       }
+      if (portionChanged && before) {
+        editUndo.push({ label: "Порция изменена", payload: { kind: "patch", before } });
+      }
       await reloadDayAfterMutation(true);
       onChanged?.();
       emitMascotReaction("save");
     } catch (err) {
       if (isLikelyOfflineError(err)) {
-        enqueueFailedPatch(selectedDate, id, patch as unknown as Record<string, unknown>);
+        const queueId = enqueueFailedPatch(selectedDate, id, patch as unknown as Record<string, unknown>);
+        if (portionChanged && before) {
+          editUndo.push({
+            label: "Порция изменена",
+            payload: { kind: "patch", before },
+            offlineQueueIds: queueId ? [queueId] : [],
+          });
+        }
         setActionError("Правка на устройстве — отправим при связи");
         onChanged?.();
         return;
@@ -521,6 +544,7 @@ export function DailyLog({
   }
 
   async function handleMealTypeChange(id: string, mealType: string | null) {
+    const before = entries.find((entry) => entry.id === id) ?? null;
     setActionError(null);
     // Optimistic so budget bars update immediately.
     setEntries((prev) =>
@@ -543,11 +567,21 @@ export function DailyLog({
         setActionError("Не удалось сменить приём пищи — попробуйте ещё раз");
         return;
       }
+      if (before && before.mealType !== mealType) {
+        editUndo.push({ label: "Приём изменён", payload: { kind: "patch", before } });
+      }
       await reloadDayAfterMutation(true);
       onChanged?.();
     } catch (err) {
       if (isLikelyOfflineError(err)) {
-        enqueueFailedPatch(selectedDate, id, { mealType });
+        const queueId = enqueueFailedPatch(selectedDate, id, { mealType });
+        if (before && before.mealType !== mealType) {
+          editUndo.push({
+            label: "Приём изменён",
+            payload: { kind: "patch", before },
+            offlineQueueIds: queueId ? [queueId] : [],
+          });
+        }
         setActionError("Приём пищи на устройстве — отправим при связи");
         onChanged?.();
         return;
@@ -775,9 +809,15 @@ export function DailyLog({
       return false;
     }
     // Chunk to stay under POST batch limit.
+    const queueIds: string[] = [];
     for (let i = 0; i < entries.length; i += 20) {
-      enqueueFailedSave(selectedDate, { entries: entries.slice(i, i + 20) });
+      queueIds.push(enqueueFailedSave(selectedDate, { entries: entries.slice(i, i + 20) }));
     }
+    editUndo.push({
+      label: "Повторили вчера",
+      payload: { kind: "copy", ids: [] },
+      offlineQueueIds: queueIds.filter(Boolean),
+    });
     setCopyError(
       mealType
         ? "Завтрак в очереди на устройстве — отправим при связи"
@@ -797,9 +837,13 @@ export function DailyLog({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ fromDate, toDate: selectedDate }),
       });
-      const data = (await resp.json()) as { copied?: number; error?: string };
+      const data = (await resp.json()) as { copied?: number; error?: string; ids?: string[] };
       if (resp.ok) {
         markStarterSignal("repeat_yesterday");
+        const ids = Array.isArray(data.ids) ? data.ids : [];
+        if (ids.length > 0) {
+          editUndo.push({ label: "Повторили вчера", payload: { kind: "copy", ids } });
+        }
         await reloadDayAfterMutation(false);
         onChanged?.();
       } else {
@@ -826,9 +870,13 @@ export function DailyLog({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ fromDate, toDate: selectedDate, mealType: "BREAKFAST" }),
       });
-      const data = (await resp.json()) as { copied?: number; error?: string };
+      const data = (await resp.json()) as { copied?: number; error?: string; ids?: string[] };
       if (resp.ok) {
         markStarterSignal("repeat_yesterday");
+        const ids = Array.isArray(data.ids) ? data.ids : [];
+        if (ids.length > 0) {
+          editUndo.push({ label: "Повторили вчера", payload: { kind: "copy", ids } });
+        }
         await reloadDayAfterMutation(false);
         onChanged?.();
       } else {
@@ -842,6 +890,88 @@ export function DailyLog({
       }
     } finally {
       setCopying(false);
+    }
+  }
+
+  async function undoLatestEdit() {
+    const ticket = editUndo.undo();
+    if (!ticket) return;
+    announce(cancelledMessage());
+    if (ticket.payload.kind === "copy") {
+      if (undoTargetsQueue(ticket)) {
+        for (const id of ticket.offlineQueueIds) removeMealDraft(id);
+      } else {
+        await Promise.all(
+          ticket.payload.ids.map((id) =>
+            fetch(withBasePath(`/api/meals/${id}`), { method: "DELETE" }),
+          ),
+        );
+      }
+      await reloadDayAfterMutation(true);
+      onChanged?.();
+      return;
+    }
+    const before = ticket.payload.before;
+    if (undoTargetsQueue(ticket)) {
+      for (const id of ticket.offlineQueueIds) removeMealDraft(id);
+      setEntries((prev) => prev.map((entry) => (entry.id === before.id ? before : entry)));
+      return;
+    }
+    await fetch(withBasePath(`/api/meals/${before.id}`), {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        dishName: before.dishName,
+        calories: before.calories,
+        protein: before.protein,
+        fat: before.fat,
+        carbs: before.carbs,
+        fiber: before.fiber,
+        sugar: before.sugar,
+        portionGrams: before.portionGrams,
+        mealType: before.mealType,
+        eatenAt: before.eatenAt,
+        date: before.date,
+        brand: before.brand,
+      }),
+    });
+    await reloadDayAfterMutation(true);
+    onChanged?.();
+  }
+
+  async function saveSectionAsSet(section: MealType) {
+    const meals = entries
+      .filter((entry) => entry.mealType === section)
+      .map((entry) => ({
+        dishName: entry.dishName,
+        calories: entry.calories,
+        protein: entry.protein,
+        fat: entry.fat,
+        carbs: entry.carbs,
+        fiber: entry.fiber,
+        sugar: entry.sugar,
+        portionGrams: entry.portionGrams,
+        mealType: entry.mealType,
+      }));
+    if (meals.length === 0) return;
+    const body = buildMealTemplatePayload(meals, section);
+    try {
+      const resp = await fetch(withBasePath("/api/day-templates"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: MEAL_TYPE_LABELS[section],
+          ...body,
+        }),
+      });
+      if (!resp.ok) {
+        setActionError("Не удалось сохранить набор");
+        return;
+      }
+      setStatusNote(`Набор «${MEAL_TYPE_LABELS[section]}» сохранён`);
+      announce("Набор сохранён");
+    } catch {
+      setActionError("Не удалось сохранить набор");
     }
   }
 
@@ -1117,6 +1247,15 @@ export function DailyLog({
             {actionError}
           </p>
         ) : null}
+        {statusNote ? <p className="text-sm text-[var(--muted)]">{statusNote}</p> : null}
+        {editUndo.ticket ? (
+          <div className="undo-toast flex min-h-11 items-center justify-between gap-2 rounded-2xl bg-[var(--accent-ink)] px-3 py-2 text-sm text-white">
+            <span>{editUndo.ticket.label}</span>
+            <button type="button" className="min-h-11 rounded-lg bg-white/20 px-3 text-xs font-semibold" onClick={() => void undoLatestEdit()}>
+              Отменить
+            </button>
+          </div>
+        ) : null}
 
         {!loading &&
         !error &&
@@ -1262,6 +1401,11 @@ export function DailyLog({
                       section={section}
                       count={sectionCounts[section]}
                       collapsed={Boolean(collapsedSections[section])}
+                      onSaveSet={
+                        section !== "UNTAGGED" && (sectionCounts[section] ?? 0) > 0
+                          ? () => void saveSectionAsSet(section as MealType)
+                          : undefined
+                      }
                       onToggle={
                         mealFilter === "ALL"
                           ? () =>

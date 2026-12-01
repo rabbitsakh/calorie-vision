@@ -83,6 +83,8 @@ import {
   type AllergenId,
 } from "@/lib/allergens";
 import { wasRecognitionCorrected } from "@/lib/confirm-correction";
+import { shouldAutoSaveConfident } from "@/lib/auto-save-confident";
+import { writeStoredAutoSaveConfident } from "@/lib/ui-prefs";
 
 type NutritionFields = {
   dishName: string;
@@ -110,6 +112,8 @@ export type FoodConfirmSheetProps = {
     savedCount?: number;
     totalCalories?: number;
     softSave?: boolean;
+    auto?: boolean;
+    mealIds?: string[];
   }) => void;
   /** Fired when a save was queued offline after a network/API failure (#40). */
   onSaveQueued?: () => void;
@@ -123,6 +127,13 @@ export type FoodConfirmSheetProps = {
   draft?: boolean;
   /** Пустая порция показывает ккал на 100 г и не подставляет 100 г. По умолчанию включено. */
   per100?: boolean;
+  /** Сохранять сразу при высокой уверенности. По умолчанию выключено. */
+  autoSaveConfident?: boolean;
+  onAutoSaveConfidentChange?: (enabled: boolean) => void;
+  /** «Поправить» — не сохранять повторно, пока открыт лист. */
+  suspendAutoSave?: boolean;
+  /** После правки удалить ранее сохранённые id. */
+  supersedeIds?: string[];
 };
 
 export function FoodConfirmSheet({
@@ -139,6 +150,10 @@ export function FoodConfirmSheet({
   allergens = true,
   draft = true,
   per100 = true,
+  autoSaveConfident = false,
+  onAutoSaveConfidentChange,
+  suspendAutoSave = false,
+  supersedeIds,
 }: FoodConfirmSheetProps) {
   const { recognition, imagePath: initialImagePath, previewUrl, enriching = false } = result;
   const [dishes, setDishes] = useState<DishDraft[]>(() =>
@@ -193,6 +208,16 @@ export function FoodConfirmSheet({
   const persistClosedRef = useRef(false);
   const persistTimerRef = useRef<number | null>(null);
   const isIos = typeof navigator !== "undefined" && isLikelyIos();
+  const [settingsReady, setSettingsReady] = useState(false);
+  const [allergensReady, setAllergensReady] = useState(!allergens);
+  const [autoHold, setAutoHold] = useState(autoSaveConfident && !suspendAutoSave);
+  const [autoOn, setAutoOn] = useState(autoSaveConfident);
+  const autoTriedRef = useRef(false);
+  const autoCommitRef = useRef(false);
+
+  useEffect(() => {
+    setAutoOn(autoSaveConfident);
+  }, [autoSaveConfident]);
 
   useEffect(() => {
     return () => {
@@ -214,12 +239,18 @@ export function FoodConfirmSheet({
         }
       } catch {
         // keep env/default fallback
+      } finally {
+        setSettingsReady(true);
       }
     })();
   }, []);
 
   useEffect(() => {
-    if (!allergens) return;
+    if (!allergens) {
+      setAllergensReady(true);
+      return;
+    }
+    setAllergensReady(false);
     void (async () => {
       try {
         const resp = await fetch(withBasePath("/api/account"));
@@ -228,6 +259,8 @@ export function FoodConfirmSheet({
         setUserAllergens(parseAllergensJson(data.allergens));
       } catch {
         // soft hint only — ignore load failures
+      } finally {
+        setAllergensReady(true);
       }
     })();
   }, [allergens]);
@@ -802,6 +835,7 @@ export function FoodConfirmSheet({
       if (!prepared.ok) {
         persistClosedRef.current = false;
         setError(prepared.error);
+        if (autoCommitRef.current) setAutoHold(false);
         return;
       }
 
@@ -840,6 +874,7 @@ export function FoodConfirmSheet({
           setError(result.error);
           announce(saveErrorMessage(result.error));
         }
+        if (autoCommitRef.current) setAutoHold(false);
         return;
       }
 
@@ -854,16 +889,26 @@ export function FoodConfirmSheet({
         .join(", ");
       announce(savedFoodMessage(savedName));
       triggerHaptic();
+      if (supersedeIds && supersedeIds.length > 0) {
+        await Promise.all(
+          supersedeIds.map((id) =>
+            fetch(withBasePath(`/api/meals/${id}`), { method: "DELETE" }).catch(() => null),
+          ),
+        );
+      }
       onSaved({
         rememberedCorrection,
         savedCount: result.savedCount,
         totalCalories: saveTotalCalories,
         softSave,
+        auto: autoCommitRef.current,
+        mealIds: result.mealIds,
       });
     } catch (err) {
       persistClosedRef.current = false;
       const message = err instanceof Error ? err.message : "Не удалось сохранить";
       setError(message);
+      if (autoCommitRef.current) setAutoHold(false);
       announce(saveErrorMessage(message));
     } finally {
       savingRef.current = false;
@@ -1063,6 +1108,56 @@ export function FoodConfirmSheet({
       }}
     />
   );
+
+  useEffect(() => {
+    if (suspendAutoSave || !autoOn) {
+      setAutoHold(false);
+      return;
+    }
+    if (!settingsReady || !allergensReady || enriching) return;
+    if (autoTriedRef.current) return;
+    const tone =
+      dishes.length === 1
+        ? getConfidenceTone(dishes[0]!.original.confidence, lowConfidenceThreshold)
+        : "low";
+    const saveNow = shouldAutoSaveConfident({
+      enabled: true,
+      tone,
+      dishCount: dishes.length,
+      hasAllergen: allergenHits.length > 0,
+    });
+    if (!saveNow) {
+      setAutoHold(false);
+      return;
+    }
+    autoTriedRef.current = true;
+    autoCommitRef.current = true;
+    setAutoHold(true);
+    void handleSave();
+    // handleSave читает актуальные блюда; повторный запуск режет autoTriedRef.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [suspendAutoSave, autoOn, settingsReady, allergensReady, enriching, lowConfidenceThreshold, dishes, allergenHits]);
+
+  function toggleAutoSave(next: boolean) {
+    setAutoOn(next);
+    writeStoredAutoSaveConfident(next);
+    onAutoSaveConfidentChange?.(next);
+    void fetch(withBasePath("/api/ui-prefs"), {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ autoSaveConfident: next }),
+    }).catch(() => {
+      // локально уже записано
+    });
+  }
+
+  if (autoHold && !error) {
+    return (
+      <p className="px-4 py-6 text-sm text-[var(--muted)]" role="status">
+        Сохраняем…
+      </p>
+    );
+  }
 
   return (
     <section
@@ -1289,6 +1384,23 @@ export function FoodConfirmSheet({
             ))}
           </div>
         ) : null}
+
+        <label className="flex min-h-11 cursor-pointer items-start gap-3">
+          <input
+            type="checkbox"
+            className="mt-1 h-5 w-5 rounded border-[var(--border-quiet)]"
+            checked={autoOn}
+            onChange={(event) => toggleAutoSave(event.target.checked)}
+          />
+          <span>
+            <span className="block text-sm font-medium text-[var(--foreground)]">
+              Сохранять сразу, если уверенность высокая
+            </span>
+            <span className="mt-0.5 block text-xs text-[var(--muted)]">
+              Одно блюдо без аллергенов. По умолчанию выключено.
+            </span>
+          </span>
+        </label>
 
         <ConfirmTrustSkim
           allergenHits={allergenHits}

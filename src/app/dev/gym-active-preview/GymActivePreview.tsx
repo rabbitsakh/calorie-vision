@@ -4,7 +4,6 @@ import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ExerciseRow } from "@/components/workouts/ExerciseRow";
 import { MobileTabBar } from "@/components/MobileTabBar";
-import { RestTimer } from "@/components/workouts/RestTimer";
 import { SetTable } from "@/components/workouts/SetTable";
 import { WorkoutLiveHeader } from "@/components/workouts/WorkoutLiveHeader";
 import { WorkoutRestTimerBanner } from "@/components/workouts/WorkoutRestTimer";
@@ -79,7 +78,6 @@ export function GymActivePreview() {
   const params = useSearchParams();
   const dark = params.get("theme") === "dark";
   const rest = params.get("rest") !== "0";
-  const [restSeconds, setRestSeconds] = useState(90);
   const [rows, setRows] = useState(() =>
     buildSetTableRows({
       kind: "strength",
@@ -130,20 +128,7 @@ export function GymActivePreview() {
               { key: "pause", label: "Пауза", onClick: () => {} },
               { key: "note", label: "Заметка", onClick: () => {} },
             ]}
-            rest={
-              <RestTimer
-                compact
-                restSeconds={restSeconds}
-                setRestSeconds={setRestSeconds}
-                restEndsAt={null}
-                restLeft={0}
-                restSound={false}
-                setRestSound={() => {}}
-                startRest={() => {}}
-                clearRest={() => {}}
-                options={[60, 90, 120, 180]}
-              />
-            }
+            rest={null}
           />
 
           <div className="gym-ss">
@@ -199,6 +184,7 @@ export function GymActivePreview() {
           restSeconds={90}
           onSkip={() => {}}
           onAdd={() => {}}
+          onSubtract={() => {}}
         />
       ) : null}
       <MobileTabBar showAdd={false} />

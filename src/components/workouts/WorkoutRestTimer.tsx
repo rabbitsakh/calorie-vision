@@ -17,6 +17,7 @@ import {
   readExerciseRestMap,
   resolveRestDuration,
 } from "@/lib/workouts/rest-timer";
+import { REST_NUDGE_SEC, shiftRestEndsAt } from "@/lib/workouts/rest-nudge";
 import type { WorkoutPrefs } from "@/lib/workouts/workout-prefs";
 import { withBasePath } from "@/lib/paths";
 
@@ -140,10 +141,9 @@ export function useWorkoutRestTimer() {
     [restSeconds],
   );
 
-  const extendRest = useCallback((extraSec = 30) => {
+  const extendRest = useCallback((extraSec = REST_NUDGE_SEC) => {
     setRestEndsAt((current) => {
-      const base = current && current > Date.now() ? current : Date.now();
-      const ends = base + extraSec * 1000;
+      const ends = shiftRestEndsAt(current, extraSec, Date.now());
       try {
         localStorage.setItem(STORAGE_KEY, String(ends));
       } catch {
@@ -259,12 +259,14 @@ export function WorkoutRestTimerBanner({
   restSeconds = 90,
   onSkip,
   onAdd,
+  onSubtract,
 }: {
   restEndsAt: number | null;
   restLeft: number;
   restSeconds?: number;
   onSkip: () => void;
   onAdd?: () => void;
+  onSubtract?: () => void;
 }) {
   const [slot, setSlot] = useState<HTMLElement | "inline" | null>(null);
   useEffect(() => {
@@ -303,93 +305,16 @@ export function WorkoutRestTimerBanner({
         <strong>{formatRestClock(left)}</strong>
         <span>Отдых</span>
       </div>
+      <button type="button" className="gym-rest-bar__add" onClick={() => onSubtract?.()}>
+        −15
+      </button>
       <button type="button" className="gym-rest-bar__add" onClick={() => onAdd?.()}>
-        +30
+        +15
       </button>
       <button type="button" className="gym-rest-bar__skip" onClick={() => onSkip()}>
-        Дальше
+        Пропустить
       </button>
     </div>
   );
   return slot === "inline" ? bar : createPortal(bar, slot);
-}
-
-export function WorkoutRestTimerControls({
-  restSeconds,
-  setRestSeconds,
-  restEndsAt,
-  restLeft,
-  restSound,
-  setRestSound,
-  startRest,
-  clearRest,
-  options = REST_OPTIONS,
-  compact,
-}: {
-  restSeconds: number;
-  setRestSeconds: (n: number) => void;
-  restEndsAt: number | null;
-  restLeft: number;
-  restSound: boolean;
-  setRestSound: (v: boolean) => void;
-  startRest: (sec?: number) => void;
-  clearRest: () => void;
-  options?: readonly number[];
-  /** Inline under session clock — less chrome. */
-  compact?: boolean;
-}) {
-  const running = Boolean(restEndsAt && Number.isFinite(restEndsAt));
-  return (
-    <div className={compact ? "mt-3 border-t border-[var(--border-quiet)] pt-3" : "gym-plane"}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p
-          className={`text-xs font-semibold uppercase tracking-wide ${
-            compact ? "text-[var(--accent-ink)]" : "text-[var(--muted)]"
-          }`}
-        >
-          Отдых между подходами
-        </p>
-        <div className="flex gap-1">
-          {options.map((sec) => (
-            <button
-              key={sec}
-              type="button"
-              onClick={() => setRestSeconds(sec)}
-              className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
-                restSeconds === sec ? "bg-[var(--accent)] text-white" : "bg-[var(--accent-soft)] text-[var(--muted-strong)]"
-              }`}
-            >
-              {sec}с
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="mt-2 flex flex-wrap items-center gap-3">
-        <p className="text-2xl font-semibold tabular-nums text-[var(--foreground)]">
-          {running ? formatRestClock(restLeft) : formatRestClock(restSeconds)}
-        </p>
-        {running ? (
-          <button type="button" className="text-sm text-[var(--muted)]" onClick={clearRest}>
-            Сброс
-          </button>
-        ) : (
-          <button
-            type="button"
-            className="rounded-lg bg-[var(--accent)] px-3 py-2 text-sm font-semibold text-white"
-            onClick={() => startRest()}
-          >
-            Старт отдыха
-          </button>
-        )}
-      </div>
-      <label className="mt-2 flex items-center gap-2 text-xs text-[var(--muted-strong)]">
-        <input
-          type="checkbox"
-          checked={restSound}
-          onChange={(e) => setRestSound(e.target.checked)}
-        />
-        Звук и вибрация в конце
-      </label>
-    </div>
-  );
 }

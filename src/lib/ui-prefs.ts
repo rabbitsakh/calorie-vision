@@ -1,6 +1,7 @@
 export const THEME_STORAGE_KEY = "cv-theme";
 export const HAPTICS_STORAGE_KEY = "cv-haptics";
 export const REDUCE_MOTION_STORAGE_KEY = "cv-reduce-motion";
+export const AUTO_SAVE_CONFIDENT_KEY = "cv-auto-save-confident";
 
 export const THEME_COLOR_LIGHT = "#f5f3ee";
 export const THEME_COLOR_DARK = "#101816";
@@ -31,6 +32,12 @@ export function readReduceMotionFromUiPrefs(json: unknown): boolean | null {
   return typeof value === "boolean" ? value : null;
 }
 
+/** Нет ключа — настройка выключена. */
+export function readAutoSaveConfidentFromUiPrefs(json: unknown): boolean {
+  if (!json || typeof json !== "object" || Array.isArray(json)) return false;
+  return (json as { autoSaveConfident?: unknown }).autoSaveConfident === true;
+}
+
 /** Системная тема смотрит на ОС. Явный выбор её перекрывает. */
 export function resolveTheme(choice: ThemeChoice, systemDark: boolean): ResolvedTheme {
   if (choice === "dark") return "dark";
@@ -50,6 +57,7 @@ export function mergeUiPrefs(
     haptics?: boolean;
     reduceMotion?: boolean;
     gamificationQuiet?: boolean;
+    autoSaveConfident?: boolean;
   },
 ): Record<string, unknown> {
   const base =
@@ -60,6 +68,7 @@ export function mergeUiPrefs(
   if (typeof patch.haptics === "boolean") base.haptics = patch.haptics;
   if (typeof patch.reduceMotion === "boolean") base.reduceMotion = patch.reduceMotion;
   if (typeof patch.gamificationQuiet === "boolean") base.gamificationQuiet = patch.gamificationQuiet;
+  if (typeof patch.autoSaveConfident === "boolean") base.autoSaveConfident = patch.autoSaveConfident;
   return base;
 }
 
@@ -118,6 +127,14 @@ export function writeStoredHaptics(enabled: boolean): void {
 
 export function writeStoredReduceMotion(enabled: boolean): void {
   storage()?.setItem(REDUCE_MOTION_STORAGE_KEY, enabled ? "1" : "0");
+}
+
+export function readStoredAutoSaveConfident(): boolean {
+  return storage()?.getItem(AUTO_SAVE_CONFIDENT_KEY) === "1";
+}
+
+export function writeStoredAutoSaveConfident(enabled: boolean): void {
+  storage()?.setItem(AUTO_SAVE_CONFIDENT_KEY, enabled ? "1" : "0");
 }
 
 /** Блокирующий скрипт в head: тема до первой отрисовки. */

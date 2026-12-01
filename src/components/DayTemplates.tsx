@@ -11,17 +11,24 @@ import {
 } from "@/lib/day-templates";
 import { withBasePath } from "@/lib/paths";
 import { clientRequestIdForAttempt, finishClientRequestAttempt } from "@/lib/meal-request-id";
+import { mealsForTemplateInsert, readTemplateScope } from "@/lib/meal-template";
+import { filterFoodsByName } from "@/lib/my-food";
+import { buildQuickMealLogExtras } from "@/lib/quick-meal-log";
+import { useTimezone } from "@/lib/use-timezone";
 import type { MealEntry } from "@/types";
+import { MEAL_TYPE_LABELS, type MealType } from "@/types";
 
 type DayTemplatesProps = {
   selectedDate: string;
   refreshKey: number;
   onSaved: () => void;
+  nameQuery?: string;
 };
 
 type ApiTemplate = DayTemplate & { synced?: boolean };
 
-export function DayTemplates({ selectedDate, refreshKey, onSaved }: DayTemplatesProps) {
+export function DayTemplates({ selectedDate, refreshKey, onSaved, nameQuery = "" }: DayTemplatesProps) {
+  const timezone = useTimezone();
   const [templates, setTemplates] = useState<DayTemplate[]>([]);
   const [name, setName] = useState("");
   const [saving, setSaving] = useState(false);
@@ -164,8 +171,10 @@ export function DayTemplates({ selectedDate, refreshKey, onSaved }: DayTemplates
     setApplying(template.id);
     setError(null);
     try {
-      for (let index = 0; index < template.meals.length; index += 1) {
-        const meal = template.meals[index]!;
+      const target = buildQuickMealLogExtras(selectedDate, timezone).mealType;
+      const meals = mealsForTemplateInsert(template, target);
+      for (let index = 0; index < meals.length; index += 1) {
+        const meal = meals[index]!;
         const attempt = `template:${selectedDate}:${template.id}:${index}`;
         const resp = await fetch(withBasePath("/api/meals"), {
           method: "POST",
@@ -189,7 +198,7 @@ export function DayTemplates({ selectedDate, refreshKey, onSaved }: DayTemplates
           return;
         }
       }
-      for (let index = 0; index < template.meals.length; index += 1) {
+      for (let index = 0; index < meals.length; index += 1) {
         finishClientRequestAttempt(`template:${selectedDate}:${template.id}:${index}`);
       }
       onSaved();
@@ -244,6 +253,11 @@ export function DayTemplates({ selectedDate, refreshKey, onSaved }: DayTemplates
 
       {error ? <p className="text-xs text-red-600">{error}</p> : null}
 
+      {templates.length > 0 &&
+      filterFoodsByName(templates.map((tpl) => ({ ...tpl, name: tpl.name })), nameQuery).length === 0 ? (
+        <p className="text-sm text-[var(--muted)]">В шаблонах ничего не нашлось</p>
+      ) : null}
+
       {templates.length === 0 ? (
         <div className="scene-empty">
           <p className="scene-empty__title">Пока нет шаблонов</p>
@@ -251,11 +265,22 @@ export function DayTemplates({ selectedDate, refreshKey, onSaved }: DayTemplates
         </div>
       ) : (
         <ul className="divide-y divide-[rgba(13,115,119,0.08)]">
-          {templates.map((tpl) => (
+          {filterFoodsByName(
+            templates.map((tpl) => ({ ...tpl, name: tpl.name })),
+            nameQuery,
+          ).map((tpl) => {
+            const scope = readTemplateScope(tpl);
+            const slot =
+              tpl.mealType && tpl.mealType in MEAL_TYPE_LABELS
+                ? MEAL_TYPE_LABELS[tpl.mealType as MealType]
+                : null;
+            return (
             <li key={tpl.id} className="flex items-center gap-3 py-2.5">
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium text-[var(--foreground)]">{tpl.name}</p>
                 <p className="text-xs text-[var(--muted)]">
+                  {scope === "meal" ? `Набор${slot ? ` · ${slot}` : ""}` : "Весь день"}
+                  {" · "}
                   {tpl.meals.length}{" "}
                   {tpl.meals.length === 1 ? "блюдо" : tpl.meals.length < 5 ? "блюда" : "блюд"}
                   {" · "}
@@ -264,11 +289,11 @@ export function DayTemplates({ selectedDate, refreshKey, onSaved }: DayTemplates
               </div>
               <button
                 type="button"
-                className="shrink-0 rounded-lg bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-60"
+                className="min-h-11 shrink-0 rounded-lg bg-[var(--accent)] px-3 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-60"
                 disabled={applying !== null}
                 onClick={() => void handleApply(tpl)}
               >
-                {applying === tpl.id ? "…" : "Применить"}
+                {applying === tpl.id ? "…" : scope === "meal" ? "Вставить" : "Применить"}
               </button>
               <button
                 type="button"
@@ -279,7 +304,8 @@ export function DayTemplates({ selectedDate, refreshKey, onSaved }: DayTemplates
                 Удалить
               </button>
             </li>
-          ))}
+            );
+          })}
         </ul>
       )}
     </div>

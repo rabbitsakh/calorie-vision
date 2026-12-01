@@ -5,13 +5,18 @@ import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { FoodAddIcon } from "@/components/FoodAddIcons";
 import { FoodAddQuickStrip } from "@/components/FoodAddQuickStrip";
+import { MyFoodSheet } from "@/components/MyFoodSheet";
 import { listFocusable, trapFocusKeydown } from "@/lib/food-add-focus";
 import {
   FOOD_ADD_MODE_OPTIONS,
   FOOD_ADD_PHOTO_SOURCES,
   FOOD_ADD_UTILITY_OPTIONS,
+  foodAddModeRecentMark,
   foodAddSuggestedLabel,
+  orderFoodAddModes,
+  readLastFoodAddMode,
   suggestFoodAddAction,
+  writeLastFoodAddMode,
   type FoodAddModeOption,
   type FoodAddUtilityOption,
 } from "@/lib/food-add-modes";
@@ -66,10 +71,14 @@ export function FoodAddModePicker({
   const timezone = useTimezone();
   const [step, setStep] = useState<PickerStep>("root");
   const [mounted, setMounted] = useState(false);
+  const [mineOpen, setMineOpen] = useState(false);
+  const [lastMode, setLastMode] = useState<FoodAddMode | null>(null);
+  const modes = useMemo(() => orderFoodAddModes(FOOD_ADD_MODE_OPTIONS, lastMode), [lastMode]);
   const slotLabel = mealTypeCaption(mealType);
 
   useEffect(() => {
     setMounted(true);
+    setLastMode(readLastFoodAddMode(window.localStorage));
   }, []);
 
   const suggested = useMemo(
@@ -95,7 +104,13 @@ export function FoodAddModePicker({
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose, step]);
 
+  function remember(mode: FoodAddMode) {
+    writeLastFoodAddMode(mode, window.localStorage);
+    setLastMode(mode);
+  }
+
   function pickMode(opt: FoodAddModeOption) {
+    remember(opt.id);
     if (opt.id === "photo") {
       setStep("photo");
       return;
@@ -177,12 +192,13 @@ export function FoodAddModePicker({
                     src.id === "camera" ? "food-add-photo-source--primary" : ""
                   }`}
                   style={{ animationDelay: `${60 + index * 40}ms` }}
-                  onClick={() =>
+                  onClick={() => {
+                    remember("photo");
                     onSelect("photo", {
                       openCamera: src.id === "camera",
                       openGallery: src.id === "gallery",
-                    })
-                  }
+                    });
+                  }}
                 >
                   <span className="food-add-photo-source-icon" aria-hidden>
                     <FoodAddIcon name={src.icon} className="h-6 w-6" />
@@ -197,15 +213,16 @@ export function FoodAddModePicker({
           ) : (
             <>
               <div className="food-add-mode-grid" role="list">
-                {FOOD_ADD_MODE_OPTIONS.map((opt, index) => {
+                {modes.map((opt, index) => {
                   const isSuggested = suggested === "photo" && opt.id === "photo";
+                  const recent = foodAddModeRecentMark(opt.id, lastMode);
                   return (
                     <button
                       key={opt.id}
                       type="button"
                       role="listitem"
                       className={`food-add-mode-tile food-add-mode-tile--in ${
-                        isSuggested ? "food-add-mode-tile--primary food-add-tile--suggested" : ""
+                        isSuggested || recent ? "food-add-mode-tile--primary food-add-tile--suggested" : ""
                       }`}
                       style={{ animationDelay: `${60 + index * 40}ms` }}
                       onClick={() => pickMode(opt)}
@@ -214,7 +231,7 @@ export function FoodAddModePicker({
                         <FoodAddIcon name={opt.icon} className="h-7 w-7" />
                       </span>
                       <span className="food-add-mode-tile-label">{opt.label}</span>
-                      <span className="food-add-mode-tile-hint">{opt.hint}</span>
+                      <span className="food-add-mode-tile-hint">{recent ?? opt.hint}</span>
                     </button>
                   );
                 })}
@@ -249,6 +266,14 @@ export function FoodAddModePicker({
                 })}
               </div>
 
+              <button
+                type="button"
+                className="min-h-11 rounded-2xl bg-[var(--accent-soft)] px-3 text-sm font-semibold text-[var(--accent-ink)]"
+                onClick={() => setMineOpen(true)}
+              >
+                Моё
+              </button>
+
               <FoodAddQuickStrip
                 selectedDate={selectedDate}
                 mealType={mealType}
@@ -261,9 +286,28 @@ export function FoodAddModePicker({
     </div>
   );
 
+  const mine = (
+    <MyFoodSheet
+      open={mineOpen}
+      selectedDate={selectedDate}
+      onClose={() => setMineOpen(false)}
+      onSaved={onQuickLogged}
+    />
+  );
+
   if (!mounted || typeof document === "undefined") {
-    return overlay;
+    return (
+      <>
+        {overlay}
+        {mine}
+      </>
+    );
   }
 
-  return createPortal(overlay, document.documentElement);
+  return (
+    <>
+      {createPortal(overlay, document.documentElement)}
+      {mine}
+    </>
+  );
 }
