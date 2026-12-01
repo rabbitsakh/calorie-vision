@@ -45,7 +45,8 @@ describe("rewards-draft-queue", () => {
     enqueueRewardsDraft({ source: "next", action: "open", date: "2026-10-26" });
     assert.equal(countRewardsDrafts(), 2);
     assert.equal(listRewardsDrafts().filter((i) => i.kind === "open").length, 1);
-    assert.ok(localStorage.getItem(REWARDS_DRAFT_QUEUE_KEY));
+    assert.match(localStorage.getItem("cv-outbox-v1") ?? "", /"queue":"rewards"/);
+    assert.equal(localStorage.getItem(REWARDS_DRAFT_QUEUE_KEY), null);
     const id = listRewardsDrafts()[0]!.id;
     removeRewardsDraft(id);
     assert.equal(countRewardsDrafts(), 1);

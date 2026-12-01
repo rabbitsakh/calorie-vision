@@ -1,3 +1,4 @@
+import { ChartFrame } from "@/components/ChartFrame";
 import { formatDateShort } from "@/lib/dates";
 import {
   axisLabelIndices,
@@ -66,6 +67,13 @@ export function StatsBarChart({
   } as const;
 
   return (
+    <ChartFrame
+      title="Калории"
+      points={days.map((day) => ({
+        label: formatDateShort(day.date),
+        value: `${Math.round(day.calories)} ${unit}`,
+      }))}
+    >
     <div className="flex gap-2 sm:gap-3" data-chart-height={model.totalHeightPx}>
       <div
         className="relative shrink-0 text-right text-xs font-medium text-[var(--muted)]"
@@ -194,5 +202,6 @@ export function StatsBarChart({
         </div>
       </div>
     </div>
+    </ChartFrame>
   );
 }

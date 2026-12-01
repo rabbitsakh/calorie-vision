@@ -91,6 +91,10 @@ const DailyGoalCelebration = dynamic(
   () => import("@/components/DailyGoalCelebration").then((m) => m.DailyGoalCelebration),
   { ssr: false },
 );
+const DayGoalsScene = dynamic(
+  () => import("@/components/DayGoalsScene").then((m) => m.DayGoalsScene),
+  { ssr: false },
+);
 const WaterGoalCelebration = dynamic(
   () => import("@/components/WaterGoalCelebration").then((m) => m.WaterGoalCelebration),
   { ssr: false },
@@ -380,6 +384,7 @@ function RationBody({
           <CelebrationOrchestrator>
             <DayOpenedCelebration today={today} selectedDate={date} refreshKey={refreshKey} />
             <DailyGoalCelebration today={today} selectedDate={date} refreshKey={refreshKey} />
+            <DayGoalsScene today={today} />
             <StreakMilestoneCelebration today={today} selectedDate={date} refreshKey={refreshKey} />
             <WaterGoalCelebration today={today} selectedDate={date} refreshKey={refreshKey} />
             <ProteinGoalCelebration today={today} selectedDate={date} refreshKey={refreshKey} />

@@ -3,6 +3,7 @@
  */
 
 import { withBasePath } from "@/lib/paths";
+import { noteOutboxHttp, noteOutboxNetwork, outboxWillSend } from "@/lib/outbox/store";
 import { localSessionExercisesFullyMapped } from "@/lib/workout-flush-guards";
 import {
   ensureLocalWorkoutRequestIds,
@@ -29,6 +30,7 @@ export async function flushLocalWorkoutSessions(): Promise<FlushResult> {
   let lastSession: unknown | null = null;
 
   for (const queued of listLocalWorkoutSessions()) {
+    if (!outboxWillSend(queued.id)) continue;
     const local = ensureLocalWorkoutRequestIds(queued);
     try {
       const createResp = await fetch(withBasePath("/api/workouts"), {
@@ -42,7 +44,10 @@ export async function flushLocalWorkoutSessions(): Promise<FlushResult> {
           clientRequestId: local.clientRequestId,
         }),
       });
-      if (!createResp.ok) break;
+      if (!createResp.ok) {
+        noteOutboxHttp(local.id, createResp.status, "workout-session");
+        break;
+      }
       const created = (await createResp.json()) as {
         session?: { id?: string };
       };
@@ -67,6 +72,7 @@ export async function flushLocalWorkoutSessions(): Promise<FlushResult> {
           },
         );
         if (!exResp.ok) {
+          noteOutboxHttp(local.id, exResp.status, "workout-exercise");
           exercisesOk = false;
           break;
         }
@@ -113,6 +119,7 @@ export async function flushLocalWorkoutSessions(): Promise<FlushResult> {
       // If local was finished offline, keep finish draft (now remapped).
       // Clock start is already applied via POST startedAt.
     } catch {
+      noteOutboxNetwork(local.id, "network");
       break;
     }
   }

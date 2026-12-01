@@ -84,11 +84,7 @@ import {
   countWorkoutOfflineDrafts,
   enqueueWorkoutFinishDraft,
   enqueueWorkoutSetDraft,
-  listWorkoutFinishDrafts,
-  ensureWorkoutSetDraftRequestId,
-  listWorkoutSetDrafts,
   listWorkoutSetDraftsForSession,
-  removeWorkoutFinishDraft,
   insertWorkoutSetDraftAt,
   moveWorkoutSetDraft,
   removeWorkoutSetDraft,
@@ -110,7 +106,7 @@ import {
   subscribeLocalWorkoutSessions,
   updateLocalWorkoutSession,
 } from "@/lib/workout-local-session";
-import { flushLocalWorkoutSessions } from "@/lib/workout-local-session-flush";
+import { flushOutbox } from "@/lib/outbox/flush";
 import {
   getCachedWorkoutRoutine,
   readWorkoutRoutinesCache,
@@ -125,7 +121,6 @@ import {
   removeWorkoutExerciseDraft,
   subscribeWorkoutExerciseDraftQueue,
 } from "@/lib/workout-exercise-draft-queue";
-import { flushWorkoutExerciseDrafts } from "@/lib/workout-exercise-draft-flush";
 import {
   draftIdFromLocalSetId,
   mergeQueuedExercisesIntoSession,
@@ -1492,62 +1487,14 @@ export function WorkoutsView({
   );
 
   const flushQueuedSets = useCallback(async () => {
-    const localFlush = await flushLocalWorkoutSessions();
-    let saved = localFlush.flushed;
-    let lastSession: SessionDetail | null =
-      localFlush.lastSession && typeof localFlush.lastSession === "object"
-        ? (localFlush.lastSession as SessionDetail)
+    const sent = await flushOutbox({ manual: true });
+    const saved = sent.flushed;
+    const lastSession =
+      sent.lastSession && typeof sent.lastSession === "object"
+        ? (sent.lastSession as SessionDetail)
         : null;
-
-    const exFlush = await flushWorkoutExerciseDrafts();
-    saved += exFlush.flushed;
-    if (exFlush.lastSession && typeof exFlush.lastSession === "object") {
-      lastSession = exFlush.lastSession as SessionDetail;
-    }
-
-    const items = listWorkoutSetDrafts();
-    const finishes = listWorkoutFinishDrafts();
-    if (items.length === 0 && finishes.length === 0 && saved === 0) return;
-    for (const item of items) {
-      try {
-        const clientRequestId = ensureWorkoutSetDraftRequestId(item.id);
-        const data = await readJson<{ session: SessionDetail }>(
-          await fetch(withBasePath(`/api/workouts/exercises/${item.exerciseId}/sets`), {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ ...item.body, clientRequestId }),
-          }),
-        );
-        removeWorkoutSetDraft(item.id);
-        saved += 1;
-        lastSession = data.session;
-      } catch {
-        break;
-      }
-    }
-    // Finish after sets so server tonnage includes offline approaches.
-    for (const item of finishes) {
-      try {
-        const data = await readJson<{
-          session: SessionDetail;
-          progress: Progress;
-          compare?: LiveCompare | null;
-        }>(
-          await fetch(withBasePath(`/api/workouts/${item.sessionId}`), {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ clock: "finish" }),
-          }),
-        );
-        removeWorkoutFinishDraft(item.id);
-        saved += 1;
-        lastSession = data.session;
-        setProgress(data.progress);
-        setCompare(data.compare ?? null);
-      } catch {
-        break;
-      }
-    }
+    if (sent.lastProgress) setProgress(sent.lastProgress as Progress);
+    if (sent.lastCompare !== null) setCompare(sent.lastCompare as LiveCompare | null);
     if (saved > 0) {
       setError(null);
       const remaining =
@@ -1559,12 +1506,8 @@ export function WorkoutsView({
           ? `Ушло ${saved} · ещё ждёт ${remaining}`
           : `Ушло ${saved} — очередь пуста`,
       );
-      if (
-        localFlush.lastSessionId &&
-        detail &&
-        isLocalSessionId(detail.id)
-      ) {
-        await openSession(localFlush.lastSessionId);
+      if (sent.lastSessionId && detail && isLocalSessionId(detail.id)) {
+        await openSession(sent.lastSessionId);
       } else if (lastSession && detail?.id === lastSession.id) {
         await refreshDetail(lastSession);
       } else {
@@ -2451,7 +2394,7 @@ export function WorkoutsView({
         bestPaceDeltaSec: number | null;
         linkedByCatalog?: boolean;
       }>(
-        await fetch(withBasePath(`/api/workouts/exercise-history?${query.toString()}`)),
+        await fetch(withBasePath(`/api/workouts/exercise-history?${query.toString()}&limit=60`)),
       );
       const defaultMetric: HistoryBundle["metric"] =
         kind === "cardio" || data.kind === "cardio"

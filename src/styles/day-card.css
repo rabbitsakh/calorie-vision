@@ -551,11 +551,17 @@
   color: var(--on-accent);
 }
 
-.water-tile__chips {
+.water-tile__chips,
+.water-tile__scale {
   position: relative;
   z-index: 1;
   min-width: 0;
   max-width: 100%;
+}
+
+.water-tile__scale .flex {
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
 }
 
 .water-tile__chips .chip-row-fill {

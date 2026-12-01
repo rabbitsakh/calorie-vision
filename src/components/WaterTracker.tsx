@@ -12,6 +12,7 @@ import { newClientRequestId } from "@/lib/meal-request-id";
 import { showWaterUndo } from "@/components/WaterUndoHost";
 import { useWaterPresets } from "@/components/useWaterPresets";
 import { hidePanelToday, isPanelHiddenToday, showPanelToday } from "@/lib/panel-visibility";
+import { WaterScale } from "@/components/WaterScale";
 import { WATER_DAILY_TARGET_ML } from "@/lib/water-target";
 import { waterFillRatio } from "@/lib/home-screen";
 import { formatWaterDelta, formatWaterLiters, formatWaterOf } from "@/lib/water-display";
@@ -220,6 +221,9 @@ export function WaterTracker({
           {glasses > 0 ? ` · ≈ ${glasses} ст.` : ""}
         </p>
         <div className="water-tile__chips">{chips}</div>
+        <div className="water-tile__scale">
+          <WaterScale totalMl={totalMl} targetMl={target} />
+        </div>
         <button type="button" className="btn-quiet water-tile__hide text-[var(--muted)]" onClick={handleHide}>
           Скрыть
         </button>
@@ -301,6 +305,7 @@ export function WaterTracker({
             : "Быстрые кнопки — добавьте стакан воды"}
         </p>
         {chips}
+        <WaterScale totalMl={totalMl} targetMl={target} />
       </div>
     </section>
   );

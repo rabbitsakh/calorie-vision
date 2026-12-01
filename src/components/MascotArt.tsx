@@ -2,11 +2,11 @@
 
 import { mascotMotionClass, MASCOT_SIZE_PX, type MascotBaseProps } from "@/lib/mascot-types";
 import { mascotArtUrl, resolveMascotArtPose } from "@/lib/mascot-art";
-import type { MascotSkinId } from "@/lib/mascot-skin";
+import type { MascotLookId } from "@/lib/mascot-skin";
 import { withBasePath } from "@/lib/paths";
 
 export type MascotArtProps = Omit<MascotBaseProps, "skin"> & {
-  skin?: MascotSkinId;
+  skin?: MascotLookId;
   onFail?: () => void;
 };
 

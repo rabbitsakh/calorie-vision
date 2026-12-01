@@ -1,10 +1,6 @@
+import { gymDatesForStreak, summarizeActiveStreak } from "@/lib/active-day";
 import { prisma } from "@/lib/prisma";
-import {
-  computeLongestStreak,
-  computeStreakFromSet,
-  shiftDateKeyUtc,
-  weekStartMonday,
-} from "@/lib/streak-utils";
+import { computeStreakFromSet, shiftDateKeyUtc, weekStartMonday } from "@/lib/streak-utils";
 
 const MILESTONES = [3, 7, 14, 30, 60, 100, 200, 365];
 
@@ -20,7 +16,7 @@ export async function buildStreakPayload(userId: string, today: string) {
   const timezone = user?.timezone ?? null;
   const weekStart = weekStartMonday(today, timezone);
 
-  const [entries, freezes, freezeThisWeek] = await Promise.all([
+  const [entries, freezes, freezeThisWeek, gymSessions] = await Promise.all([
     prisma.mealEntry.findMany({
       where: { userId },
       select: { date: true },
@@ -34,18 +30,40 @@ export async function buildStreakPayload(userId: string, today: string) {
     prisma.streakFreeze.findFirst({
       where: { userId, weekStart },
     }),
+    prisma.workoutSession.findMany({
+      where: { userId, endedAt: { not: null } },
+      select: {
+        date: true,
+        endedAt: true,
+        startedAt: true,
+        exercises: {
+          select: {
+            sets: {
+              select: {
+                setType: true,
+                completed: true,
+                reps: true,
+                durationSec: true,
+                distanceKm: true,
+              },
+            },
+          },
+        },
+      },
+    }),
   ]);
 
   const mealDates = entries.map((e) => e.date);
   const frozenDates = freezes.map((f) => f.date);
-  const dateSet = new Set([...mealDates, ...frozenDates]);
-
-  const loggedToday = dateSet.has(today);
+  const gymDates = gymDatesForStreak(gymSessions, new Date());
+  const summary = summarizeActiveStreak({ mealDates, gymDates, frozenDates, today });
+  const dateSet = new Set(summary.activeDates);
+  const loggedToday = summary.loggedToday;
   const yesterday = shiftDateKeyUtc(today, -1);
   const dayBeforeYesterday = shiftDateKeyUtc(yesterday, -1);
-  const streakBeforeToday = computeStreakFromSet(dateSet, yesterday);
-  const streak = loggedToday ? computeStreakFromSet(dateSet, today) : streakBeforeToday;
-  const longestStreak = computeLongestStreak([...dateSet]);
+  const streakBeforeToday = summary.streakBeforeToday;
+  const streak = summary.streak;
+  const longestStreak = summary.longestStreak;
   const next = nextMilestone(streak);
   const streakAtRisk = !loggedToday && streakBeforeToday >= 1;
 
@@ -63,15 +81,15 @@ export async function buildStreakPayload(userId: string, today: string) {
     const d = shiftDateKeyUtc(today, -i);
     last14.push({
       date: d,
-      logged: mealDates.includes(d),
+      logged: summary.mealDates.includes(d) || summary.gymDates.includes(d),
       frozen: frozenDates.includes(d),
     });
   }
 
-  const daysLoggedTotal = mealDates.length;
+  const daysLoggedTotal = new Set([...summary.mealDates, ...summary.gymDates]).size;
 
-  // Soft week streak: Mon..today in user timezone (meal days only)
-  const mealDateSet = new Set(mealDates);
+  // Неделя: дни с едой или засчитанным залом. Заморозка по-прежнему не запись.
+  const mealDateSet = new Set([...summary.mealDates, ...summary.gymDates]);
   const mondayOffset = Math.round(
     (Date.parse(`${today}T12:00:00Z`) - Date.parse(`${weekStart}T12:00:00Z`)) / 86_400_000,
   );

@@ -3,6 +3,7 @@
  */
 
 import { withBasePath } from "@/lib/paths";
+import { noteOutboxHttp, noteOutboxNetwork, outboxWillSend } from "@/lib/outbox/store";
 import { exerciseDraftMapped } from "@/lib/workout-flush-guards";
 import {
   ensureWorkoutExerciseDraftRequestId,
@@ -21,6 +22,7 @@ export async function flushWorkoutExerciseDrafts(): Promise<FlushResult> {
   let lastSession: unknown | null = null;
 
   for (const draft of listWorkoutExerciseDrafts()) {
+    if (!outboxWillSend(draft.id)) continue;
     const clientRequestId = ensureWorkoutExerciseDraftRequestId(draft.id);
     try {
       const resp = await fetch(
@@ -35,7 +37,10 @@ export async function flushWorkoutExerciseDrafts(): Promise<FlushResult> {
           }),
         },
       );
-      if (!resp.ok) break;
+      if (!resp.ok) {
+        noteOutboxHttp(draft.id, resp.status, "workout-exercise");
+        break;
+      }
       const data = (await resp.json()) as {
         session?: {
           exercises?: Array<{ id: string; name: string; clientRequestId?: string | null }>;
@@ -58,6 +63,7 @@ export async function flushWorkoutExerciseDrafts(): Promise<FlushResult> {
       removeWorkoutExerciseDraft(draft.id);
       flushed += 1;
     } catch {
+      noteOutboxNetwork(draft.id, "network");
       break;
     }
   }

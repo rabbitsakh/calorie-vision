@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { SceneSkeleton } from "@/components/SceneSkeleton";
 import { GymCollectionWear } from "@/components/workouts/GymCollectionWear";
 import { LeverRecoveryStrip } from "@/components/workouts/LeverRecoveryStrip";
@@ -10,6 +11,7 @@ import {
   formatMonthTitle,
   getMonthGrid,
 } from "@/lib/dates";
+import { withBasePath } from "@/lib/paths";
 import { formatDistanceKm } from "@/lib/workouts/cardio";
 import { formatWorkoutLoad, formatWorkoutTrend } from "@/lib/workouts/format";
 import { historySessionLoad } from "@/lib/workouts/history-card";
@@ -165,6 +167,12 @@ export function WorkoutHistoryHub({
               : ""}
           </p>
         ) : null}
+        <Link
+          href={withBasePath("/stats")}
+          className="mb-2 inline-flex min-h-11 items-center text-sm font-semibold text-[var(--accent-ink)]"
+        >
+          Подробнее в Прогрессе
+        </Link>
         <div className="grid grid-cols-7 gap-0.5 text-center text-[0.65rem] font-semibold uppercase tracking-wide text-[var(--muted)]">
           {["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"].map((d) => (
             <div key={d} className="py-1">

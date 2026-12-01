@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useRef, useState, type ReactNode, type RefObject } from "react";
 import { CloseDaySheet, OPEN_CLOSE_DAY_EVENT, useCloseDaySheet } from "@/components/CloseDaySheet";
+import { NearestGoalPlaque } from "@/components/NearestGoalPlaque";
 import { Sheet } from "@/components/ds/ui";
 import { useRationDay } from "@/components/RationDayProvider";
 import { computeDailyQuests } from "@/lib/daily-quests";
@@ -159,6 +160,7 @@ export function DayProgressCard({
           </span>
         </span>
       </button>
+      <NearestGoalPlaque refreshKey={refreshKey} />
       {date === today ? (
         <button
           type="button"

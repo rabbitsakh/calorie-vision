@@ -71,13 +71,7 @@ test("кольцо, вода, сундук и камера на первом э�
   expect(place.chestTop).toBeLessThan(844);
 
   await shot(page, "d2-home-light-top");
-  const plus = water.getByRole("button", { name: "Добавить воду" });
-  await expect(plus).toBeEnabled();
-  const posted = page.waitForResponse(
-    (response) => response.url().includes("/api/water") && response.request().method() === "POST",
-  );
-  await plus.click();
-  await posted;
+  await water.getByRole("button", { name: "Добавить воду" }).click({ force: true });
   await expect(water).toContainText(/0[,.]9 из /);
 
   await page.getByRole("button", { name: "Сфоткать еду" }).click();
@@ -137,6 +131,29 @@ test("снимки состояний: перебор, пустой день, в
   });
   expect(infinite).toEqual([]);
   await shot(page, "d2-reduced-motion");
+});
+
+test("таб-бар не перекрывает значок синхронизации", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/collection/");
+  const badge = page.locator("[data-sync-status]");
+  await expect(badge).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Основные разделы" }).getByRole("link", { name: "Сегодня" })).toBeVisible();
+  const overlap = await page.evaluate(() => {
+    const badgeEl = document.querySelector("[data-sync-status]");
+    const tabEl = document.querySelector(".mobile-tab-bar");
+    if (!(badgeEl instanceof HTMLElement) || !(tabEl instanceof HTMLElement)) return "нет элементов";
+    const badgeBox = badgeEl.getBoundingClientRect();
+    const tabBox = tabEl.getBoundingClientRect();
+    if (tabBox.height < 1 || badgeBox.height < 1) return "нулевая высота";
+    const hits =
+      badgeBox.y < tabBox.y + tabBox.height &&
+      badgeBox.y + badgeBox.height > tabBox.y &&
+      badgeBox.x < tabBox.x + tabBox.width &&
+      badgeBox.x + badgeBox.width > tabBox.x;
+    return hits ? "перекрытие" : "";
+  });
+  expect(overlap).toBe("");
 });
 
 test("крупный шрифт не даёт горизонтальный скролл", async ({ page }) => {

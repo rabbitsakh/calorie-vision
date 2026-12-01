@@ -4,6 +4,7 @@
  */
 
 import { parseExerciseKind, type ExerciseKind } from "@/lib/workouts/exercise-kind";
+import { readLegacy, writeLegacy } from "@/lib/outbox/legacy";
 import { newClientRequestId, normalizeClientRequestId } from "@/lib/meal-request-id";
 
 export const WORKOUT_EXERCISE_DRAFT_QUEUE_KEY = "cv-workout-exercise-draft-queue-v1";
@@ -46,42 +47,26 @@ function newLocalExId(): string {
   return `local-ex-${raw}`;
 }
 
+function isExerciseDraft(item: unknown): item is WorkoutExerciseDraftItem {
+  if (item == null || typeof item !== "object") return false;
+  const row = item as WorkoutExerciseDraftItem;
+  return (
+    row.kind === "failed-workout-exercise" &&
+    typeof row.id === "string" &&
+    row.id.startsWith("local-ex-") &&
+    typeof row.sessionId === "string" &&
+    typeof row.name === "string" &&
+    row.name.trim().length > 0
+  );
+}
+
 function readQueue(): WorkoutExerciseDraftItem[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = localStorage.getItem(WORKOUT_EXERCISE_DRAFT_QUEUE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw) as unknown;
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter((item): item is WorkoutExerciseDraftItem => {
-      if (item == null || typeof item !== "object") return false;
-      const row = item as WorkoutExerciseDraftItem;
-      return (
-        row.kind === "failed-workout-exercise" &&
-        typeof row.id === "string" &&
-        row.id.startsWith("local-ex-") &&
-        typeof row.sessionId === "string" &&
-        typeof row.name === "string" &&
-        row.name.trim().length > 0
-      );
-    });
-  } catch {
-    return [];
-  }
+  return readLegacy("workout-exercise", WORKOUT_EXERCISE_DRAFT_QUEUE_KEY, isExerciseDraft);
 }
 
 function writeQueue(items: WorkoutExerciseDraftItem[]): void {
-  if (typeof window === "undefined") return;
-  try {
-    if (items.length === 0) {
-      localStorage.removeItem(WORKOUT_EXERCISE_DRAFT_QUEUE_KEY);
-    } else {
-      localStorage.setItem(WORKOUT_EXERCISE_DRAFT_QUEUE_KEY, JSON.stringify(items.slice(-40)));
-    }
-    notify();
-  } catch {
-    // quota
-  }
+  writeLegacy("workout-exercise", WORKOUT_EXERCISE_DRAFT_QUEUE_KEY, items, 40);
+  notify();
 }
 
 export function listWorkoutExerciseDrafts(): WorkoutExerciseDraftItem[] {

@@ -37,7 +37,8 @@ test("enqueue exercise draft with local-ex id", () => {
   assert.ok(id.startsWith("local-ex-"));
   assert.equal(countWorkoutExerciseDrafts(), 1);
   assert.equal(listWorkoutExerciseDraftsForSession("srv-s")[0]?.name, "Жим лёжа");
-  assert.ok(localStorage.getItem(WORKOUT_EXERCISE_DRAFT_QUEUE_KEY));
+  assert.match(localStorage.getItem("cv-outbox-v1") ?? "", /failed-workout-exercise/);
+  assert.equal(localStorage.getItem(WORKOUT_EXERCISE_DRAFT_QUEUE_KEY), null);
   removeWorkoutExerciseDraft(id);
   assert.equal(countWorkoutExerciseDrafts(), 0);
 });

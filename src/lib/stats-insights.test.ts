@@ -8,6 +8,7 @@ import {
   detectCalorieCorridorStreak,
   expectedKgPerWeek,
   forecastGoalDate,
+  weightGoalDateRange,
 } from "@/lib/stats-insights";
 
 test("dayVsCorridor uses ±8% band", () => {
@@ -229,6 +230,63 @@ test("forecastGoalDate returns null when already at target", () => {
       targetKg: 75,
       goal: "LOSE",
       pace: "HEALTHY",
+    }),
+    null,
+  );
+});
+
+test("weightGoalDateRange прячется без трёх взвешиваний за 3 недели", () => {
+  assert.equal(
+    weightGoalDateRange({
+      weighIns: [
+        { date: "2026-03-01", kg: 82 },
+        { date: "2026-03-10", kg: 81 },
+      ],
+      targetKg: 75,
+      goal: "LOSE",
+      today: "2026-03-18",
+    }),
+    null,
+  );
+  assert.equal(
+    weightGoalDateRange({
+      weighIns: [
+        { date: "2026-01-01", kg: 90 },
+        { date: "2026-01-08", kg: 89 },
+        { date: "2026-03-16", kg: 80 },
+      ],
+      targetKg: 75,
+      goal: "LOSE",
+      today: "2026-03-18",
+    }),
+    null,
+  );
+});
+
+test("weightGoalDateRange даёт диапазон по темпу и прячет чужое направление", () => {
+  const range = weightGoalDateRange({
+      weighIns: [
+        { date: "2026-02-26", kg: 82 },
+        { date: "2026-03-04", kg: 81 },
+        { date: "2026-03-18", kg: 80 },
+      ],
+    targetKg: 75,
+    goal: "LOSE",
+    today: "2026-03-18",
+  });
+  assert.ok(range);
+  assert.ok(range!.optimisticDate < range!.cautiousDate);
+  assert.match(range!.message, /по темпу за последние/);
+  assert.equal(
+    weightGoalDateRange({
+      weighIns: [
+        { date: "2026-02-26", kg: 78 },
+        { date: "2026-03-04", kg: 79 },
+        { date: "2026-03-18", kg: 80 },
+      ],
+      targetKg: 75,
+      goal: "LOSE",
+      today: "2026-03-18",
     }),
     null,
   );

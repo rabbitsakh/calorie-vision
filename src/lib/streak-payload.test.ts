@@ -28,6 +28,7 @@ const state: {
   userMissing: boolean;
   meals: string[];
   freezes: string[];
+  gym: string[];
   freezeThisWeek: boolean;
   mealQuery: unknown;
   freezeQuery: unknown;
@@ -37,6 +38,7 @@ const state: {
   userMissing: false,
   meals: [],
   freezes: [],
+  gym: [],
   freezeThisWeek: false,
   mealQuery: null,
   freezeQuery: null,
@@ -75,6 +77,26 @@ before(async () => {
     state.freezeWeekQuery = args;
     return state.freezeThisWeek ? { id: "freeze-week" } : null;
   }) as typeof prisma.streakFreeze.findFirst;
+  prisma.workoutSession.findMany = (async () => {
+    return state.gym.map((date) => ({
+      date,
+      startedAt: new Date(`${date}T08:00:00Z`),
+      endedAt: new Date(`${date}T09:00:00Z`),
+      exercises: [
+        {
+          sets: [
+            {
+              setType: "working",
+              completed: true,
+              reps: 8,
+              durationSec: 0,
+              distanceKm: 0,
+            },
+          ],
+        },
+      ],
+    }));
+  }) as typeof prisma.workoutSession.findMany;
   buildStreakPayload = (await import("./streak-payload.ts")).buildStreakPayload as (
     userId: string,
     today: string,
@@ -90,6 +112,7 @@ function reset(): void {
   state.userMissing = false;
   state.meals = [];
   state.freezes = [];
+  state.gym = [];
   state.freezeThisWeek = false;
   state.mealQuery = null;
   state.freezeQuery = null;
@@ -231,6 +254,33 @@ test("подсказка недели считает только дни с ед
   payload = await buildStreakPayload("user-1", "2026-01-18");
   assert.equal(payload.daysLoggedThisWeek, 6);
   assert.equal(payload.weekNudge, "6 из 7 — отличная регулярность, ещё немного до полной недели.");
+});
+
+test("день только с залом продлевает серию и не короче серии по еде", async () => {
+  reset();
+  state.gym = ["2026-01-13", "2026-01-14"];
+  let payload = await buildStreakPayload("user-1", "2026-01-14");
+  assert.equal(payload.streak, 2);
+  assert.equal(payload.loggedToday, true);
+  assert.equal(payload.daysLoggedTotal, 2);
+  const gymDay = payload.last14.find((day) => day.date === "2026-01-13");
+  assert.equal(gymDay?.logged, true);
+
+  state.meals = ["2026-01-12", "2026-01-14"];
+  state.gym = ["2026-01-13"];
+  payload = await buildStreakPayload("user-1", "2026-01-14");
+  assert.equal(payload.streak, 3);
+  assert.ok(payload.streak >= 1);
+});
+
+test("часовой пояс не переписывает дату зала", async () => {
+  reset();
+  state.timezone = "Pacific/Kiritimati";
+  state.gym = ["2026-01-18"];
+  const payload = await buildStreakPayload("user-1", "2026-01-18");
+  assert.equal(payload.streak, 1);
+  assert.equal(payload.loggedToday, true);
+  assert.notEqual(payload.weekStart, "2026-01-12");
 });
 
 test("без профиля неделя считается по UTC и серия не падает", async () => {

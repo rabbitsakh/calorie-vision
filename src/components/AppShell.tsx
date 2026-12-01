@@ -1,7 +1,11 @@
 "use client";
 
 import "@/styles/app-screens.css";
+import "@/styles/wardrobe.css";
+import { WardrobeSkinBridge } from "@/components/wardrobe/WardrobeSkinBridge";
 import { AuthPanel } from "@/components/AuthPanel";
+import { OutboxRuntime } from "@/components/OutboxRuntime";
+import { SyncStatusBadge } from "@/components/SyncStatusBadge";
 import { BrandMark } from "@/components/BrandMark";
 import { FoodAddHost, useFoodAddUi } from "@/components/FoodAddHost";
 import { GymOnboarding } from "@/components/GymOnboarding";
@@ -126,6 +130,7 @@ export function AppShell({
   }, [pathname]);
 
   return (
+    <WardrobeSkinBridge>
     <FoodAddHost date={date} enabled={foodAddEnabled}>
       <div className="cv-app-frame">
         <main
@@ -146,6 +151,7 @@ export function AppShell({
                 </span>
               </Link>
               <div className="flex h-full shrink-0 items-center gap-2">
+                <SyncStatusBadge />
                 {foodAddEnabled ? <DesktopAddButton /> : null}
                 <AuthPanel compactTrigger />
               </div>
@@ -210,6 +216,7 @@ export function AppShell({
           {children}
         </main>
 
+        <OutboxRuntime />
         <MobileTabBar date={date} showAdd={foodAddEnabled} />
         <GymOnboarding />
         <GuestDiaryHandoff />
@@ -222,6 +229,7 @@ export function AppShell({
         <RuStoreReviewPrompt />
       </div>
     </FoodAddHost>
+    </WardrobeSkinBridge>
   );
 }
 

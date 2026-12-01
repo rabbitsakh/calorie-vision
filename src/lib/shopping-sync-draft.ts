@@ -6,7 +6,13 @@
  * Count is 0|1: the list is already local; the badge means “needs sync”.
  */
 
+import { readLegacy, writeLegacy } from "@/lib/outbox/legacy";
+import { loadOps } from "@/lib/outbox/store";
+
 export const SHOPPING_SYNC_DIRTY_KEY = "cv-shopping-sync-dirty-v1";
+const SHOPPING_SYNC_ID = "shopping-sync";
+
+type ShoppingSyncItem = { id: string; kind: "shopping-sync"; createdAt: string };
 
 type Listener = () => void;
 
@@ -38,14 +44,57 @@ function storage(): Storage | null {
   }
 }
 
-export function isShoppingSyncDirty(): boolean {
+function isShoppingItem(item: unknown): item is ShoppingSyncItem {
+  if (item == null || typeof item !== "object") return false;
+  const row = item as ShoppingSyncItem;
+  return row.kind === "shopping-sync" && typeof row.id === "string";
+}
+
+function absorbShoppingFlag(): void {
   const store = storage();
-  if (!store) return false;
+  if (!store) return;
+  let raw: string | null = null;
   try {
-    return store.getItem(SHOPPING_SYNC_DIRTY_KEY) === "1";
+    raw = store.getItem(SHOPPING_SYNC_DIRTY_KEY);
   } catch {
-    return false;
+    return;
   }
+  if (raw == null) return;
+  if (raw !== "1") {
+    try {
+      store.removeItem(SHOPPING_SYNC_DIRTY_KEY);
+    } catch {
+      // ignore
+    }
+    return;
+  }
+  const already = loadOps().some((row) => row.queue === "shopping" && row.id === SHOPPING_SYNC_ID);
+  if (!already) {
+    writeLegacy(
+      "shopping",
+      SHOPPING_SYNC_DIRTY_KEY,
+      [
+        {
+          id: SHOPPING_SYNC_ID,
+          kind: "shopping-sync" as const,
+          createdAt: new Date().toISOString(),
+        },
+      ],
+      1,
+      { silent: true },
+    );
+    return;
+  }
+  try {
+    store.removeItem(SHOPPING_SYNC_DIRTY_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+export function isShoppingSyncDirty(): boolean {
+  absorbShoppingFlag();
+  return readLegacy("shopping", SHOPPING_SYNC_DIRTY_KEY, isShoppingItem).length > 0;
 }
 
 export function countShoppingSyncDrafts(): number {
@@ -53,23 +102,16 @@ export function countShoppingSyncDrafts(): number {
 }
 
 export function markShoppingSyncDirty(): void {
-  const store = storage();
-  if (!store) return;
-  try {
-    store.setItem(SHOPPING_SYNC_DIRTY_KEY, "1");
-    notify();
-  } catch {
-    // quota / private mode
-  }
+  writeLegacy(
+    "shopping",
+    SHOPPING_SYNC_DIRTY_KEY,
+    [{ id: SHOPPING_SYNC_ID, kind: "shopping-sync" as const, createdAt: new Date().toISOString() }],
+    1,
+  );
+  notify();
 }
 
 export function clearShoppingSyncDirty(): void {
-  const store = storage();
-  if (!store) return;
-  try {
-    store.removeItem(SHOPPING_SYNC_DIRTY_KEY);
-    notify();
-  } catch {
-    // ignore
-  }
+  writeLegacy("shopping", SHOPPING_SYNC_DIRTY_KEY, [], 1);
+  notify();
 }

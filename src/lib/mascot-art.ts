@@ -6,6 +6,9 @@ import type { MascotPose } from "@/lib/mascot-types";
 import type { MascotGesture } from "@/lib/mascot-liveness";
 import {
   MASCOT_ART_FULL_POSES,
+  MASCOT_OUTFIT_POSES,
+  isMascotOutfitId,
+  type MascotLookId,
   type MascotRendererMode,
   type MascotSkinId,
 } from "@/lib/mascot-skin";
@@ -67,13 +70,19 @@ function skinHasArt(skin: MascotSkinId, pose: MascotArtPoseId): boolean {
 }
 
 /**
- * Default poses live at /mascot/art/{pose}.webp.
- * Seasonal: /mascot/art/{skin}/{pose}.webp when listed in MASCOT_ART_SEASONAL.
+ * Обычный маскот: /mascot/art/{pose}.webp.
+ * Сезон: /mascot/art/{skin}/{pose}.webp, если поза есть в наборе.
+ * Наряд: только свои кадры. Нет нужной позы — idle этого же наряда, не обычный маскот.
  */
 export function mascotArtUrl(
   pose: MascotArtPoseId,
-  skin: MascotSkinId = "default",
+  skin: MascotLookId = "default",
 ): string {
+  if (isMascotOutfitId(skin)) {
+    const poses = MASCOT_OUTFIT_POSES[skin] as readonly string[];
+    if (poses.includes(pose)) return `/mascot/art/${skin}/${pose}.webp`;
+    return `/mascot/art/${skin}/idle.webp`;
+  }
   if (skinHasArt(skin, pose)) {
     return `/mascot/art/${skin}/${pose}.webp`;
   }

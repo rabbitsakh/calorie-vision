@@ -8,7 +8,9 @@ import { isReducedMotion, setChestCeremony } from "@/lib/motion-budget";
 import { playChestCue, stopChestAudio } from "@/lib/chest-sfx";
 import { CHEST_ODDS_LINE, type LeafPublic, type LeafRarity } from "@/lib/leaf-chest";
 import { lootGlyph } from "@/lib/rewards";
+import { CollectionEntryLink } from "@/components/CollectionEntryLink";
 import { CurrencyLeaf } from "@/components/CurrencyLeaf";
+import { HowCountedButton } from "@/components/HowCountedSheet";
 import { leavesCount } from "@/lib/russian-text";
 import { OPEN_CHEST_QUICK_EVENT } from "@/lib/open-chest-quick";
 import { withBasePath } from "@/lib/paths";
@@ -546,6 +548,8 @@ export function LeafChestStrip({
         ) : null}
         <p className="leaf-sheet-fine">{view.finePrint}</p>
         <p className="leaf-sheet-fine">{CHEST_ODDS_LINE}</p>
+        <CollectionEntryLink>Открыть коллекцию</CollectionEntryLink>
+        <HowCountedButton />
       </div>
     </div>
   ) : null;
@@ -645,6 +649,10 @@ export function LeafChestStrip({
           {view.pendingNote ? <p className="leaf-pending-note">{view.pendingNote}</p> : null}
         </span>
       </button>
+      <div className="mt-1 flex flex-wrap items-center gap-3 px-1">
+        <CollectionEntryLink />
+        <HowCountedButton />
+      </div>
       {creditToast ? (
         <p className="leaf-credit-toast" role="status">
           {creditToast}

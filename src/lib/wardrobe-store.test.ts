@@ -1,0 +1,48 @@
+import assert from "node:assert/strict";
+import { describe, test } from "node:test";
+import { mergeWardrobe, parseEquipped, readWardrobe } from "./wardrobe-store.ts";
+
+describe("wardrobe-store", () => {
+  test("слияние не теряет чужие ключи и чинит мусор", () => {
+    const source = {
+      theme: "dark",
+      haptics: true,
+      reduceMotion: false,
+      gamificationQuiet: true,
+      autoSaveConfident: false,
+      waterPresetsMl: [200, 400],
+      futureWave: { a: 1 },
+      wardrobe: "строка",
+    };
+    assert.equal(readWardrobe(source).equipped, "auto");
+    assert.deepEqual(readWardrobe(source).earned, {});
+    assert.equal(readWardrobe({ wardrobe: ["sport"] }).equipped, "auto");
+    assert.equal(readWardrobe({ wardrobe: { equipped: 5, earned: null } }).equipped, "auto");
+
+    const merged = mergeWardrobe(source, {
+      equipped: "chef",
+      earned: { dedmoroz: "2026-12-24", sport: "2026-01-01", rain: "нет" },
+    });
+    assert.equal(merged.theme, "dark");
+    assert.equal(merged.haptics, true);
+    assert.equal(merged.reduceMotion, false);
+    assert.equal(merged.gamificationQuiet, true);
+    assert.equal(merged.autoSaveConfident, false);
+    assert.deepEqual(merged.waterPresetsMl, [200, 400]);
+    assert.deepEqual(merged.futureWave, { a: 1 });
+    assert.deepEqual(merged.wardrobe, {
+      equipped: "chef",
+      earned: { dedmoroz: "2026-12-24" },
+    });
+  });
+
+  test("неизвестный equipped становится auto", () => {
+    assert.equal(parseEquipped("winter"), "auto");
+    assert.equal(parseEquipped("nope"), "auto");
+    assert.equal(parseEquipped(null), "auto");
+    assert.equal(readWardrobe({ wardrobe: { equipped: "winter" } }).equipped, "auto");
+    assert.equal(readWardrobe({ wardrobe: { equipped: "default" } }).equipped, "default");
+    assert.equal(readWardrobe({ wardrobe: { equipped: "sport" } }).equipped, "sport");
+    assert.equal(parseEquipped("auto"), "auto");
+  });
+});
