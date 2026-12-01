@@ -73,6 +73,7 @@ import {
 } from "@/lib/food-confirm";
 import { postConfirmedMeals } from "@/lib/food-confirm-save";
 import { DishFields } from "@/components/ConfirmDishFields";
+import { useCalmPrefs } from "@/components/use-calm-prefs";
 import { ConfirmTrustSkim } from "@/components/ConfirmTrustSkim";
 import { ConfirmStickyActions } from "@/components/ConfirmStickyActions";
 import { ConfirmDetailsFold } from "@/components/ConfirmDetailsFold";
@@ -157,6 +158,9 @@ export function FoodConfirmSheet({
   supersedeIds,
 }: FoodConfirmSheetProps) {
   const { recognition, imagePath: initialImagePath, previewUrl, enriching = false } = result;
+  const { hideNumbers } = useCalmPrefs();
+  const [showCalories, setShowCalories] = useState(false);
+  const hideCalories = hideNumbers && !showCalories;
   const [dishes, setDishes] = useState<DishDraft[]>(() =>
     applyUiToDishes(draftsFromRecognition(recognition), initialUi),
   );
@@ -1036,6 +1040,7 @@ export function FoodConfirmSheet({
       formDisabled={formDisabled}
       canRemove={multi}
       review={reviewFlags[index]!}
+      hideCalories={hideCalories}
       hideInlineLookupCta={!lookup || Boolean(reviewCta)}
       lookupEnabled={lookup}
       onChange={(patch) => updateDish(dish.id, patch)}
@@ -1187,9 +1192,11 @@ export function FoodConfirmSheet({
             {/* Sheet already titles «Проверьте…» — overlay only names the dish */}
             <div className="confirm-hero-overlay">
               <p className="confirm-hero-caption">
-                {multi
-                  ? `${dishes.length} позиций · ${totalCalories || "—"} ккал`
-                  : dishes[0]?.dishName || "Порция и калории"}
+                {hideCalories
+                  ? dishes[0]?.dishName || "Порция"
+                  : multi
+                    ? `${dishes.length} позиций · ${totalCalories || "—"} ккал`
+                    : dishes[0]?.dishName || "Порция и калории"}
               </p>
             </div>
           </div>
@@ -1205,9 +1212,11 @@ export function FoodConfirmSheet({
         {/* Soft status only while enriching — keeps skim free of trust wall. */}
         {enriching ? (
           <p className="rounded-xl border border-[var(--border-quiet)] bg-[var(--accent-soft)] px-3 py-2 text-sm font-semibold text-[var(--accent-ink)]">
-            {totalCalories > 0
-              ? `${totalCalories} ккал — можно записать`
-              : "Уточняем по базе — можно записать"}
+            {hideCalories
+              ? "Можно записать"
+              : totalCalories > 0
+                ? `${totalCalories} ккал — можно записать`
+                : "Уточняем по базе — можно записать"}
           </p>
         ) : null}
 
@@ -1265,6 +1274,7 @@ export function FoodConfirmSheet({
                             : undefined
                     }
                     disabled={formDisabled}
+                    hideCalories={hideCalories}
                     onSelect={() => setActiveDish((v) => (v === index ? -1 : index))}
                     onPortion={(value) => handlePortionChange(dish, value)}
                     onApplyAlternative={
@@ -1339,7 +1349,17 @@ export function FoodConfirmSheet({
               );
             })}
             <div className="quick-total confirm-quick-total">
-              <b>{totalCalories || "—"} ккал</b>
+              {hideCalories ? (
+                <button
+                  type="button"
+                  className="btn btn-secondary min-h-11 px-3 text-sm"
+                  onClick={() => setShowCalories(true)}
+                >
+                  Показать калории
+                </button>
+              ) : (
+                <b>{totalCalories || "—"} ккал</b>
+              )}
               <span>
                 {dishes.length}{" "}
                 {dishes.length === 1 ? "позиция" : dishes.length < 5 ? "позиции" : "позиций"}

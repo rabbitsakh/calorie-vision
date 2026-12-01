@@ -41,6 +41,7 @@ export function DishFields({
   review,
   /** Sticky skim already shows «Уточнить» — hide the under-name duplicate. */
   hideInlineLookupCta = false,
+  hideCalories = false,
   lookupEnabled = true,
   onChange,
   onBaselineChange,
@@ -58,6 +59,8 @@ export function DishFields({
   canRemove: boolean;
   review: { lowConfidence: boolean; missingCalories: boolean; missingMacros: boolean };
   hideInlineLookupCta?: boolean;
+  /** Крупные ккал прячутся, пока человек не нажмёт «Показать калории». Граммы остаются. */
+  hideCalories?: boolean;
   /** Поиск и замена продукта. Выключено — остаётся только ручной ввод. */
   lookupEnabled?: boolean;
   onChange: (patch: Partial<DishDraft>) => void;
@@ -325,6 +328,11 @@ export function DishFields({
           />
         </div>
 
+        {hideCalories ? (
+          <p className="text-sm text-[var(--muted)]" aria-label={`${dish.calories || "0"} ккал`}>
+            Калории скрыты
+          </p>
+        ) : (
         <div className="field">
           <label htmlFor={fieldId("calories")}>Калории, ккал</label>
           <input
@@ -386,6 +394,7 @@ export function DishFields({
             </p>
           ) : null}
         </div>
+        )}
 
         {/* Full-width under the pair — chips / fiber no longer orphan under one column */}
         <div className="confirm-portion-meta col-span-2">

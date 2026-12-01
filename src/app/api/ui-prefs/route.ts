@@ -3,12 +3,16 @@ import { Prisma } from "@prisma/client";
 import { requireSession } from "@/lib/auth-session";
 import { prisma } from "@/lib/prisma";
 import { readGamificationQuietFromUiPrefs } from "@/lib/gamification-quiet";
+import { shouldReveal } from "@/lib/reveal-ui";
 import {
   mergeUiPrefs,
   parseThemeChoice,
   readAutoSaveConfidentFromUiPrefs,
   readHapticsFromUiPrefs,
+  readHideNumbersFromUiPrefs,
   readReduceMotionFromUiPrefs,
+  readRevealAllFromUiPrefs,
+  readRevealedFlag,
   readThemeFromUiPrefs,
 } from "@/lib/ui-prefs";
 import {
@@ -19,6 +23,50 @@ import {
 
 export const dynamic = "force-dynamic";
 
+async function loadRevealFacts(userId: string) {
+  const [mealDays, completedWorkouts, collectionItems, openedChests, leaves] = await Promise.all([
+    prisma.mealEntry.findMany({
+      where: { userId },
+      select: { date: true },
+      distinct: ["date"],
+    }),
+    prisma.workoutSession.count({ where: { userId, endedAt: { not: null } } }),
+    prisma.userReward.count({ where: { userId } }),
+    prisma.leafChest.count({ where: { userId, openedAt: { not: null } } }),
+    prisma.leafSpark.count({ where: { userId } }),
+  ]);
+  return {
+    daysWithEntries: mealDays.length,
+    completedWorkouts,
+    collectionItems,
+    openedChests,
+    hasLeaf: leaves > 0,
+    activeDays: mealDays.length,
+  };
+}
+
+function revealPayload(json: unknown, facts: Awaited<ReturnType<typeof loadRevealFacts>>) {
+  const revealAll = readRevealAllFromUiPrefs(json);
+  const revealedGym = readRevealedFlag(json, "revealedGym");
+  const revealedQuests = readRevealedFlag(json, "revealedQuests");
+  const revealedWardrobe = readRevealedFlag(json, "revealedWardrobe");
+  return {
+    hideNumbers: readHideNumbersFromUiPrefs(json),
+    revealAll,
+    revealedGym,
+    revealedQuests,
+    revealedWardrobe,
+    revealFacts: facts,
+    reveal: shouldReveal({
+      ...facts,
+      revealAll: revealAll === true,
+      revealedGym,
+      revealedQuests,
+      revealedWardrobe,
+    }),
+  };
+}
+
 export async function GET() {
   try {
     const { session, response } = await requireSession();
@@ -28,6 +76,7 @@ export async function GET() {
       where: { id: session.user.id },
       select: { uiPrefsJson: true },
     });
+    const facts = await loadRevealFacts(session.user.id);
     return NextResponse.json({
       waterPresetsMl: readWaterPresetsFromUiPrefs(user?.uiPrefsJson),
       theme: readThemeFromUiPrefs(user?.uiPrefsJson),
@@ -35,6 +84,7 @@ export async function GET() {
       reduceMotion: readReduceMotionFromUiPrefs(user?.uiPrefsJson),
       gamificationQuiet: readGamificationQuietFromUiPrefs(user?.uiPrefsJson),
       autoSaveConfident: readAutoSaveConfidentFromUiPrefs(user?.uiPrefsJson),
+      ...revealPayload(user?.uiPrefsJson, facts),
     });
   } catch (error) {
     console.error("GET /api/ui-prefs", error);
@@ -54,6 +104,11 @@ export async function PUT(request: NextRequest) {
       reduceMotion?: unknown;
       gamificationQuiet?: unknown;
       autoSaveConfident?: unknown;
+      hideNumbers?: unknown;
+      revealAll?: unknown;
+      revealedGym?: unknown;
+      revealedQuests?: unknown;
+      revealedWardrobe?: unknown;
     };
     const hasWater = "waterPresetsMl" in body;
     const hasTheme = "theme" in body;
@@ -61,7 +116,24 @@ export async function PUT(request: NextRequest) {
     const hasMotion = "reduceMotion" in body;
     const hasQuiet = "gamificationQuiet" in body;
     const hasAutoSave = "autoSaveConfident" in body;
-    if (!hasWater && !hasTheme && !hasHaptics && !hasMotion && !hasQuiet && !hasAutoSave) {
+    const hasHide = "hideNumbers" in body;
+    const hasRevealAll = "revealAll" in body;
+    const hasRevealedGym = "revealedGym" in body;
+    const hasRevealedQuests = "revealedQuests" in body;
+    const hasRevealedWardrobe = "revealedWardrobe" in body;
+    if (
+      !hasWater &&
+      !hasTheme &&
+      !hasHaptics &&
+      !hasMotion &&
+      !hasQuiet &&
+      !hasAutoSave &&
+      !hasHide &&
+      !hasRevealAll &&
+      !hasRevealedGym &&
+      !hasRevealedQuests &&
+      !hasRevealedWardrobe
+    ) {
       return NextResponse.json({ error: "Нет настроек для сохранения" }, { status: 400 });
     }
 
@@ -89,6 +161,21 @@ export async function PUT(request: NextRequest) {
     if (hasAutoSave && typeof body.autoSaveConfident !== "boolean") {
       return NextResponse.json({ error: "Автосохранение: да или нет" }, { status: 400 });
     }
+    if (hasHide && typeof body.hideNumbers !== "boolean") {
+      return NextResponse.json({ error: "Без цифр: да или нет" }, { status: 400 });
+    }
+    if (hasRevealAll && typeof body.revealAll !== "boolean") {
+      return NextResponse.json({ error: "Показать всё: да или нет" }, { status: 400 });
+    }
+    for (const [flag, value] of [
+      [hasRevealedGym, body.revealedGym],
+      [hasRevealedQuests, body.revealedQuests],
+      [hasRevealedWardrobe, body.revealedWardrobe],
+    ] as const) {
+      if (flag && typeof value !== "boolean") {
+        return NextResponse.json({ error: "Раздел: да или нет" }, { status: 400 });
+      }
+    }
 
     const current = await prisma.user.findUnique({
       where: { id: session.user.id },
@@ -105,11 +192,17 @@ export async function PUT(request: NextRequest) {
       reduceMotion: hasMotion ? (body.reduceMotion as boolean) : undefined,
       gamificationQuiet: hasQuiet ? (body.gamificationQuiet as boolean) : undefined,
       autoSaveConfident: hasAutoSave ? (body.autoSaveConfident as boolean) : undefined,
+      hideNumbers: hasHide ? (body.hideNumbers as boolean) : undefined,
+      revealAll: hasRevealAll ? (body.revealAll as boolean) : undefined,
+      revealedGym: hasRevealedGym ? (body.revealedGym as boolean) : undefined,
+      revealedQuests: hasRevealedQuests ? (body.revealedQuests as boolean) : undefined,
+      revealedWardrobe: hasRevealedWardrobe ? (body.revealedWardrobe as boolean) : undefined,
     });
     await prisma.user.update({
       where: { id: session.user.id },
       data: { uiPrefsJson: next as Prisma.InputJsonValue },
     });
+    const facts = await loadRevealFacts(session.user.id);
     return NextResponse.json({
       waterPresetsMl: readWaterPresetsFromUiPrefs(next),
       theme: readThemeFromUiPrefs(next),
@@ -117,6 +210,7 @@ export async function PUT(request: NextRequest) {
       reduceMotion: readReduceMotionFromUiPrefs(next),
       gamificationQuiet: readGamificationQuietFromUiPrefs(next),
       autoSaveConfident: readAutoSaveConfidentFromUiPrefs(next),
+      ...revealPayload(next, facts),
     });
   } catch (error) {
     console.error("PUT /api/ui-prefs", error);

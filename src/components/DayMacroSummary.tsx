@@ -1,3 +1,8 @@
+"use client";
+
+import { useState } from "react";
+import { useCalmPrefs } from "@/components/use-calm-prefs";
+import { energyAria, energyBand } from "@/lib/energy-display";
 import {
   dayKcalRemainder,
   macroBarSegments,
@@ -35,6 +40,10 @@ export function DayMacroSummary({
   carbs,
   target,
 }: DayMacroSummaryProps) {
+  const { hideNumbers } = useCalmPrefs();
+  const [open, setOpen] = useState(false);
+  const quiet = hideNumbers && !open;
+  const band = energyBand({ eaten: calories, target });
   const segments = macroBarSegments(protein, fat, carbs);
   const remainder = target != null && target > 0 ? dayKcalRemainder(calories, target) : null;
   const summary = remainder
@@ -44,16 +53,24 @@ export function DayMacroSummary({
     : `${formatKcal(calories)} ккал`;
 
   return (
-    <section className="d3-day-summary" aria-label={summary}>
-      <p className="d3-day-summary-line">
-        <span className="ds-number-lg">{formatKcal(calories)}</span>
-        {target != null && target > 0 ? (
+    <section className="d3-day-summary" aria-label={quiet ? energyAria(calories, band.word) : summary}>
+      <button
+        type="button"
+        className="d3-day-summary-line min-h-11 border-0 bg-transparent p-0 text-left text-inherit"
+        onClick={() => {
+          if (quiet) setOpen(true);
+        }}
+      >
+        <span className="ds-number-lg">{quiet ? band.word : formatKcal(calories)}</span>
+        {quiet ? (
+          <span className="d3-day-summary-of"> тарелка</span>
+        ) : target != null && target > 0 ? (
           <span className="d3-day-summary-of"> из {formatKcal(target)} ккал</span>
         ) : (
           <span className="d3-day-summary-of"> ккал</span>
         )}
-      </p>
-      {remainder ? (
+      </button>
+      {remainder && !quiet ? (
         <p
           className={`d3-day-summary-left${remainder.kind === "over" ? " is-over" : ""}`}
         >
@@ -81,7 +98,7 @@ export function DayMacroSummary({
             {index > 0 ? <span className="d3-macro-dot-sep"> · </span> : null}
             <span className="d3-macro-dot" style={{ background: FILL_COLOR[segment.key] }} />
             <span style={{ color: LETTER_COLOR[segment.key] }}>{segment.letter}</span>
-            <span> {segment.grams} г</span>
+            <span aria-label={`${segment.grams} г`}> {quiet ? "" : `${segment.grams} г`}</span>
           </span>
         ))}
       </p>

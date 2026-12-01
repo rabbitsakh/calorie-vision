@@ -14,6 +14,7 @@ import {
 } from "@/lib/streak-shield";
 import { HowCountedButton } from "@/components/HowCountedSheet";
 import { StreakGlyph } from "@/components/StreakIcon";
+import type { StreakPauseView } from "@/lib/streak-pause";
 
 const PANEL_ID = "streak";
 
@@ -31,6 +32,9 @@ type StreakData = {
   daysInWeekSoFar?: number;
   weekNudge?: string | null;
   frozenDates?: string[];
+  pause?: StreakPauseView | null;
+  pauseDates?: string[];
+  pauseBlocked?: string | null;
 };
 
 function streakLabel(streak: number): string {
@@ -70,6 +74,11 @@ export function StreakWidget({
   const [hidden, setHidden] = useState(false);
   const [freezing, setFreezing] = useState(false);
   const [expanded, setExpanded] = useState(!compact);
+  const [pauseOpen, setPauseOpen] = useState(false);
+  const [pauseDays, setPauseDays] = useState(3);
+  const [pauseReason, setPauseReason] = useState<"vacation" | "sick">("vacation");
+  const [pauseBusy, setPauseBusy] = useState(false);
+  const [pauseError, setPauseError] = useState<string | null>(null);
 
   async function loadStreak() {
     try {
@@ -96,6 +105,44 @@ export function StreakWidget({
     void loadStreak();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- loadStreak closes over selectedDate
   }, [selectedDate, refreshKey, day?.data, day?.loading, day?.date, day?.today]);
+
+  function shiftDate(dateKey: string, days: number): string {
+    const value = new Date(`${dateKey}T12:00:00Z`);
+    value.setUTCDate(value.getUTCDate() + days);
+    return value.toISOString().slice(0, 10);
+  }
+
+  async function sendPause(body: Record<string, unknown>) {
+    setPauseBusy(true);
+    setPauseError(null);
+    try {
+      const resp = await fetch(withBasePath("/api/streak-pause"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const json = (await resp.json().catch(() => null)) as { error?: string } | null;
+      if (!resp.ok) {
+        setPauseError(json?.error ?? "Не удалось сохранить паузу");
+        return;
+      }
+      setPauseOpen(false);
+      if (day?.refresh) await day.refresh(true);
+      else await loadStreak();
+    } finally {
+      setPauseBusy(false);
+    }
+  }
+
+  async function declarePause() {
+    const today = day?.today ?? selectedDate;
+    await sendPause({
+      action: "start",
+      start: today,
+      end: shiftDate(today, pauseDays - 1),
+      reason: pauseReason,
+    });
+  }
 
   async function applyStreakFreeze() {
     if (!data?.canFreezeYesterday || freezing) return;
@@ -195,6 +242,11 @@ export function StreakWidget({
             <p className="text-xs font-semibold text-[var(--accent-ink)]" data-testid="streak-shield">
               {streakShieldCopy(data.freezeAvailable)}
             </p>
+            {data.pause ? (
+              <p className="text-sm font-semibold text-[var(--foreground)]" data-testid="streak-pause">
+                {data.pause.label}
+              </p>
+            ) : null}
             <p className="text-xs text-[var(--muted)]">
               {compact && !expanded
                 ? "Календарь и заморозка — нажмите"
@@ -247,7 +299,73 @@ export function StreakWidget({
         </p>
       ) : null}
 
-      {data.canFreezeYesterday ? (
+      {data.pause ? (
+        <button
+          type="button"
+          className="btn btn-secondary mt-3 min-h-11 px-3 text-sm"
+          disabled={pauseBusy}
+          onClick={() => void sendPause({ action: "end" })}
+        >
+          {pauseBusy ? "Сохраняем…" : data.pause.upcoming ? "Отменить паузу" : "Завершить паузу"}
+        </button>
+      ) : (
+        <div className="mt-3">
+          <button
+            type="button"
+            className="btn btn-secondary min-h-11 px-3 text-sm"
+            disabled={pauseBusy || Boolean(data.pauseBlocked)}
+            aria-expanded={pauseOpen}
+            onClick={() => setPauseOpen((value) => !value)}
+          >
+            Пауза
+          </button>
+          {data.pauseBlocked ? <p className="mt-1 text-xs text-[var(--muted)]">{data.pauseBlocked}</p> : null}
+          {pauseOpen ? (
+            <div className="mt-2 rounded-xl border border-[var(--border-quiet)] p-3">
+              <div className="flex flex-wrap gap-2">
+                {([
+                  ["vacation", "Отпуск"],
+                  ["sick", "Болею"],
+                ] as const).map(([reason, label]) => (
+                  <button
+                    key={reason}
+                    type="button"
+                    className={`btn min-h-11 px-3 text-sm ${pauseReason === reason ? "btn-primary" : "btn-secondary"}`}
+                    aria-pressed={pauseReason === reason}
+                    onClick={() => setPauseReason(reason)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <div className="mt-2 flex flex-wrap gap-1">
+                {[1, 2, 3, 4, 5, 6, 7].map((days) => (
+                  <button
+                    key={days}
+                    type="button"
+                    className={`btn min-h-11 min-w-11 px-2 text-sm ${pauseDays === days ? "btn-primary" : "btn-secondary"}`}
+                    aria-pressed={pauseDays === days}
+                    onClick={() => setPauseDays(days)}
+                  >
+                    {days}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                className="btn btn-primary mt-3 min-h-11 px-4 text-sm"
+                disabled={pauseBusy}
+                onClick={() => void declarePause()}
+              >
+                {pauseBusy ? "Сохраняем…" : "Объявить паузу"}
+              </button>
+            </div>
+          ) : null}
+        </div>
+      )}
+      {pauseError ? <p className="mt-2 text-sm text-[var(--danger)]">{pauseError}</p> : null}
+
+      {data.pause?.active ? null : data.canFreezeYesterday ? (
         <div className="mt-3 rounded-xl border border-[var(--border-quiet)] bg-[var(--accent-water-soft)]/70 px-3 py-2.5">
           <p className="text-sm text-[var(--accent-ink)]">
             {freezeBannerCopy()}
@@ -271,12 +389,13 @@ export function StreakWidget({
         <div className="flex gap-0.5">
           {last14.map(({ date, logged, frozen }) => {
             const isToday = date === selectedDate;
+            const paused = data.pauseDates?.includes(date) ?? false;
             const active = logged || frozen;
             return (
               <div
                 key={date}
                 className="flex min-w-0 flex-1 flex-col items-center gap-0.5"
-                title={`${date}: ${logged ? "есть записи" : frozen ? "заморожено" : "нет записей"}`}
+                title={`${date}: ${paused ? "пауза" : logged ? "есть записи" : frozen ? "заморожено" : "нет записей"}`}
               >
                 <div
                   className={`h-6 w-full rounded-sm transition-colors ${

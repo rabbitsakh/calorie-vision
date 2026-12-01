@@ -3,6 +3,7 @@ import { requireSession } from "@/lib/auth-session";
 import { prisma } from "@/lib/prisma";
 import { requireDateKey } from "@/lib/dates";
 import { buildStreakPayload } from "@/lib/streak-payload";
+import { dateInPause, readStreakPauses } from "@/lib/streak-pause";
 import { weekStartMonday } from "@/lib/streak-utils";
 
 export const dynamic = "force-dynamic";
@@ -42,10 +43,14 @@ export async function POST(request: NextRequest) {
 
     const user = await prisma.user.findUnique({
       where: { id: session.user.id },
-      select: { timezone: true },
+      select: { timezone: true, uiPrefsJson: true },
     });
     const timezone = user?.timezone ?? null;
     const weekStart = weekStartMonday(today, timezone);
+    const pauses = readStreakPauses(user?.uiPrefsJson);
+    if (dateInPause(today, pauses) || dateInPause(date, pauses)) {
+      return NextResponse.json({ error: "Во время паузы заморозка не нужна" }, { status: 400 });
+    }
 
     try {
       const freeze = await prisma.$transaction(async (tx) => {

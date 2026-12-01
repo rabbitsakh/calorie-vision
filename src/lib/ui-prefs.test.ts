@@ -5,7 +5,9 @@ import {
   parseThemeChoice,
   readAutoSaveConfidentFromUiPrefs,
   readHapticsFromUiPrefs,
+  readHideNumbersFromUiPrefs,
   readReduceMotionFromUiPrefs,
+  readRevealAllFromUiPrefs,
   readThemeFromUiPrefs,
   reconcileBool,
   reconcileTheme,
@@ -46,6 +48,25 @@ test("тема в профиле не стирает пресеты воды", (
   assert.equal(readAutoSaveConfidentFromUiPrefs(both), true);
   assert.equal(readThemeFromUiPrefs(null), null);
   assert.equal(readHapticsFromUiPrefs({}), null);
+
+  const calm = mergeUiPrefs(
+    { theme: "dark", haptics: true, reduceMotion: false, wardrobe: { equipped: "auto" }, autoSaveConfident: true, gamificationQuiet: false },
+    { hideNumbers: true, revealAll: true, streakPauses: [{ start: "2026-06-02", end: "2026-06-04" }] },
+  );
+  assert.equal(calm.theme, "dark");
+  assert.equal(calm.haptics, true);
+  assert.equal(calm.reduceMotion, false);
+  assert.equal(calm.autoSaveConfident, true);
+  assert.equal(calm.gamificationQuiet, false);
+  assert.deepEqual(calm.wardrobe, { equipped: "auto" });
+  assert.equal(calm.hideNumbers, true);
+  assert.equal(calm.revealAll, true);
+  assert.equal(readHideNumbersFromUiPrefs(calm), true);
+  assert.equal(readRevealAllFromUiPrefs(calm), true);
+  assert.equal(readHideNumbersFromUiPrefs({ theme: "light" }), null);
+  const kept = mergeUiPrefs(calm, { theme: "light" });
+  assert.equal(kept.hideNumbers, true);
+  assert.deepEqual(kept.streakPauses, [{ start: "2026-06-02", end: "2026-06-04" }]);
 });
 
 test("сервер не затирает локальный выбор пустым значением", () => {

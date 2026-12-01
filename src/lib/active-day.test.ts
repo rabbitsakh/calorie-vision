@@ -121,6 +121,61 @@ test("часовой пояс двигает границу недели, но �
   assert.equal(there.streak, here.streak);
 });
 
+function shift(date: string, days: number): string {
+  const value = new Date(`${date}T12:00:00Z`);
+  value.setUTCDate(value.getUTCDate() + days);
+  return value.toISOString().slice(0, 10);
+}
+
+function range(start: string, count: number): string[] {
+  return Array.from({ length: count }, (_, index) => shift(start, index));
+}
+
+test("пустой список паузы не меняет серию", () => {
+  const input = {
+    mealDates: ["2026-01-12", "2026-01-14"],
+    gymDates: ["2026-01-13"],
+    frozenDates: [],
+    today: "2026-01-14",
+  };
+  assert.deepEqual(summarizeActiveStreak(input), summarizeActiveStreak({ ...input, pauseDates: [] }));
+});
+
+test("пауза вырезает дни: после трёх дней запись даёт 11, пропуск обнуляет, зал в паузе не считается", () => {
+  const logged = range("2026-06-01", 10);
+  const pause = range("2026-06-11", 3);
+  const after = summarizeActiveStreak({
+    mealDates: [...logged, "2026-06-14"],
+    gymDates: ["2026-06-12"],
+    frozenDates: [],
+    today: "2026-06-14",
+    pauseDates: pause,
+  });
+  assert.equal(after.streak, 11);
+  assert.equal(after.mealDates.includes("2026-06-12"), false);
+  assert.equal(after.gymDates.includes("2026-06-12"), false);
+  assert.ok(after.streak >= after.mealOnlyStreak);
+
+  const skipped = summarizeActiveStreak({
+    mealDates: logged,
+    gymDates: [],
+    frozenDates: [],
+    today: "2026-06-15",
+    pauseDates: pause,
+  });
+  assert.equal(skipped.streak, 0);
+
+  const held = summarizeActiveStreak({
+    mealDates: logged,
+    gymDates: [],
+    frozenDates: [],
+    today: "2026-06-14",
+    pauseDates: pause,
+  });
+  assert.equal(held.streak, 10);
+  assert.equal(held.loggedToday, false);
+});
+
 test("незасчитанная тренировка не даёт день серии", () => {
   assert.deepEqual(gymDatesForStreak([gym("2026-01-14", 8, false)], NOW), []);
   assert.deepEqual(gymDatesForStreak([gym("2026-01-14", 1, true)], NOW), []);

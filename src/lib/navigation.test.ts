@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   APP_NAV,
+  appNavForReveal,
+  gymTabVisible,
   isAppNavPath,
   isFoodAddPath,
   NAV_ALIASES,
@@ -46,6 +48,18 @@ test("navKeepsDate includes plan and workouts for date continuity", () => {
 test("hybrid aliases point at existing tab routes", () => {
   const hrefs = new Set(APP_NAV.map((i) => i.href));
   for (const target of Object.values(NAV_ALIASES)) assert.equal(hrefs.has(target), true);
+});
+
+test("флаг зала прячет только вкладку, четыре пункта списка не раздуваются", () => {
+  assert.equal(gymTabVisible(null), true);
+  assert.equal(gymTabVisible(true), true);
+  assert.equal(gymTabVisible(false), false);
+  assert.equal(APP_NAV.length, 4);
+  assert.deepEqual(
+    appNavForReveal(false).map((item) => item.href),
+    ["/ration", "/stats", "/profile"],
+  );
+  assert.equal(appNavForReveal(true), APP_NAV);
 });
 
 test("composer only on the day screen", () => {

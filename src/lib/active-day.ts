@@ -77,6 +77,65 @@ function streakEnding(dateSet: Set<string>, today: string): { streak: number; lo
   return { streak, loggedToday, before };
 }
 
+/** Пауза прозрачна: день не прибавляет серию и не обрывает её. */
+function countSkipping(dateSet: Set<string>, pauseSet: Set<string>, from: string): number {
+  let streak = 0;
+  let cursor = from;
+  for (let guard = 0; guard < 4000; guard += 1) {
+    if (pauseSet.has(cursor)) {
+      cursor = shiftDateKeyUtc(cursor, -1);
+      continue;
+    }
+    if (dateSet.has(cursor)) {
+      streak += 1;
+      cursor = shiftDateKeyUtc(cursor, -1);
+      continue;
+    }
+    break;
+  }
+  return streak;
+}
+
+function streakEndingSkip(
+  dateSet: Set<string>,
+  pauseSet: Set<string>,
+  today: string,
+): { streak: number; loggedToday: boolean; before: number } {
+  const loggedToday = dateSet.has(today);
+  const yesterday = shiftDateKeyUtc(today, -1);
+  const before = countSkipping(dateSet, pauseSet, yesterday);
+  const streak = loggedToday ? countSkipping(dateSet, pauseSet, today) : before;
+  return { streak, loggedToday, before };
+}
+
+function gapCoveredByPause(prev: string, curr: string, pauseSet: Set<string>): boolean {
+  let cursor = shiftDateKeyUtc(prev, 1);
+  for (let guard = 0; guard < 400; guard += 1) {
+    if (cursor >= curr) return cursor === curr;
+    if (!pauseSet.has(cursor)) return false;
+    cursor = shiftDateKeyUtc(cursor, 1);
+  }
+  return false;
+}
+
+function longestSkipping(dates: string[], pauseSet: Set<string>): number {
+  const sorted = [...new Set(dates)].sort();
+  if (sorted.length === 0) return 0;
+  let longest = 1;
+  let current = 1;
+  for (let index = 1; index < sorted.length; index += 1) {
+    const prev = sorted[index - 1]!;
+    const curr = sorted[index]!;
+    if (shiftDateKeyUtc(prev, 1) === curr || gapCoveredByPause(prev, curr, pauseSet)) {
+      current += 1;
+      longest = Math.max(longest, current);
+    } else {
+      current = 1;
+    }
+  }
+  return longest;
+}
+
 /**
  * Сводка серии. `streak` всегда не короче `mealOnlyStreak`:
  * зал только добавляет дни, старые приёмы не выбрасываются.
@@ -86,14 +145,18 @@ export function summarizeActiveStreak(input: {
   gymDates: readonly string[];
   frozenDates: readonly string[];
   today: string;
+  /** Дни паузы вырезаны из ленты. Пустой список считает серию по-старому. */
+  pauseDates?: readonly string[];
 }): ActiveStreakSummary {
-  const mealDates = uniqueSorted(input.mealDates);
-  const gymDates = uniqueSorted(input.gymDates);
-  const frozenDates = uniqueSorted(input.frozenDates);
+  const pauseList = uniqueSorted(input.pauseDates ?? []);
+  const pauseSet = new Set(pauseList);
+  const mealDates = uniqueSorted(input.mealDates).filter((date) => !pauseSet.has(date));
+  const gymDates = uniqueSorted(input.gymDates).filter((date) => !pauseSet.has(date));
+  const frozenDates = uniqueSorted(input.frozenDates).filter((date) => !pauseSet.has(date));
   const mealOnly = new Set([...mealDates, ...frozenDates]);
   const active = new Set([...mealDates, ...gymDates, ...frozenDates]);
-  const meal = streakEnding(mealOnly, input.today);
-  const next = streakEnding(active, input.today);
+  const meal = pauseSet.size ? streakEndingSkip(mealOnly, pauseSet, input.today) : streakEnding(mealOnly, input.today);
+  const next = pauseSet.size ? streakEndingSkip(active, pauseSet, input.today) : streakEnding(active, input.today);
   const streak = Math.max(next.streak, meal.streak);
   return {
     streak,
@@ -102,7 +165,9 @@ export function summarizeActiveStreak(input: {
     mealLoggedToday: mealDates.includes(input.today),
     gymLoggedToday: gymDates.includes(input.today),
     streakBeforeToday: Math.max(next.before, meal.before),
-    longestStreak: Math.max(computeLongestStreak([...active]), streak),
+    longestStreak: pauseSet.size
+      ? Math.max(longestSkipping([...active], pauseSet), streak)
+      : Math.max(computeLongestStreak([...active]), streak),
     activeDates: [...active].sort(),
     mealDates,
     gymDates,

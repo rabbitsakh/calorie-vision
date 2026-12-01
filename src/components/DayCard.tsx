@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useOptionalRationDay } from "@/components/RationDayProvider";
+import { useCalmPrefs } from "@/components/use-calm-prefs";
 import { buildDayCardCopy, resolveDayCalorieGoal, formatKcalCount } from "@/lib/day-card";
+import { energyAria, energyBand } from "@/lib/energy-display";
 import { formatDateWords } from "@/lib/dates";
 import { isHolidayBufferOn } from "@/lib/holiday-buffer";
 import {
@@ -75,6 +77,13 @@ export function DayCard({ selectedDate, today, facts, action }: Props) {
     dateLabel: formatDateWords(selectedDate),
   });
   const waiting = !facts && !meals && Boolean(day?.loading);
+  const { hideNumbers } = useCalmPrefs();
+  const [showNumbers, setShowNumbers] = useState(false);
+  const quiet = hideNumbers && !showNumbers;
+  const band = energyBand({
+    eaten: waiting ? 0 : resolved.calories,
+    target: waiting ? null : resolved.calorieTarget,
+  });
   const ring = calorieRing(waiting ? 0 : resolved.calories, waiting ? null : resolved.calorieTarget);
   const dash = calorieRingDash(ring.ratio);
   const prevOffset = useRef<number | null>(null);
@@ -101,7 +110,7 @@ export function DayCard({ selectedDate, today, facts, action }: Props) {
         <div
           className="day-card__ring"
           role="img"
-          aria-label={waiting ? "Считаем день" : ring.ariaLabel}
+          aria-label={waiting ? "Считаем день" : quiet ? energyAria(resolved.calories, band.word) : ring.ariaLabel}
         >
           <svg viewBox="0 0 140 140" aria-hidden>
             <circle
@@ -131,26 +140,35 @@ export function DayCard({ selectedDate, today, facts, action }: Props) {
               onAnimationEnd={() => setMotion(null)}
             />
           </svg>
-          <span className="day-card__ring-copy">
-            <span className="day-card__ring-caption">{waiting ? "ккал" : ring.caption}</span>
-            <span className="ds-number-xl day-card__ring-value">{waiting ? "—" : ring.value}</span>
-          </span>
+          <button
+            type="button"
+            className="day-card__ring-copy min-h-11 border-0 bg-transparent p-0 text-inherit"
+            data-tone={quiet ? band.tone : undefined}
+            onClick={() => {
+              if (quiet) setShowNumbers(true);
+            }}
+          >
+            <span className="day-card__ring-caption">{waiting ? "ккал" : quiet ? "тарелка" : ring.caption}</span>
+            <span className="ds-number-xl day-card__ring-value" data-testid="day-card-ring-value">
+              {waiting ? "—" : quiet ? band.word : ring.value}
+            </span>
+          </button>
         </div>
         <div className="day-card__side">
           <p className="day-card__kcal">
             <span className="day-card__eaten-label">Съедено</span>
             <span className="day-card__eaten" data-testid="day-card-eaten">
-              {waiting ? "—" : copy.eatenText}
+              {waiting ? "—" : quiet ? band.word : copy.eatenText}
             </span>
-            <span className="day-card__slash">/</span>
-            <span className="day-card__goal-label">из</span>
+            <span className="day-card__slash">{quiet ? "" : "/"}</span>
+            <span className="day-card__goal-label">{quiet ? "" : "из"}</span>
             <span className="day-card__goal" data-testid="day-card-goal">
-              {waiting ? "—" : copy.goalText}
+              {waiting ? "—" : quiet ? "" : copy.goalText}
             </span>
-            <span className="day-card__unit">ккал</span>
+            <span className="day-card__unit">{quiet ? "" : "ккал"}</span>
           </p>
           <p className="day-card__accent" data-variant={copy.variant}>
-            {waiting ? "Считаем день" : copy.accent}
+            {waiting ? "Считаем день" : quiet ? "число — по тапу" : copy.accent}
           </p>
         </div>
       </div>
@@ -161,7 +179,9 @@ export function DayCard({ selectedDate, today, facts, action }: Props) {
             <span className="day-card__bar" aria-hidden>
               <i style={{ transform: `scaleX(${waiting ? 0 : nutrientFillRatio(macro.value, macro.target)})` }} />
             </span>
-            <span>{waiting ? "—" : macroText(macro.value, macro.target)}</span>
+            <span aria-label={waiting ? undefined : macroText(macro.value, macro.target)}>
+              {waiting ? "—" : quiet ? "···" : macroText(macro.value, macro.target)}
+            </span>
           </p>
         ))}
       </div>
