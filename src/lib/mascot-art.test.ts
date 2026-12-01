@@ -37,6 +37,17 @@ describe("mascot-art", () => {
     assert.equal(mascotArtUrl("goal", "default"), "/mascot/art/goal.webp");
   });
 
+  test("наряд без позы остаётся в своём idle", () => {
+    assert.equal(mascotArtUrl("idle", "chef"), "/mascot/art/chef/idle.webp");
+    assert.equal(mascotArtUrl("cheer", "chef"), "/mascot/art/chef/idle.webp");
+    assert.equal(mascotArtUrl("pet", "sport"), "/mascot/art/sport/idle.webp");
+    assert.equal(mascotArtUrl("streak", "rain"), "/mascot/art/rain/idle.webp");
+    assert.equal(mascotArtUrl("goal", "dedmoroz"), "/mascot/art/dedmoroz/idle.webp");
+    assert.equal(mascotArtUrl("empty", "skier"), "/mascot/art/skier/idle.webp");
+    assert.equal(mascotArtUrl("tip", "hero"), "/mascot/art/hero/idle.webp");
+    assert.equal(mascotArtUrl("cheer", "winter"), "/mascot/art/winter/cheer.webp");
+  });
+
   test("resolveMascotArtPose maps pet/react gestures", () => {
     assert.equal(resolveMascotArtPose("idle", "none"), "idle");
     assert.equal(resolveMascotArtPose("idle", "pet"), "pet");

@@ -10,7 +10,14 @@ import { withBasePath } from "@/lib/paths";
 
 export default function CollectionPage() {
   return (
-    <AppShell title="Коллекция">
+    <AppShell
+      title="Коллекция"
+      headerExtra={
+        <Link href={withBasePath("/wardrobe")} className="text-sm font-semibold text-[var(--accent-ink)]">
+          Гардероб
+        </Link>
+      }
+    >
       <AuthGate guest={<GuestCollection />}>
         <CollectionAuthed />
       </AuthGate>

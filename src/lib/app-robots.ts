@@ -14,6 +14,7 @@ export function appScreenMetadata(): Metadata {
 export const PRIVATE_APP_PATHS = [
   "/ration/",
   "/collection/",
+  "/wardrobe/",
   "/workouts/",
   "/stats/",
   "/profile/",
@@ -33,6 +34,7 @@ export const PRIVATE_APP_PATHS = [
 export const PRIVATE_APP_LAYOUTS: Record<(typeof PRIVATE_APP_PATHS)[number], string> = {
   "/ration/": "src/app/ration/layout.tsx",
   "/collection/": "src/app/collection/layout.tsx",
+  "/wardrobe/": "src/app/wardrobe/layout.tsx",
   "/workouts/": "src/app/workouts/layout.tsx",
   "/stats/": "src/app/stats/layout.tsx",
   "/profile/": "src/app/profile/layout.tsx",
