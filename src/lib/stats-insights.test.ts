@@ -77,8 +77,20 @@ test("buildWeekSummary returns headline and corridor days", () => {
   assert.ok(summary);
   assert.equal(summary!.daysLogged, 3);
   assert.equal(summary!.daysInCorridor, 3);
-  assert.equal(summary!.weightChangeKg, -0.5);
+  assert.equal(summary!.weightChangeKg, null);
   assert.match(summary!.headline, /среднее/);
+});
+
+test("buildWeekSummary считает дельту веса только с трёх дней одной серии", () => {
+  const summary = buildWeekSummary(
+    [
+      { date: "2026-08-18", calories: 2000, weightKg: 80 },
+      { date: "2026-08-19", calories: 2100, weightKg: 79.4 },
+      { date: "2026-08-20", calories: 1900, weightKg: 79.1 },
+    ],
+    2000,
+  );
+  assert.equal(summary!.weightChangeKg, -0.9);
 });
 
 test("buildPrimaryStatsInsight prefers corridor over week summary", () => {

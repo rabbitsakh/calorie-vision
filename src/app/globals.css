@@ -22,6 +22,28 @@
   --accent-fill: #0b7a72;
   --accent-fill-hover: #09625c;
   --on-accent: #ffffff;
+  /* Кнопки «Сочного»: заливка и чернила держат ≥ 4.5. Контур — вторичные.
+     Кремовая карточка серии подменяет пару классом .companion-card--warm. */
+  --btn-fill: #0b7a72;
+  --btn-fill-hover: #09625c;
+  --btn-ink: #ffffff;
+  --btn-line: #0b7a72;
+  --btn-line-ink: #0a5f59;
+  --link: #0a5f59;
+  --quiet: #3a322b;
+  --chip-bg: #d8f2ea;
+  --chip-ink: #0a5f59;
+  --cream-bg: #fff3e4;
+  --cream-bg-2: #ffe9d2;
+  --cream-ink: #1f1a16;
+  --cream-title: #7c3a0a;
+  --cream-line: #e7c7a4;
+  --cream-btn-fill: #0b5f59;
+  --cream-btn-ink: #ffffff;
+  --cream-quiet: #3e342c;
+  /* Белая кнопка на тёмном герое дня: чернила тёмные в обеих темах. */
+  --hero-btn-fill: #fffdf8;
+  --hero-btn-ink: #08332f;
   --accent-soft: #d8f2ea;
   --accent-ink: #0a5f59;
   --accent-water: #0b72b5;
@@ -584,21 +606,70 @@ a.ds-btn {
 }
 
 .btn-primary,
+.btn-on-tint,
 .ds-btn--primary {
-  background: var(--accent-fill);
-  color: var(--on-accent);
+  background-color: var(--btn-fill);
+  border: 1.5px solid transparent;
+  color: var(--btn-ink);
+}
+
+/* Утилиты text-* и тёмные перекраски не должны смывать подпись кнопки. */
+html .btn.btn-primary,
+html .btn.btn-on-tint,
+html a.btn.btn-primary,
+html a.btn.btn-on-tint,
+html .ds-btn.ds-btn--primary {
+  background-color: var(--btn-fill) !important;
+  color: var(--btn-ink) !important;
 }
 
 .btn-primary:hover:not(:disabled),
+.btn-on-tint:hover:not(:disabled),
 .ds-btn--primary:hover:not(:disabled) {
-  background: var(--accent-fill-hover);
+  background-color: var(--btn-fill-hover);
+  opacity: 1;
+}
+
+html .btn.btn-primary:hover:not(:disabled),
+html .btn.btn-on-tint:hover:not(:disabled),
+html a.btn.btn-primary:hover:not(:disabled),
+html .ds-btn.ds-btn--primary:hover:not(:disabled) {
+  background-color: var(--btn-fill-hover) !important;
+  color: var(--btn-ink) !important;
   opacity: 1;
 }
 
 .btn-secondary,
 .ds-btn--secondary {
-  background: var(--accent-soft);
-  color: var(--accent-ink);
+  background-color: transparent;
+  border: 1.5px solid var(--btn-line);
+  color: var(--btn-line-ink);
+}
+
+html .btn.btn-secondary,
+html a.btn.btn-secondary,
+html .ds-btn.ds-btn--secondary {
+  background-color: transparent !important;
+  border: 1.5px solid var(--btn-line) !important;
+  color: var(--btn-line-ink) !important;
+}
+
+.btn-secondary:hover:not(:disabled),
+.ds-btn--secondary:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--btn-fill) 14%, transparent);
+  opacity: 1;
+}
+
+html .btn.btn-secondary:hover:not(:disabled),
+html .ds-btn.ds-btn--secondary:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--btn-fill) 14%, transparent) !important;
+  color: var(--btn-line-ink) !important;
+}
+
+.btn-compact {
+  font-size: 0.875rem;
+  min-height: 2.5rem;
+  padding: 0 0.9rem;
 }
 
 .btn-danger,
@@ -613,16 +684,7 @@ a.ds-btn {
   opacity: 1;
 }
 
-/* Solid primary on tinted promo cards (teal/orange) looks muddy — use white chip CTAs. */
-.btn-on-tint {
-  background: var(--on-accent);
-  border: 1.5px solid currentColor;
-  color: inherit;
-}
-
-.btn-on-tint:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--on-accent) 85%, transparent);
-}
+/* .btn-on-tint — та же насыщенная пара, что у primary. Белая плашка на креме пропадала. */
 
 .field {
   display: flex;
@@ -679,7 +741,7 @@ a.ds-btn {
   background: transparent;
   border: none;
   border-radius: var(--radius-md);
-  color: var(--muted);
+  color: var(--quiet);
   cursor: pointer;
   display: inline-flex;
   flex-shrink: 0;
@@ -692,9 +754,48 @@ a.ds-btn {
   transition: color 0.15s ease, background-color 0.15s ease;
 }
 
+html .btn-quiet {
+  color: var(--quiet) !important;
+}
+
 .btn-quiet:hover {
-  background: var(--accent-soft);
-  color: var(--accent-ink);
+  background: color-mix(in srgb, var(--btn-fill) 12%, transparent);
+  color: var(--btn-line-ink);
+}
+
+html .btn-quiet:hover {
+  color: var(--btn-line-ink) !important;
+}
+
+.link-accent {
+  color: var(--link);
+  font-weight: 700;
+  text-underline-offset: 3px;
+}
+
+a.text-\[var\(--accent\)\],
+button.text-\[var\(--accent\)\] {
+  color: var(--link);
+}
+
+/* Светлая карточка внутри тёмной темы: кнопки тёмные, текст не оранжево-красный. */
+.companion-card--warm {
+  --foreground: var(--cream-ink);
+  --muted: var(--cream-quiet);
+  --quiet: var(--cream-quiet);
+  --link: var(--cream-title);
+  --btn-fill: var(--cream-btn-fill);
+  --btn-ink: var(--cream-btn-ink);
+  --btn-fill-hover: #084e49;
+  --btn-line: var(--cream-btn-fill);
+  --btn-line-ink: #084840;
+  background: linear-gradient(100deg, var(--cream-bg), var(--cream-bg-2));
+  border: 1px solid var(--cream-line);
+  color: var(--cream-ink);
+}
+
+.companion-card--warm .companion-title {
+  color: var(--cream-title);
 }
 
 .app-shell {
@@ -939,10 +1040,10 @@ body:has(.guest-try) .cookie-consent {
 .chip,
 .ds-chip {
   align-items: center;
-  background: var(--accent-soft);
-  border: none;
+  background: var(--chip-bg);
+  border: 1.5px solid transparent;
   border-radius: var(--radius-pill);
-  color: var(--accent-ink);
+  color: var(--chip-ink);
   cursor: pointer;
   display: inline-flex;
   font-size: 0.8125rem;
@@ -958,8 +1059,9 @@ body:has(.guest-try) .cookie-consent {
 
 .chip-active,
 .ds-chip.is-on {
-  background: var(--accent-fill);
-  color: var(--on-accent);
+  background: var(--btn-fill);
+  border-color: transparent;
+  color: var(--btn-ink);
 }
 
 
@@ -4736,14 +4838,24 @@ html[data-theme="dark"] .gym-session-scene .bg-white,
   width: 100%;
 }
 
-/* White label on an accent fill must stay the darker teal (AA). Bars keep --accent. */
+/* Белый текст на светлой мяте (--accent / --accent-ink в тёмной теме) не читается.
+   Шкалы по-прежнему берут --accent, кнопки — насыщенную пару. */
 .bg-\[var\(--accent\)\].text-white,
-.bg-\[var\(--accent\)\].text-\[var\(--on-accent\)\] {
-  background-color: var(--accent-fill);
+.bg-\[var\(--accent\)\].text-\[var\(--on-accent\)\],
+.bg-\[var\(--accent-ink\)\].text-white,
+.bg-\[var\(--accent-ink\)\].text-\[var\(--on-accent\)\],
+.\!bg-\[var\(--accent\)\].\!text-white {
+  background-color: var(--btn-fill) !important;
+  color: var(--btn-ink) !important;
 }
 
 .\!bg-\[var\(--accent\)\] {
-  background-color: var(--accent-fill) !important;
+  background-color: var(--btn-fill) !important;
+}
+
+.bg-\[var\(--accent-soft\)\].text-\[var\(--accent\)\] {
+  background-color: var(--chip-bg);
+  color: var(--chip-ink);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -4776,6 +4888,15 @@ html[data-theme="dark"] .gym-session-scene .bg-white,
     --accent-fill: #0b7a72;
     --accent-fill-hover: #09625c;
     --on-accent: #ffffff;
+    --btn-fill: #2dd4bf;
+    --btn-fill-hover: #5eead4;
+    --btn-ink: #06221f;
+    --btn-line: #8ef6e4;
+    --btn-line-ink: #f4fffc;
+    --link: #e7fff8;
+    --quiet: #f3ebe3;
+    --chip-bg: #1f564e;
+    --chip-ink: #f4fffc;
     --accent-soft: #163a35;
     --accent-ink: #b7f3ec;
     --accent-water: #6cc2ff;
@@ -5040,6 +5161,15 @@ html[data-theme="dark"] {
     --accent-fill: #0b7a72;
     --accent-fill-hover: #09625c;
     --on-accent: #ffffff;
+    --btn-fill: #2dd4bf;
+    --btn-fill-hover: #5eead4;
+    --btn-ink: #06221f;
+    --btn-line: #8ef6e4;
+    --btn-line-ink: #f4fffc;
+    --link: #e7fff8;
+    --quiet: #f3ebe3;
+    --chip-bg: #1f564e;
+    --chip-ink: #f4fffc;
     --accent-soft: #163a35;
     --accent-ink: #b7f3ec;
     --accent-water: #6cc2ff;

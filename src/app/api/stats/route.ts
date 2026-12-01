@@ -9,10 +9,9 @@ import { prisma } from "@/lib/prisma";
 import { pickCorrelationInsight, type CorrelationDay } from "@/lib/correlation-insights";
 import { buildMoodFoodInsight, detectCalorieCorridorStreak } from "@/lib/stats-insights";
 import {
-  computeWeightChangeKg,
   medianWeightByDate,
-  weightEntryOrderNewestFirst,
   weightEntryOrderOldestFirst,
+  weightTrendDeltaKg,
 } from "@/lib/weight-entries";
 
 export const dynamic = "force-dynamic";
@@ -47,7 +46,7 @@ export async function GET(request: NextRequest) {
     const dates = dateRangeEnding(end, dayCount);
     const start = dates[0];
 
-    const [meals, weights, user, topFoods, firstWeight, lastWeight, allMealsForTiming, diaryNotes, waterEntries, gymSessions, laterWeights] = await Promise.all([
+    const [meals, weights, user, topFoods, allMealsForTiming, diaryNotes, waterEntries, gymSessions, laterWeights] = await Promise.all([
       prisma.mealEntry.findMany({
         where: {
           userId: session.user.id,
@@ -88,14 +87,6 @@ export async function GET(request: NextRequest) {
         _avg: { calories: true },
         orderBy: { _count: { id: "desc" } },
         take: 24,
-      }),
-      prisma.weightEntry.findFirst({
-        where: { userId: session.user.id },
-        orderBy: weightEntryOrderOldestFirst,
-      }),
-      prisma.weightEntry.findFirst({
-        where: { userId: session.user.id },
-        orderBy: weightEntryOrderNewestFirst,
       }),
       prisma.mealEntry.findMany({
         where: { userId: session.user.id, date: { gte: start, lte: end } },
@@ -168,6 +159,8 @@ export async function GET(request: NextRequest) {
 
     const daysWithMeals = days.filter((day) => day.calories > 0);
     const daysWithWeight = days.filter((day) => day.weightKg != null);
+    const weightChangeKg = weightTrendDeltaKg(days.map((day) => day.weightKg));
+    const trendDays = days.filter((day) => day.weightKg != null && day.weightKg > 0);
 
     const avgCalories =
       daysWithMeals.length > 0
@@ -338,9 +331,9 @@ export async function GET(request: NextRequest) {
       summary: {
         avgCalories,
         totalMealDays: daysWithMeals.length,
-        weightChangeKg: computeWeightChangeKg(firstWeight, lastWeight),
-        firstWeightKg: firstWeight?.weightKg ?? null,
-        lastWeightKg: lastWeight?.weightKg ?? null,
+        weightChangeKg,
+        firstWeightKg: weightChangeKg != null ? trendDays[0]!.weightKg : null,
+        lastWeightKg: weightChangeKg != null ? trendDays[trendDays.length - 1]!.weightKg : null,
         daysWithWeight: daysWithWeight.length,
       },
     });

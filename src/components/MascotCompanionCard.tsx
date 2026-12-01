@@ -6,14 +6,14 @@ type MascotCompanionTone = "teal" | "orange" | "amber";
 
 const TONE_CLASS: Record<MascotCompanionTone, string> = {
   teal: "border-[var(--border-quiet)] bg-gradient-to-r from-[var(--surface-mist)] to-[var(--accent-soft)]/40",
-  orange: "border-orange-200 bg-gradient-to-r from-orange-50 to-amber-50",
-  amber: "border-amber-200 bg-amber-50/90",
+  orange: "companion-card--warm",
+  amber: "companion-card--warm",
 };
 
 const TITLE_CLASS: Record<MascotCompanionTone, string> = {
   teal: "text-[var(--accent-ink)]",
-  orange: "text-orange-900",
-  amber: "text-amber-950",
+  orange: "companion-title",
+  amber: "companion-title",
 };
 
 type MascotCompanionCardProps = {
@@ -57,7 +57,7 @@ export function MascotCompanionCard({
           <div className="flex items-start justify-between gap-2">
             <p className={`text-xs font-medium uppercase tracking-wide ${TITLE_CLASS[tone]}`}>{title}</p>
             {onHide ? (
-              <button type="button" className="btn-quiet shrink-0 text-xs text-[var(--muted)]" onClick={onHide}>
+              <button type="button" className="btn-quiet shrink-0 text-xs" onClick={onHide}>
                 {hideLabel}
               </button>
             ) : null}
