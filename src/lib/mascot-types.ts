@@ -4,7 +4,7 @@ import type {
   MouseEventHandler,
 } from "react";
 import type { MascotGesture } from "@/lib/mascot-liveness";
-import type { MascotSkinId } from "@/lib/mascot-skin";
+import type { MascotLookId } from "@/lib/mascot-skin";
 
 export type MascotPose = "idle" | "cheer" | "streak" | "goal" | "empty" | "tip";
 
@@ -39,7 +39,7 @@ export function mascotMotionClass(pose: MascotPose): string {
 export type MascotBaseProps = {
   pose?: MascotPose;
   gesture?: MascotGesture;
-  skin?: MascotSkinId;
+  skin?: MascotLookId;
   size?: MascotSize;
   className?: string;
   title?: string;

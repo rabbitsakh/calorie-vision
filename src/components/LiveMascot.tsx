@@ -3,14 +3,14 @@
 import { MascotRenderer } from "@/components/MascotRenderer";
 import type { MascotPose } from "@/components/Mascot";
 import { useMascotLiveness } from "@/lib/use-mascot-liveness";
-import type { MascotRendererMode, MascotSkinId } from "@/lib/mascot-skin";
+import type { MascotLookId, MascotRendererMode } from "@/lib/mascot-skin";
 
 type LiveMascotProps = {
   pose?: MascotPose;
   size?: "sm" | "md" | "lg" | "xl";
   className?: string;
   title?: string;
-  skin?: MascotSkinId;
+  skin?: MascotLookId;
   /** Force art / svg / rive; omit to use provider / env / auto. */
   renderer?: MascotRendererMode;
   /** Ambient gestures (look / yawn / stretch / wave). Default true for idle pose. */

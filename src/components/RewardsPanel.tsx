@@ -228,9 +228,10 @@ export function RewardsPanel() {
       >
         <div className="flex items-baseline justify-between gap-2">
           <h2 className="font-display text-lg font-bold text-[var(--foreground)]">Коллекция</h2>
-          {total > 0 ? (
-            <span className="text-xs text-[var(--muted)]">0 / {total}</span>
-          ) : null}
+          <span className="flex items-baseline gap-3">
+            <a href={withBasePath("/wardrobe")} className="text-sm font-semibold text-[var(--accent-ink)]">Гардероб</a>
+            {total > 0 ? <span className="text-xs text-[var(--muted)]">0 / {total}</span> : null}
+          </span>
         </div>
         <p className="mt-2 text-sm leading-relaxed text-[var(--muted-strong)]">
           Пока пусто. Закройте день или недельный челлендж — первая награда из сундука появится
@@ -276,8 +277,11 @@ export function RewardsPanel() {
     <div id="rewards" className="profile-settings__nested p-4">
       <div className="mb-3 flex items-baseline justify-between gap-2">
         <h2 className="font-display text-lg font-semibold tracking-tight text-[var(--foreground)]">Коллекция</h2>
-        <span className="text-xs text-[var(--muted)]">
-          {ownedCount} / {total}
+        <span className="flex items-baseline gap-3">
+          <a href={withBasePath("/wardrobe")} className="text-sm font-semibold text-[var(--accent-ink)]">Гардероб</a>
+          <span className="text-xs text-[var(--muted)]">
+            {ownedCount} / {total}
+          </span>
         </span>
       </div>
       <p className="mb-2 text-sm text-[var(--muted)]">
