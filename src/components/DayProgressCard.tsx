@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { useRationDay } from "@/components/RationDayProvider";
-import { WhenVisible } from "@/components/WhenVisible";
 import { computeDailyQuests } from "@/lib/daily-quests";
 import { pluralDays } from "@/lib/russian-text";
 import { withDateQuery } from "@/lib/use-selected-date";
@@ -235,10 +234,8 @@ export function DayProgressCard({
           </span>
         </span>
       </button>
-      <WhenVisible>
-        <WaterTracker selectedDate={date} compact />
-        <LeafChestStrip selectedDate={date} today={today} refreshKey={refreshKey} />
-      </WhenVisible>
+      <WaterTracker selectedDate={date} compact />
+      <LeafChestStrip selectedDate={date} today={today} refreshKey={refreshKey} />
       <DayProgressSheet open={open} onClose={close} openerRef={openRef}>
         {open ? (
           <>
