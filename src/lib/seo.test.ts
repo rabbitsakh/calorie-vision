@@ -35,7 +35,7 @@ test("login и welcome закрыты и не попадают в sitemap", () =
   const urls = publicSitemap().map((item) => item.url);
   assert.equal(urls.some((url) => url.includes("/login")), false);
   assert.equal(urls.some((url) => url.includes("/welcome")), false);
-  assert.equal(urls.some((url) => url.includes("/go")), false);
+  assert.ok(urls.includes(absoluteSiteUrl("/go/")));
   for (const path of ["/", "/try/", "/install/", "/privacy/", "/terms/", "/disclaimer/"]) {
     assert.ok(urls.includes(absoluteSiteUrl(path)), path);
   }

@@ -14,6 +14,7 @@ import { SceneSkeleton } from "@/components/SceneSkeleton";
 import { WeightQuickSheet } from "@/components/WeightQuickSheet";
 import { RuStoreReviewPrompt } from "@/components/RuStoreReviewPrompt";
 import { WaterQuickSheet } from "@/components/WaterQuickSheet";
+import { WaterUndoHost } from "@/components/WaterUndoHost";
 import { APP_NAV, isFoodAddPath, navKeepsDate } from "@/lib/navigation";
 import { requestOpenFoodAddPicker } from "@/lib/open-food-camera";
 import { withDateQuery } from "@/lib/use-selected-date";
@@ -207,6 +208,7 @@ export function AppShell({
         <ChestInboxToast />
         <ReferralChestToast />
         <WaterQuickSheet />
+        <WaterUndoHost />
         <WeightQuickSheet />
         <RuStoreReviewPrompt />
       </div>

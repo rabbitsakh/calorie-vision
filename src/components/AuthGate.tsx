@@ -12,7 +12,7 @@ import {
 } from "@/lib/offline-session";
 import { markBootSplashShown } from "@/lib/splash-tips";
 
-export function AuthGate({ children }: { children: ReactNode }) {
+export function AuthGate({ children, guest }: { children: ReactNode; guest?: ReactNode }) {
   const { data: session, status } = useSession();
   const [resuming, setResuming] = useState(false);
   /** Soft-pass when offline with a cached prior login. */
@@ -83,6 +83,8 @@ export function AuthGate({ children }: { children: ReactNode }) {
   if (status === "authenticated" || offlinePass) {
     return <div className="boot-enter">{children}</div>;
   }
+
+  if (guest) return <>{guest}</>;
 
   return (
     <section className="boot-enter rounded-[var(--radius-card)] border border-[var(--border-quiet)] bg-[var(--card)] p-8 text-center text-[var(--foreground)] shadow-[var(--shadow-card)]">

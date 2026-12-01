@@ -18,18 +18,21 @@ import {
 } from "@/lib/meal-draft-queue";
 import {
   countWaterDrafts,
+  ensureWaterDraftRequestId,
   listWaterDrafts,
   removeWaterDraft,
   subscribeWaterDraftQueue,
 } from "@/lib/water-draft-queue";
 import {
   countWeightDrafts,
+  ensureWeightDraftRequestId,
   listWeightDrafts,
   patchWeightDraft,
   removeWeightDraft,
   subscribeWeightDraftQueue,
 } from "@/lib/weight-draft-queue";
 import { OfflineQueueSheet } from "@/components/OfflineQueueSheet";
+import { useBannerSlot } from "@/components/BannerPriority";
 import {
   markOfflineQueueCoachSeen,
   shouldShowOfflineQueueCoach,
@@ -54,6 +57,7 @@ import {
   countWorkoutFinishDrafts,
   countWorkoutSetDrafts,
   listWorkoutFinishDrafts,
+  ensureWorkoutSetDraftRequestId,
   listWorkoutSetDrafts,
   removeWorkoutFinishDraft,
   removeWorkoutSetDraft,
@@ -306,11 +310,12 @@ export function OfflineMealQueueBanner({
       }
 
       for (const item of water) {
+        const clientRequestId = ensureWaterDraftRequestId(item.id);
         try {
           const response = await fetch(withBasePath("/api/water"), {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ date: item.selectedDate, ml: item.ml }),
+            body: JSON.stringify({ date: item.selectedDate, ml: item.ml, clientRequestId }),
           });
           if (!response.ok) {
             // T8: keep draft + surface «Ошибка» instead of silent stall.
@@ -338,6 +343,7 @@ export function OfflineMealQueueBanner({
       }
 
       for (const item of weights) {
+        const clientRequestId = ensureWeightDraftRequestId(item.id);
         try {
           const response = await fetch(withBasePath("/api/weights"), {
             method: "POST",
@@ -348,6 +354,7 @@ export function OfflineMealQueueBanner({
               measuredAt: item.measuredAt,
               note: item.note,
               confirmReplace: item.confirmReplace === true,
+              clientRequestId,
             }),
           });
           if (response.status === 409) {
@@ -400,13 +407,14 @@ export function OfflineMealQueueBanner({
       }
 
       for (const item of workoutSets) {
+        const clientRequestId = ensureWorkoutSetDraftRequestId(item.id);
         try {
           const response = await fetch(
             withBasePath(`/api/workouts/exercises/${item.exerciseId}/sets`),
             {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(item.body),
+              body: JSON.stringify({ ...item.body, clientRequestId }),
             },
           );
           if (!response.ok) {
@@ -591,7 +599,8 @@ export function OfflineMealQueueBanner({
     shoppingSyncCount +
     assistantApplyCount +
     rewardsCount;
-  if (totalCount <= 0 && !flushSummary) return null;
+  const shown = useBannerSlot("offline", totalCount > 0 || Boolean(flushSummary));
+  if (!shown || (totalCount <= 0 && !flushSummary)) return null;
 
   if (totalCount <= 0 && flushSummary) {
     return (

@@ -7959,7 +7959,7 @@ button.profile-settings__door:disabled {
 
   .landing-hero-copy {
     max-width: none;
-    padding: 0.35rem 1.25rem 0.75rem;
+    padding: 0.35rem 1.25rem calc(5.5rem + env(safe-area-inset-bottom, 0px));
   }
 
   .landing-brand {
@@ -9111,14 +9111,26 @@ button.profile-settings__door:disabled {
 }
 
 .cookie-consent {
-  /* Sit above the mobile tab dock so «+» stays tappable until consent is chosen. */
-  bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
-  left: 0;
-  padding: 0.4rem 0.5rem;
+  /* Above the dock and the raised «+», below sheets (z-70) and the undo toast. */
+  bottom: calc(6.25rem + env(safe-area-inset-bottom, 0px));
+  left: max(0.5rem, env(safe-area-inset-left, 0px));
+  padding: 0;
   pointer-events: none;
   position: fixed;
-  right: 0;
-  z-index: 80;
+  right: max(0.5rem, env(safe-area-inset-right, 0px));
+  z-index: 60;
+}
+
+body:has(.landing) .cookie-consent,
+body:has(.guest-try) .cookie-consent {
+  bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
+}
+
+@media (max-width: 767px) {
+  .landing-hero-copy,
+  .landing-legal-footer {
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 @media (min-width: 768px) {
@@ -9131,16 +9143,16 @@ button.profile-settings__door:disabled {
 .cookie-consent-inner {
   background: color-mix(in srgb, var(--card) 94%, transparent);
   border: 1px solid var(--border-quiet);
-  border-radius: 0.85rem;
-  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.08);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
-  gap: 0.55rem 0.75rem;
+  gap: 0.5rem;
   justify-content: space-between;
   margin: 0 auto;
   max-width: 42rem;
-  padding: 0.45rem 0.65rem;
+  padding: 0.35rem 0.5rem 0.35rem 0.75rem;
   pointer-events: auto;
 }
 
@@ -9159,9 +9171,9 @@ button.profile-settings__door:disabled {
 .cookie-consent-text {
   color: var(--muted-strong, var(--muted));
   flex: 1;
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   font-weight: 600;
-  line-height: 1.35;
+  line-height: 1.3;
   margin: 0;
   min-width: 0;
 }
@@ -9183,12 +9195,13 @@ button.profile-settings__door:disabled {
 }
 
 .cookie-consent-btn {
-  border-radius: 0.55rem;
+  border-radius: var(--radius-control);
   font-size: 0.8125rem;
   font-weight: 700;
-  height: 2rem;
+  min-height: 44px;
+  min-width: 44px;
   line-height: 1;
-  padding: 0 0.7rem;
+  padding: 0 0.75rem;
 }
 
 .cookie-consent-btn--ghost {
@@ -9206,7 +9219,7 @@ button.profile-settings__door:disabled {
 .landing-legal-footer {
   border-top: 1px solid rgba(148, 163, 184, 0.25);
   margin-top: 2rem;
-  padding: 1.5rem 1.25rem 2.5rem;
+  padding: 1.5rem 1.25rem calc(5.5rem + env(safe-area-inset-bottom, 0px));
   text-align: center;
 }
 
@@ -12380,6 +12393,73 @@ html:has(.onboarding-screen) .bottom-composer {
   color: var(--accent-ink);
   animation: leaf-slot-pop 0.48s cubic-bezier(0.22, 1, 0.36, 1);
 }
+.leaf-meter-slot--pending {
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--border-quiet));
+  background: color-mix(in srgb, var(--accent-soft) 42%, transparent);
+  color: color-mix(in srgb, var(--accent-ink) 62%, var(--muted));
+  animation: leaf-pending-in 0.42s var(--motion-ease, ease) both;
+}
+.leaf-mark--pale {
+  opacity: 0.55;
+}
+.leaf-pending-note {
+  margin: 4px 0 0;
+  font-size: 0.75rem;
+  font-weight: 650;
+  color: var(--muted);
+}
+.leaf-credit-toast {
+  margin: 8px 0 0;
+  font-size: 0.8125rem;
+  font-weight: 650;
+  color: var(--muted-strong);
+}
+@keyframes leaf-pending-in {
+  from { opacity: 0; transform: scale(0.86); }
+  to { opacity: 1; transform: scale(1); }
+}
+.water-undo {
+  position: fixed;
+  left: max(0.75rem, env(safe-area-inset-left, 0px));
+  right: max(0.75rem, env(safe-area-inset-right, 0px));
+  bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0 auto;
+  max-width: 28rem;
+  padding: 0.35rem 0.35rem 0.35rem 0.9rem;
+  border-radius: var(--radius-pill);
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: var(--shadow-card);
+  border: 1px solid var(--border-quiet);
+}
+.water-undo__action {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 0.9rem;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-weight: 700;
+}
+.guest-collection-cell {
+  display: grid;
+  height: 56px;
+  place-items: center;
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--border-quiet);
+  background: var(--surface-mist);
+}
+.guest-collection-silhouette {
+  width: 18px;
+  height: 22px;
+  border-radius: 10px 10px 8px 8px;
+  background: color-mix(in srgb, var(--muted) 35%, transparent);
+}
 .leaf-mark {
   width: 20px;
   height: 20px;
@@ -12836,6 +12916,7 @@ html:has(.onboarding-screen) .bottom-composer {
   .leaf-strip--ready,
   .leaf-strip--ready .leaf-chest-svg,
   .leaf-meter-slot--on,
+  .leaf-meter-slot--pending,
   .leaf-open--play .leaf-stage,
   .leaf-open--play .leaf-chest-lid,
   .leaf-rays,

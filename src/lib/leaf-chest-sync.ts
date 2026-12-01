@@ -17,9 +17,10 @@ import {
   leafRewardSourceKey,
   leafView,
   mealCountsAsPlate,
+  sessionEffortOk,
+  shouldShowPendingLeaf,
   oldestUnopened,
   sealReadyChests,
-  sessionEffortOk,
   shiftDateKeyUtc,
   spendSpareLeaf,
   LEAF_PENDING_NOTE,
@@ -188,14 +189,10 @@ export async function syncLeafWorld(
   ]);
 
   let credited = stored;
-  let pending = false;
   for (const date of dates) {
     if (!dateInCreditWindow(date, today)) continue;
     const foodReady = meals.some(
       (meal) => meal.date === date && mealCountsAsPlate(meal.calories) && creditReady(meal.createdAt, now),
-    );
-    const foodPending = meals.some(
-      (meal) => meal.date === date && mealCountsAsPlate(meal.calories) && !creditReady(meal.createdAt, now),
     );
     const workoutReady = sessions.some((session) => {
       if (session.date !== date || !session.endedAt) return false;
@@ -206,16 +203,6 @@ export async function syncLeafWorld(
       });
       return effort && creditReady(session.endedAt, now);
     });
-    const workoutPending = sessions.some((session) => {
-      if (session.date !== date || !session.endedAt) return false;
-      const effort = sessionEffortOk({
-        startedAt: session.startedAt,
-        endedAt: session.endedAt,
-        sets: session.exercises.flatMap((exercise) => exercise.sets),
-      });
-      return effort && !creditReady(session.endedAt, now);
-    });
-    if ((foodPending && !foodReady) || workoutPending) pending = true;
     if (foodReady || workoutReady) {
       credited = addSpark(credited, {
         date,
@@ -229,10 +216,28 @@ export async function syncLeafWorld(
   const sealed = sealReadyChests(credited, () => randomInt(0, 100));
   await persistLeafWorld(userId, stored, sealed);
   const world = sealed.chests.length > stored.chests.length ? await readWorld(userId) : sealed;
+  const mealKcal = meals
+    .filter((meal) => meal.date === today)
+    .reduce((max, meal) => Math.max(max, meal.calories), 0);
+  const gymCounted = sessions.some((session) => {
+    if (session.date !== today) return false;
+    return sessionEffortOk({
+      startedAt: session.startedAt,
+      endedAt: session.endedAt,
+      sets: session.exercises.flatMap((exercise) => exercise.sets),
+    });
+  });
+  const showPending = shouldShowPendingLeaf({
+    date: today,
+    today,
+    alreadyCredited: world.sparks.some((spark) => spark.date === today),
+    mealKcal,
+    gymCounted,
+  });
   return {
     world,
     today,
-    view: leafView(world, today, pending ? LEAF_PENDING_NOTE : null),
+    view: leafView(world, today, showPending ? LEAF_PENDING_NOTE : null),
   };
 }
 

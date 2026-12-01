@@ -175,7 +175,8 @@ describe("листики", () => {
     assert.equal(DUST_EXCHANGE_COST, 10);
     assert.deepEqual(DUST_BY_RARITY, { common: 1, rare: 3, epic: 8, legendary: 20 });
     for (const item of COLLECTION_ITEMS) {
-      if (item.rarity !== "common" || item.seasonal || item.completion) continue;
+      // Сезонные обычные тоже заняты: иначе с 1 декабря пул зимы отдаёт предмет, а не пыль.
+      if (item.rarity !== "common" || item.completion) continue;
       memory.rewards.push({
         id: `owned-${item.key}`,
         userId: USER,

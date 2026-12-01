@@ -4,6 +4,8 @@ import { requireDateKey } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
 import { sumWaterMl } from "@/lib/day-facts";
 import { loadDisplayedWaterTargetMl } from "@/lib/day-norm-load";
+import { normalizeClientRequestId } from "@/lib/meal-request-id";
+import { saveRowOnce } from "@/lib/meal-idempotency";
 
 export const dynamic = "force-dynamic";
 
@@ -42,7 +44,7 @@ export async function POST(request: NextRequest) {
     const { session, response } = await requireSession();
     if (response) return response;
 
-    const body = (await request.json()) as { date: string; ml: number };
+    const body = (await request.json()) as { date: string; ml: number; clientRequestId?: unknown };
     const date = requireDateKey(body.date);
     if (!date) return NextResponse.json({ error: "Укажите корректную дату" }, { status: 400 });
 
@@ -51,19 +53,29 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Укажите объём от 1 до 5000 мл" }, { status: 400 });
     }
 
-    const entry = await prisma.waterEntry.create({
-      data: { userId: session.user.id, date, ml },
+    const clientRequestId = normalizeClientRequestId(body.clientRequestId);
+    const userId = session.user.id;
+    const saved = await saveRowOnce({
+      clientRequestId,
+      findExisting: (key) =>
+        prisma.waterEntry.findFirst({ where: { userId, clientRequestId: key } }),
+      create: () =>
+        prisma.waterEntry.create({
+          data: {
+            userId,
+            date,
+            ml,
+            ...(clientRequestId ? { clientRequestId } : {}),
+          },
+        }),
     });
-
+    const entryDate = saved.row.date;
     const [all, target] = await Promise.all([
-      prisma.waterEntry.findMany({
-        where: { userId: session.user.id, date },
-      }),
-      waterTargetForUser(session.user.id, date),
+      prisma.waterEntry.findMany({ where: { userId, date: entryDate } }),
+      waterTargetForUser(userId, entryDate),
     ]);
-    const totalMl = sumWaterMl(all);
 
-    return NextResponse.json({ entry, totalMl, target });
+    return NextResponse.json({ entry: saved.row, totalMl: sumWaterMl(all), target });
   } catch (error) {
     console.error(error);
     return NextResponse.json({ error: "Ошибка сохранения" }, { status: 500 });
@@ -76,11 +88,28 @@ export async function DELETE(request: NextRequest) {
     if (response) return response;
 
     const body = (await request.json()) as { id: string };
-    await prisma.waterEntry.deleteMany({
+    const existing = await prisma.waterEntry.findFirst({
       where: { id: body.id, userId: session.user.id },
     });
+    if (!existing) {
+      return NextResponse.json({ ok: true });
+    }
+    await prisma.waterEntry.deleteMany({
+      where: { id: existing.id, userId: session.user.id },
+    });
+    const [all, target] = await Promise.all([
+      prisma.waterEntry.findMany({
+        where: { userId: session.user.id, date: existing.date },
+      }),
+      waterTargetForUser(session.user.id, existing.date),
+    ]);
 
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({
+      ok: true,
+      date: existing.date,
+      totalMl: sumWaterMl(all),
+      target,
+    });
   } catch (error) {
     console.error(error);
     return NextResponse.json({ error: "Ошибка удаления" }, { status: 500 });

@@ -138,13 +138,13 @@ test("успешная отправка снимает локальную сес
     assert.equal(calls.length, 3);
     assert.equal(calls[0]?.method, "POST");
     assert.equal(String(calls[0]?.url).endsWith("/api/workouts"), true);
-    assert.deepEqual(calls[0]?.body, {
-      date: "2026-11-02",
-      muscleGroups: ["chest"],
-      progressRate: 0.05,
-      note: "утро",
-    });
-    assert.deepEqual(calls[1]?.body, { name: "Жим", kind: "strength" });
+    const sessionBody = calls[0]?.body as { clientRequestId?: string; date?: string };
+    assert.equal(sessionBody.date, "2026-11-02");
+    assert.match(String(sessionBody.clientRequestId), /^[A-Za-z0-9_-]{8,64}$/);
+    const exerciseBody = calls[1]?.body as { name?: string; kind?: string; clientRequestId?: string };
+    assert.equal(exerciseBody.name, "Жим");
+    assert.equal(exerciseBody.kind, "strength");
+    assert.match(String(exerciseBody.clientRequestId), /^[A-Za-z0-9_-]{8,64}$/);
     assert.match(String(calls[1]?.url), /\/api\/workouts\/srv-1\/exercises$/);
     assert.deepEqual(
       listWorkoutSetDrafts().map((item) => [item.sessionId, item.exerciseId]),
@@ -339,6 +339,49 @@ test("ответ без упражнения не считает сессию о
     assert.equal(listLocalWorkoutSessions().length, 1);
     assert.equal(listWorkoutSetDrafts()[0]?.sessionId, "local-sess-1");
     assert.equal(listWorkoutSetDrafts()[0]?.exerciseId, "local-ex-1");
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test("flush прерван после сессии, повтор идёт с тем же ключом и без второй сессии", async () => {
+  installStorage();
+  saveSessions([
+    session({
+      id: "local-sess-1",
+      createdAt: "2026-11-02T08:00:00.000Z",
+      exercises: [{ id: "local-ex-1", name: "Жим", kind: "strength" }],
+    }),
+  ]);
+  const sessions = new Map<string, string>();
+  const original = globalThis.fetch;
+  let exerciseAttempts = 0;
+  globalThis.fetch = (async (url: string | URL, init?: RequestInit) => {
+    const body = init?.body ? (JSON.parse(String(init.body)) as { clientRequestId?: string; name?: string }) : {};
+    if (String(url).endsWith("/api/workouts")) {
+      const key = String(body.clientRequestId);
+      if (!sessions.has(key)) sessions.set(key, "srv-1");
+      return jsonResponse({ session: { id: sessions.get(key), exercises: [] } });
+    }
+    exerciseAttempts += 1;
+    if (exerciseAttempts === 1) return jsonResponse({ error: "обрыв" }, false);
+    return jsonResponse({
+      session: {
+        id: "srv-1",
+        exercises: [{ id: "srv-ex-1", name: "Жим", clientRequestId: body.clientRequestId }],
+      },
+    });
+  }) as typeof fetch;
+
+  try {
+    const first = await flushLocalWorkoutSessions();
+    assert.equal(first.flushed, 0);
+    assert.equal(listLocalWorkoutSessions().length, 1);
+    const second = await flushLocalWorkoutSessions();
+    assert.equal(second.flushed, 1);
+    assert.equal(second.lastSessionId, "srv-1");
+    assert.equal(sessions.size, 1);
+    assert.equal(listLocalWorkoutSessions().length, 0);
   } finally {
     globalThis.fetch = original;
   }

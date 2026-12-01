@@ -1,4 +1,5 @@
 import { applyOptimisticWater } from "@/lib/ration-day-cache-optimistic";
+import { newClientRequestId, normalizeClientRequestId } from "@/lib/meal-request-id";
 
 export const WATER_DRAFT_QUEUE_KEY = "cv-water-draft-queue-v1";
 
@@ -8,6 +9,7 @@ export type WaterDraftItem = {
   createdAt: string;
   selectedDate: string;
   ml: number;
+  clientRequestId?: string;
 };
 
 type Listener = () => void;
@@ -74,7 +76,11 @@ export function countWaterDrafts(): number {
   return readQueue().length;
 }
 
-export function enqueueWaterDraft(selectedDate: string, ml: number): string {
+export function enqueueWaterDraft(
+  selectedDate: string,
+  ml: number,
+  clientRequestId?: string | null,
+): string {
   const id =
     typeof crypto !== "undefined" && "randomUUID" in crypto
       ? crypto.randomUUID()
@@ -86,6 +92,7 @@ export function enqueueWaterDraft(selectedDate: string, ml: number): string {
     createdAt: new Date().toISOString(),
     selectedDate,
     ml,
+    clientRequestId: normalizeClientRequestId(clientRequestId) ?? newClientRequestId(),
   });
   writeQueue(items);
   // Wave S — keep ration-day cache in sync for offline reloads.
@@ -95,6 +102,18 @@ export function enqueueWaterDraft(selectedDate: string, ml: number): string {
     // ignore
   }
   return id;
+}
+
+export function ensureWaterDraftRequestId(id: string): string | null {
+  const items = readQueue();
+  const index = items.findIndex((item) => item.id === id);
+  if (index < 0) return null;
+  const existing = normalizeClientRequestId(items[index]?.clientRequestId);
+  if (existing) return existing;
+  const clientRequestId = newClientRequestId();
+  items[index] = { ...items[index]!, clientRequestId };
+  writeQueue(items);
+  return clientRequestId;
 }
 
 export function removeWaterDraft(id: string): void {

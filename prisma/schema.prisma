@@ -78,6 +78,8 @@ model User {
   workoutPrefsJson Json?
   /** AI assistant prefs: likes / dislikes / free-text notes (JSON). */
   assistantPrefsJson Json?
+  /** UI prefs shared across devices (water presets now; theme and motion later). */
+  uiPrefsJson Json?
   /** First-touch ad UTMs (utm_source…utm_term). Set once, no later overwrite. */
   signupAttribution Json?
   /** Equipped collection frame key (synced across devices). */
@@ -187,11 +189,14 @@ model WeightEntry {
   weightKg    Float
   note        String?  @db.VarChar(200)
   measuredAt  DateTime @default(now())
+  /** Повтор того же сохранения. NULL у старых строк и старых клиентов. */
+  clientRequestId String? @db.VarChar(64)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@unique([userId, clientRequestId])
   @@index([userId, date])
   @@index([userId, measuredAt])
 }
@@ -288,10 +293,13 @@ model WaterEntry {
   userId    String
   date      String   @db.VarChar(10)
   ml        Int
+  /** Повтор того же стакана. NULL у старых строк и старых клиентов. */
+  clientRequestId String? @db.VarChar(64)
   createdAt DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@unique([userId, clientRequestId])
   @@index([userId, date])
 }
 
@@ -660,6 +668,8 @@ model WorkoutSession {
   pausedAt     DateTime?
   /** Accumulated pause duration in milliseconds. */
   pausedMs     Int       @default(0)
+  /** Повтор того же создания сессии. NULL у старых строк и старых клиентов. */
+  clientRequestId String? @db.VarChar(64)
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
@@ -667,6 +677,7 @@ model WorkoutSession {
   muscles   WorkoutSessionMuscle[]
   exercises WorkoutExercise[]
 
+  @@unique([userId, clientRequestId])
   @@index([userId, date])
   @@index([userId, createdAt])
 }
@@ -701,12 +712,15 @@ model WorkoutExercise {
   blockMode     String  @default("normal") @db.VarChar(16)
   /** Target rounds when blockMode=circuit (shared across superset group). */
   circuitRounds Int?
+  /** Повтор того же упражнения внутри сессии. NULL у старых строк. */
+  clientRequestId String? @db.VarChar(64)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
   session WorkoutSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   sets    WorkoutSet[]
 
+  @@unique([sessionId, clientRequestId])
   @@index([sessionId, sortOrder])
 }
 
@@ -726,10 +740,13 @@ model WorkoutSet {
   /** Rate of perceived exertion 1–10. */
   rpe         Float?
   sortOrder   Int      @default(0)
+  /** Повтор того же подхода. NULL у старых строк и старых клиентов. */
+  clientRequestId String? @db.VarChar(64)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
   exercise WorkoutExercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
 
+  @@unique([exerciseId, clientRequestId])
   @@index([exerciseId, sortOrder])
 }

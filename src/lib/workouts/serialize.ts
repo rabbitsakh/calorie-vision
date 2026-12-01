@@ -31,6 +31,7 @@ export type DbSet = {
   rpe?: number | null;
   sortOrder: number;
   createdAt?: Date | string | null;
+  clientRequestId?: string | null;
 };
 
 export type DbExercise = {
@@ -44,6 +45,7 @@ export type DbExercise = {
   supersetGroup?: string | null;
   blockMode?: string | null;
   circuitRounds?: number | null;
+  clientRequestId?: string | null;
   sets: DbSet[];
 };
 
@@ -172,6 +174,7 @@ export function serializeSessionDetail(session: DbSession) {
             paceSecPerKm: paceSecPerKm(distanceKm ?? 0, durationSec ?? 0),
             sortOrder: s.sortOrder,
             load,
+            clientRequestId: s.clientRequestId ?? null,
             createdAt: s.createdAt ? new Date(s.createdAt).toISOString() : null,
           };
         });
@@ -189,6 +192,7 @@ export function serializeSessionDetail(session: DbSession) {
         supersetGroup: ex.supersetGroup?.trim() || null,
         blockMode: parseBlockMode(ex.blockMode),
         circuitRounds: ex.circuitRounds ?? null,
+        clientRequestId: ex.clientRequestId ?? null,
         load: roundLoad(
           exerciseLoad({
             muscleGroup: ex.muscleGroup,

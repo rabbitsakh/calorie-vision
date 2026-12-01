@@ -34,3 +34,6 @@ export async function saveMealOnce<T>(opts: {
     throw error;
   }
 }
+
+/** То же правило для воды, веса и тренировки. */
+export const saveRowOnce = saveMealOnce;

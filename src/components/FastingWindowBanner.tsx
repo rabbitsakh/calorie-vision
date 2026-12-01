@@ -8,6 +8,7 @@ import {
 } from "@/lib/fasting-window";
 import { withBasePath } from "@/lib/paths";
 import { useTimezone } from "@/lib/use-timezone";
+import { useBannerSlot } from "@/components/BannerPriority";
 
 type FastingBannerProps = {
   isToday: boolean;
@@ -74,7 +75,11 @@ export function FastingWindowBanner({ isToday }: FastingBannerProps) {
     return () => window.clearInterval(id);
   }, [timezone]);
 
-  if (!isToday || !loaded) return null;
+  const shown = useBannerSlot(
+    "fasting",
+    Boolean(isToday && loaded && isOutsideEatingWindow(hour, start, end)),
+  );
+  if (!shown || !isToday || !loaded) return null;
   if (!isOutsideEatingWindow(hour, start, end)) return null;
 
   const label = formatEatingWindowLabel(start, end);

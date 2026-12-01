@@ -98,8 +98,11 @@ export const SEO_PAGES: readonly SeoPage[] = [
     description:
       "Сфотографируйте еду — калории и БЖУ за секунды. ИИ-тренер, программы и карта мышц в том же приложении. Бесплатно.",
     index: true,
-    inSitemap: false,
+    inSitemap: true,
     ogImage: "/og-go.png",
+    lastModified: "2026-11-30",
+    changeFrequency: "monthly",
+    priority: 0.8,
   },
   {
     id: "privacy",

@@ -6,6 +6,7 @@ import { useOptionalRationDay } from "@/components/RationDayProvider";
 import { mondayOfWeek, toDateKey } from "@/lib/dates";
 import { isFirstWeekQuiet } from "@/lib/first-hour-trust";
 import { withBasePath } from "@/lib/paths";
+import { useBannerSlot } from "@/components/BannerPriority";
 
 const WEEK_KEY = "cv-profile-banner-week";
 const SHOW_COUNT_KEY = "cv-profile-banner-shows";
@@ -112,7 +113,8 @@ export function ProfileCompletionBanner() {
     };
   }, [day]);
 
-  if (!missing || !visible) return null;
+  const shown = useBannerSlot("profile", Boolean(missing && visible));
+  if (!shown || !missing || !visible) return null;
 
   return (
     <div className="rounded-2xl border border-[var(--border-quiet)] bg-[var(--accent-soft)]/45 px-4 py-3">

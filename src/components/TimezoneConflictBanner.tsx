@@ -8,6 +8,7 @@ import {
 } from "@/lib/device-timezone";
 import { clearTimezoneCache } from "@/lib/use-timezone";
 import { withBasePath } from "@/lib/paths";
+import { useBannerSlot } from "@/components/BannerPriority";
 
 /** Persist across Android WebView restarts (sessionStorage clears on cold start). */
 const DISMISS_KEY = "cv-tz-mismatch-dismiss";
@@ -96,7 +97,8 @@ export function TimezoneConflictBanner() {
     setVisible(false);
   }, [deviceTz, profileTz]);
 
-  if (!visible || !profileTz || !deviceTz) return null;
+  const shown = useBannerSlot("timezone", Boolean(visible && profileTz && deviceTz));
+  if (!shown || !visible || !profileTz || !deviceTz) return null;
 
   return (
     <div className="rounded-2xl border border-amber-200 bg-amber-50/90 px-4 py-3">
