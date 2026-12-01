@@ -53,6 +53,9 @@ export type MealEntry = {
   /** Text-lookup mode: generic | branded. */
   lookupMode?: string | null;
   eatenAt?: string | null;
+  /** 1–5 или пусто. Старые записи и клиенты без поля остаются без голода. */
+  hungerBefore?: number | null;
+  hungerAfter?: number | null;
   createdAt: string;
 };
 

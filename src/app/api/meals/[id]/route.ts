@@ -6,6 +6,7 @@ import { decodeHtmlEntities } from "@/lib/html-text";
 import { parseEatenAt } from "@/lib/eaten-at";
 import { prisma } from "@/lib/prisma";
 import { grantGymChestForDate } from "@/lib/gym-reward-grant";
+import { readHunger } from "@/lib/hunger-scale";
 import { reconcileCalorieEdit } from "@/lib/macro-scale";
 
 export async function PATCH(
@@ -33,7 +34,20 @@ export async function PATCH(
       mealType?: string | null;
       eatenAt?: string | null;
       date?: string;
+      hungerBefore?: unknown;
+      hungerAfter?: unknown;
     };
+
+    const hungerBefore = readHunger(body.hungerBefore, "до еды");
+    if (!hungerBefore.ok) {
+      return NextResponse.json({ error: hungerBefore.error }, { status: 400 });
+    }
+    const hungerAfter = readHunger(body.hungerAfter, "после еды");
+    if (!hungerAfter.ok) {
+      return NextResponse.json({ error: hungerAfter.error }, { status: 400 });
+    }
+    const hasHungerBefore = Object.prototype.hasOwnProperty.call(body, "hungerBefore");
+    const hasHungerAfter = Object.prototype.hasOwnProperty.call(body, "hungerAfter");
 
     if (body.dishName !== undefined && !body.dishName.trim()) {
       return NextResponse.json({ error: "Название не может быть пустым" }, { status: 400 });
@@ -134,6 +148,8 @@ export async function PATCH(
         ...(mealType !== undefined ? { mealType } : {}),
         ...(eatenAt !== undefined ? { eatenAt } : {}),
         ...(date !== undefined ? { date } : {}),
+        ...(hasHungerBefore && hungerBefore.value != null ? { hungerBefore: hungerBefore.value } : {}),
+        ...(hasHungerAfter && hungerAfter.value != null ? { hungerAfter: hungerAfter.value } : {}),
       },
     });
 

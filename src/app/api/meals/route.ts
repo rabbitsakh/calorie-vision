@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireSession } from "@/lib/auth-session";
 import { isMealConfirmInput, trackMealConfirmed } from "@/lib/funnel-analytics";
 import { prisma } from "@/lib/prisma";
-import { requireDateKey } from "@/lib/dates";
+import { mondayOfWeek, requireDateKey, shiftDateKey } from "@/lib/dates";
+import { decodeHtmlEntities } from "@/lib/html-text";
 import { buildDayMealsPayload } from "@/lib/day-meals";
 import {
   buildMealCreateData,
@@ -130,6 +131,22 @@ export async function GET(request: NextRequest) {
     const { session, response } = await requireSession();
     if (response) {
       return response;
+    }
+
+    const weekEnd = requireDateKey(request.nextUrl.searchParams.get("weekEnd"));
+    if (weekEnd) {
+      const start = mondayOfWeek(weekEnd);
+      const end = shiftDateKey(start, 6);
+      const rows = await prisma.mealEntry.findMany({
+        where: { userId: session.user.id, date: { gte: start, lte: end } },
+        select: { dishName: true, fiber: true },
+      });
+      return NextResponse.json({
+        meals: rows.map((row) => ({
+          name: decodeHtmlEntities(row.dishName),
+          fiber: row.fiber,
+        })),
+      });
     }
 
     const date = requireDateKey(request.nextUrl.searchParams.get("date"));

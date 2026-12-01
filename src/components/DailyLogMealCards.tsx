@@ -7,6 +7,7 @@ import { formatTimeShort } from "@/lib/dates";
 import { getImageUrl, withBasePath } from "@/lib/paths";
 import { decodeHtmlEntities } from "@/lib/html-text";
 import type { MealListGroup, MealListItem } from "@/lib/meal-groups";
+import { MealEntryMarks } from "@/components/MealPlateMark";
 import { MealPhotoPicker } from "@/components/MealPhotoPicker";
 import { AllergenHint } from "@/components/AllergenHint";
 import type { AllergenId } from "@/lib/allergens";
@@ -253,6 +254,7 @@ function useAddDishToShopping() {
 function GroupedMealCard({
   group,
   timezone,
+  hungerPromptId = null,
   onDelete,
   onDeleteGroup,
   onEdit,
@@ -264,6 +266,7 @@ function GroupedMealCard({
 }: {
   group: MealListGroup;
   timezone?: string | null;
+  hungerPromptId?: string | null;
   onDelete: (id: string) => void;
   onDeleteGroup: (ids: string[]) => void;
   onEdit: (id: string, patch: EditPatch) => Promise<void>;
@@ -327,6 +330,26 @@ function GroupedMealCard({
           <p className="meal-card-meta">
             {[formatTimeShort(group.createdAt, timezone), macros].filter(Boolean).join(" · ")}
           </p>
+          {group.entries[0] ? (
+            <MealEntryMarks
+              entry={
+                group.entries.find((entry) => entry.hungerBefore != null) ??
+                group.entries.find((entry) => entry.id === hungerPromptId) ??
+                group.entries[0]
+              }
+              items={group.entries.map((entry) => ({
+                name: decodeHtmlEntities(entry.dishName),
+                calories: entry.calories,
+                protein: entry.protein,
+                fat: entry.fat,
+                carbs: entry.carbs,
+                fiber: entry.fiber,
+                grams: entry.portionGrams,
+              }))}
+              offerHunger={group.entries.some((entry) => entry.id === hungerPromptId)}
+              patchIds={group.entries.map((entry) => entry.id)}
+            />
+          ) : null}
         </div>
 
         <button
@@ -597,6 +620,7 @@ export function MealSectionHeader({
 function SingleMealCard({
   entry,
   timezone,
+  offerHunger = false,
   onDelete,
   onEdit,
   onMealTypeChange,
@@ -607,6 +631,7 @@ function SingleMealCard({
 }: {
   entry: MealEntry;
   timezone?: string | null;
+  offerHunger?: boolean;
   onDelete: (id: string) => void;
   onEdit: (id: string, patch: EditPatch) => Promise<void>;
   onMealTypeChange: (id: string, mealType: string | null) => Promise<void>;
@@ -695,6 +720,7 @@ function SingleMealCard({
         ) : null}
         <AllergenHint text={dish} allergens={userAllergens} />
         {meta ? <p className="meal-card-meta">{meta}</p> : null}
+        <MealEntryMarks entry={entry} offerHunger={offerHunger} />
         {secondary ? <p className="meal-card-meta-secondary">{secondary}</p> : null}
         {sourceLabel ? <span className="d3-source-chip">{sourceLabel}</span> : null}
           <DiaryWhyTrail entry={entry} />
@@ -795,6 +821,7 @@ function SingleMealCard({
 export function MealListRow({
   item,
   timezone,
+  hungerPromptId = null,
   onDelete,
   onDeleteGroup,
   onEdit,
@@ -806,6 +833,7 @@ export function MealListRow({
 }: {
   item: MealListItem;
   timezone?: string | null;
+  hungerPromptId?: string | null;
   onDelete: (id: string) => void;
   onDeleteGroup: (ids: string[]) => void;
   onEdit: (id: string, patch: EditPatch) => Promise<void>;
@@ -820,6 +848,7 @@ export function MealListRow({
       <GroupedMealCard
         group={item}
         timezone={timezone}
+        hungerPromptId={hungerPromptId}
         onDelete={onDelete}
         onDeleteGroup={onDeleteGroup}
         onEdit={onEdit}
@@ -836,6 +865,7 @@ export function MealListRow({
     <SingleMealCard
       entry={item.entry}
       timezone={timezone}
+      offerHunger={item.entry.id === hungerPromptId}
       onDelete={onDelete}
       onEdit={onEdit}
       onMealTypeChange={onMealTypeChange}

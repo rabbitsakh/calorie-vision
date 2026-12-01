@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { SceneBusy } from "@/components/SceneSkeleton";
 
 const BarcodeScanner = dynamic(
@@ -10,6 +11,8 @@ const BarcodeScanner = dynamic(
 );
 import { BarcodeContributeForm } from "@/components/BarcodeContributeForm";
 import { FoodConfirmCard } from "@/components/FoodConfirmCard";
+import { HungerScale } from "@/components/HungerScale";
+import "@/styles/ideas-plate.css";
 import { PhotoUploader, type PhotoUploaderHandle } from "@/components/PhotoUploader";
 import type { FoodRecognitionResult } from "@/lib/food-types";
 import {
@@ -165,7 +168,7 @@ export function FoodAddPanel({
 
   useEffect(() => {
     if (!autoToast) return;
-    const id = window.setTimeout(() => setAutoToast(null), 5000);
+    const id = window.setTimeout(() => setAutoToast(null), 8000);
     return () => window.clearTimeout(id);
   }, [autoToast]);
 
@@ -949,46 +952,74 @@ export function FoodAddPanel({
           </div>
         ) : null}
 
-        {autoToast ? (
-          <div className="undo-toast flex min-h-11 flex-wrap items-center gap-2 rounded-xl bg-[var(--accent-ink)] px-3 py-2 text-sm text-white" role="status">
-            <span className="mr-auto">Сохранено</span>
-            <button
-              type="button"
-              className="min-h-11 rounded-lg bg-white/20 px-3 text-xs font-semibold"
-              onClick={() => {
-                setSuspendAutoSave(true);
-                setSupersedeIds(autoToast.ids);
-                setPendingResult(autoToast.result);
-                setAutoToast(null);
-              }}
-            >
-              Поправить
-            </button>
-            <button
-              type="button"
-              className="min-h-11 rounded-lg bg-white/20 px-3 text-xs font-semibold"
-              onClick={() => {
-                const ids = autoToast.ids;
-                setAutoToast(null);
-                void Promise.all(
-                  ids.map((id) => fetch(withBasePath(`/api/meals/${id}`), { method: "DELETE" })),
-                ).then(() => onSaved());
-              }}
-            >
-              Отменить
-            </button>
-          </div>
-        ) : null}
         {savedToast ? (
           <p className="rounded-xl bg-[var(--accent-ink)] px-4 py-3 text-sm text-white shadow-lg">{savedToast}</p>
         ) : null}
       </div>
   );
 
+  const autoToastNode =
+    autoToast && typeof document !== "undefined"
+      ? createPortal(
+          <div className="hunger-toast" role="status" data-testid="hunger-undo-toast">
+            <div className="hunger-toast__row">
+              <span>Сохранено</span>
+              <button
+                type="button"
+                className="hunger-toast__action"
+                onClick={() => {
+                  setSuspendAutoSave(true);
+                  setSupersedeIds(autoToast.ids);
+                  setPendingResult(autoToast.result);
+                  setAutoToast(null);
+                }}
+              >
+                Поправить
+              </button>
+              <button
+                type="button"
+                className="hunger-toast__action"
+                onClick={() => {
+                  const ids = autoToast.ids;
+                  setAutoToast(null);
+                  void Promise.all(
+                    ids.map((id) => fetch(withBasePath(`/api/meals/${id}`), { method: "DELETE" })),
+                  ).then(() => onSaved());
+                }}
+              >
+                Отменить
+              </button>
+            </div>
+            {autoToast.ids.length > 0 ? (
+              <HungerScale
+                before={null}
+                after={null}
+                beforeOnly
+                beforeLegend="Голод до еды?"
+                onBefore={(value) => {
+                  void Promise.all(
+                    autoToast.ids.map((id) =>
+                      fetch(withBasePath(`/api/meals/${id}`), {
+                        method: "PATCH",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ hungerBefore: value }),
+                      }),
+                    ),
+                  );
+                }}
+                onAfter={() => {}}
+              />
+            ) : null}
+          </div>,
+          document.body,
+        )
+      : null;
+
   if (layout === "plain") {
     return (
       <div id="food-add-panel" className="scroll-mt-4">
         {body}
+        {autoToastNode}
       </div>
     );
   }
@@ -996,6 +1027,7 @@ export function FoodAddPanel({
   return (
     <section id="food-add-panel" className="card p-4 md:p-6 scroll-mt-4">
       {body}
+      {autoToastNode}
     </section>
   );
 }
