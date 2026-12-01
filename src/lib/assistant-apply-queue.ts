@@ -3,6 +3,8 @@
  * No LLM offline: only flush already-built confirm payloads when back online.
  */
 
+import { readLegacy, writeLegacy } from "@/lib/outbox/legacy";
+
 export const ASSISTANT_APPLY_QUEUE_KEY = "cv-assistant-apply-queue-v1";
 
 export type AssistantApplyKind =
@@ -47,47 +49,23 @@ function notify(): void {
   }
 }
 
-function storage(): Storage | null {
-  try {
-    if (typeof localStorage === "undefined") return null;
-    return localStorage;
-  } catch {
-    return null;
-  }
+function isAssistantApply(item: unknown): item is PendingAssistantApply {
+  if (item == null || typeof item !== "object") return false;
+  const row = item as PendingAssistantApply;
+  return (
+    typeof row.id === "string" &&
+    typeof row.kind === "string" &&
+    row.body != null &&
+    typeof row.body === "object"
+  );
 }
 
 function readQueue(): PendingAssistantApply[] {
-  const ls = storage();
-  if (!ls) return [];
-  try {
-    const raw = ls.getItem(ASSISTANT_APPLY_QUEUE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw) as unknown;
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (item): item is PendingAssistantApply =>
-        Boolean(
-          item &&
-            typeof item === "object" &&
-            typeof (item as PendingAssistantApply).id === "string" &&
-            typeof (item as PendingAssistantApply).kind === "string" &&
-            (item as PendingAssistantApply).body &&
-            typeof (item as PendingAssistantApply).body === "object",
-        ),
-    );
-  } catch {
-    return [];
-  }
+  return readLegacy("assistant", ASSISTANT_APPLY_QUEUE_KEY, isAssistantApply);
 }
 
 function writeQueue(items: PendingAssistantApply[]): void {
-  const ls = storage();
-  if (!ls) return;
-  try {
-    ls.setItem(ASSISTANT_APPLY_QUEUE_KEY, JSON.stringify(items));
-  } catch {
-    // quota
-  }
+  writeLegacy("assistant", ASSISTANT_APPLY_QUEUE_KEY, items, 40);
   notify();
 }
 

@@ -46,7 +46,8 @@ test("enqueueDiaryNoteDraft keeps one draft per day and patches mood cache", () 
   assert.equal(listDiaryNoteDrafts()[0]?.mood, 5);
   assert.equal(listDiaryNoteDrafts()[0]?.note, "b");
   assert.equal(readRationDayCache("2026-08-24")?.diaryMood, "5");
-  assert.ok(localStorage.getItem(DIARY_NOTE_DRAFT_QUEUE_KEY));
+  assert.match(localStorage.getItem("cv-outbox-v1") ?? "", /failed-diary-note/);
+  assert.equal(localStorage.getItem(DIARY_NOTE_DRAFT_QUEUE_KEY), null);
 });
 
 test("removeDiaryNoteDraft clears queue", () => {

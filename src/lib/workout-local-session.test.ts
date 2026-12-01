@@ -42,7 +42,8 @@ test("create local session + exercise + detail", () => {
   assert.ok(next!.exercises[0]!.id.startsWith("local-ex-"));
   const detail = localSessionToDetail(getLocalWorkoutSession(s.id)!);
   assert.equal(detail.exercises[0]!.name, "Жим");
-  assert.ok(localStorage.getItem(WORKOUT_LOCAL_SESSION_KEY));
+  assert.match(localStorage.getItem("cv-outbox-v1") ?? "", /local-sess-/);
+  assert.equal(localStorage.getItem(WORKOUT_LOCAL_SESSION_KEY), null);
   removeLocalWorkoutSession(s.id);
   assert.equal(listLocalWorkoutSessions().length, 0);
 });

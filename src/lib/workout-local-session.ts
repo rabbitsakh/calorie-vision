@@ -6,6 +6,7 @@
 import { muscleGroupLabel, type MuscleGroupKey } from "@/lib/workouts/muscle-groups";
 import type { ExerciseKind } from "@/lib/workouts/exercise-kind";
 import { DEFAULT_PROGRESS_RATE } from "@/lib/workouts/load";
+import { readLegacy, writeLegacy } from "@/lib/outbox/legacy";
 import { newClientRequestId, normalizeClientRequestId } from "@/lib/meal-request-id";
 
 export const WORKOUT_LOCAL_SESSION_KEY = "cv-workout-local-session-v1";
@@ -69,40 +70,25 @@ export function isLocalSessionId(id: string): boolean {
   return id.startsWith("local-sess-");
 }
 
+function isLocalSession(item: unknown): item is LocalWorkoutSession {
+  if (item == null || typeof item !== "object") return false;
+  const row = item as LocalWorkoutSession;
+  return (
+    typeof row.id === "string" &&
+    isLocalSessionId(row.id) &&
+    typeof row.date === "string" &&
+    Array.isArray(row.muscleKeys) &&
+    Array.isArray(row.exercises)
+  );
+}
+
 function readAll(): LocalWorkoutSession[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = localStorage.getItem(WORKOUT_LOCAL_SESSION_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw) as unknown;
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (item): item is LocalWorkoutSession =>
-        item != null &&
-        typeof item === "object" &&
-        typeof (item as LocalWorkoutSession).id === "string" &&
-        isLocalSessionId((item as LocalWorkoutSession).id) &&
-        typeof (item as LocalWorkoutSession).date === "string" &&
-        Array.isArray((item as LocalWorkoutSession).muscleKeys) &&
-        Array.isArray((item as LocalWorkoutSession).exercises),
-    );
-  } catch {
-    return [];
-  }
+  return readLegacy("workout-session", WORKOUT_LOCAL_SESSION_KEY, isLocalSession);
 }
 
 function writeAll(items: LocalWorkoutSession[]): void {
-  if (typeof window === "undefined") return;
-  try {
-    if (items.length === 0) {
-      localStorage.removeItem(WORKOUT_LOCAL_SESSION_KEY);
-    } else {
-      localStorage.setItem(WORKOUT_LOCAL_SESSION_KEY, JSON.stringify(items.slice(-8)));
-    }
-    notify();
-  } catch {
-    // quota
-  }
+  writeLegacy("workout-session", WORKOUT_LOCAL_SESSION_KEY, items, 8);
+  notify();
 }
 
 export function listLocalWorkoutSessions(): LocalWorkoutSession[] {

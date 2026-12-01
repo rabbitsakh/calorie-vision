@@ -1,5 +1,6 @@
 /** Offline queue for workout set POSTs + finish PATCHes (parity with meal drafts). */
 
+import { readLegacy, writeLegacy } from "@/lib/outbox/legacy";
 import { newClientRequestId, normalizeClientRequestId } from "@/lib/meal-request-id";
 
 export const WORKOUT_SET_DRAFT_QUEUE_KEY = "cv-workout-set-draft-queue-v1";
@@ -43,78 +44,45 @@ function notify(): void {
   }
 }
 
+function isSetDraft(item: unknown): item is WorkoutSetDraftItem {
+  if (item == null || typeof item !== "object") return false;
+  const row = item as WorkoutSetDraftItem;
+  return (
+    typeof row.id === "string" &&
+    row.kind === "failed-workout-set" &&
+    typeof row.sessionId === "string" &&
+    typeof row.exerciseId === "string" &&
+    row.body != null &&
+    typeof row.body === "object"
+  );
+}
+
 function readQueue(): WorkoutSetDraftItem[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = localStorage.getItem(WORKOUT_SET_DRAFT_QUEUE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw) as unknown;
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (item): item is WorkoutSetDraftItem =>
-        item != null &&
-        typeof item === "object" &&
-        typeof (item as WorkoutSetDraftItem).id === "string" &&
-        (item as WorkoutSetDraftItem).kind === "failed-workout-set" &&
-        typeof (item as WorkoutSetDraftItem).sessionId === "string" &&
-        typeof (item as WorkoutSetDraftItem).exerciseId === "string" &&
-        (item as WorkoutSetDraftItem).body != null &&
-        typeof (item as WorkoutSetDraftItem).body === "object",
-    );
-  } catch {
-    return [];
-  }
+  return readLegacy("workout-set", WORKOUT_SET_DRAFT_QUEUE_KEY, isSetDraft);
 }
 
 function writeQueue(items: WorkoutSetDraftItem[]): void {
-  if (typeof window === "undefined") return;
-  try {
-    if (items.length === 0) {
-      localStorage.removeItem(WORKOUT_SET_DRAFT_QUEUE_KEY);
-    } else {
-      localStorage.setItem(WORKOUT_SET_DRAFT_QUEUE_KEY, JSON.stringify(items.slice(-40)));
-    }
-    notify();
-  } catch {
-    // quota / private mode
-  }
+  writeLegacy("workout-set", WORKOUT_SET_DRAFT_QUEUE_KEY, items, 40);
+  notify();
+}
+
+function isFinishDraft(item: unknown): item is WorkoutFinishDraftItem {
+  if (item == null || typeof item !== "object") return false;
+  const row = item as WorkoutFinishDraftItem;
+  return (
+    typeof row.id === "string" &&
+    row.kind === "failed-workout-finish" &&
+    typeof row.sessionId === "string"
+  );
 }
 
 function readFinishQueue(): WorkoutFinishDraftItem[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = localStorage.getItem(WORKOUT_FINISH_DRAFT_QUEUE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw) as unknown;
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (item): item is WorkoutFinishDraftItem =>
-        item != null &&
-        typeof item === "object" &&
-        typeof (item as WorkoutFinishDraftItem).id === "string" &&
-        (item as WorkoutFinishDraftItem).kind === "failed-workout-finish" &&
-        typeof (item as WorkoutFinishDraftItem).sessionId === "string",
-    );
-  } catch {
-    return [];
-  }
+  return readLegacy("workout-finish", WORKOUT_FINISH_DRAFT_QUEUE_KEY, isFinishDraft);
 }
 
 function writeFinishQueue(items: WorkoutFinishDraftItem[]): void {
-  if (typeof window === "undefined") return;
-  try {
-    if (items.length === 0) {
-      localStorage.removeItem(WORKOUT_FINISH_DRAFT_QUEUE_KEY);
-    } else {
-      localStorage.setItem(
-        WORKOUT_FINISH_DRAFT_QUEUE_KEY,
-        JSON.stringify(items.slice(-20)),
-      );
-    }
-    notify();
-  } catch {
-    // quota / private mode
-  }
+  writeLegacy("workout-finish", WORKOUT_FINISH_DRAFT_QUEUE_KEY, items, 20);
+  notify();
 }
 
 export function listWorkoutSetDrafts(): WorkoutSetDraftItem[] {

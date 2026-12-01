@@ -2,6 +2,8 @@
  * Wave R/O — queue chest mark/open while offline (no silent drop).
  */
 
+import { readLegacy, writeLegacy } from "@/lib/outbox/legacy";
+
 export const REWARDS_DRAFT_QUEUE_KEY = "cv-rewards-draft-queue-v1";
 
 export type RewardsDraftBody = {
@@ -40,53 +42,24 @@ function notify(): void {
   }
 }
 
-function storage(): Storage | null {
-  try {
-    if (typeof localStorage === "undefined") return null;
-    return localStorage;
-  } catch {
-    return null;
-  }
+function isRewardsDraft(item: unknown): item is RewardsDraftItem {
+  if (item == null || typeof item !== "object") return false;
+  const row = item as RewardsDraftItem;
+  return (
+    typeof row.id === "string" &&
+    (row.kind === "mark" || row.kind === "open") &&
+    row.body != null &&
+    typeof row.body === "object"
+  );
 }
 
 function readQueue(): RewardsDraftItem[] {
-  const ls = storage();
-  if (!ls) return [];
-  try {
-    const raw = ls.getItem(REWARDS_DRAFT_QUEUE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw) as unknown;
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (item): item is RewardsDraftItem =>
-        Boolean(
-          item &&
-            typeof item === "object" &&
-            typeof (item as RewardsDraftItem).id === "string" &&
-            ((item as RewardsDraftItem).kind === "mark" ||
-              (item as RewardsDraftItem).kind === "open") &&
-            (item as RewardsDraftItem).body &&
-            typeof (item as RewardsDraftItem).body === "object",
-        ),
-    );
-  } catch {
-    return [];
-  }
+  return readLegacy("rewards", REWARDS_DRAFT_QUEUE_KEY, isRewardsDraft);
 }
 
 function writeQueue(items: RewardsDraftItem[]): void {
-  const ls = storage();
-  if (!ls) return;
-  try {
-    if (items.length === 0) {
-      ls.removeItem(REWARDS_DRAFT_QUEUE_KEY);
-    } else {
-      ls.setItem(REWARDS_DRAFT_QUEUE_KEY, JSON.stringify(items.slice(-20)));
-    }
-    notify();
-  } catch {
-    // quota
-  }
+  writeLegacy("rewards", REWARDS_DRAFT_QUEUE_KEY, items, 20);
+  notify();
 }
 
 export function listRewardsDrafts(): RewardsDraftItem[] {

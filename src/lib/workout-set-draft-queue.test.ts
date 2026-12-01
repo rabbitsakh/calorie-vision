@@ -46,7 +46,8 @@ test("enqueueWorkoutSetDraft and removeWorkoutSetDraft", () => {
   assert.equal(listWorkoutSetDrafts()[0]?.exerciseId, "e1");
   assert.equal(listWorkoutSetDraftsForSession("s1").length, 1);
   assert.equal(listWorkoutSetDraftsForSession("other").length, 0);
-  assert.ok(localStorage.getItem(WORKOUT_SET_DRAFT_QUEUE_KEY));
+  assert.match(localStorage.getItem("cv-outbox-v1") ?? "", /failed-workout-set/);
+  assert.equal(localStorage.getItem(WORKOUT_SET_DRAFT_QUEUE_KEY), null);
   removeWorkoutSetDraft(id);
   assert.equal(countWorkoutSetDrafts(), 0);
 });
