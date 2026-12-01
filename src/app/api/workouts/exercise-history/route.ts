@@ -26,7 +26,7 @@ export async function GET(request: NextRequest) {
     }
 
     const limitParam = request.nextUrl.searchParams.get("limit");
-    const limit = limitParam ? Math.min(Math.max(Number(limitParam), 1), 30) : 12;
+    const limit = limitParam ? Math.min(Math.max(Number(limitParam), 1), 80) : 12;
 
     const history = await prisma.workoutSession.findMany({
       where: { userId: session.user.id },

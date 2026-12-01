@@ -6,6 +6,7 @@ import { DIET_PROFILE_SELECT, round1 } from "@/lib/diet";
 import { mergeDecodedFoodStats } from "@/lib/html-text";
 import { hourInTimezone } from "@/lib/meal-type";
 import { prisma } from "@/lib/prisma";
+import { pickCorrelationInsight, type CorrelationDay } from "@/lib/correlation-insights";
 import { buildMoodFoodInsight, detectCalorieCorridorStreak } from "@/lib/stats-insights";
 import {
   computeWeightChangeKg,
@@ -46,7 +47,7 @@ export async function GET(request: NextRequest) {
     const dates = dateRangeEnding(end, dayCount);
     const start = dates[0];
 
-    const [meals, weights, user, topFoods, firstWeight, lastWeight, allMealsForTiming, diaryNotes, waterEntries] = await Promise.all([
+    const [meals, weights, user, topFoods, firstWeight, lastWeight, allMealsForTiming, diaryNotes, waterEntries, gymSessions, laterWeights] = await Promise.all([
       prisma.mealEntry.findMany({
         where: {
           userId: session.user.id,
@@ -98,7 +99,7 @@ export async function GET(request: NextRequest) {
       }),
       prisma.mealEntry.findMany({
         where: { userId: session.user.id, date: { gte: start, lte: end } },
-        select: { createdAt: true, eatenAt: true, calories: true },
+        select: { date: true, createdAt: true, eatenAt: true, calories: true },
       }),
       prisma.diaryNote.findMany({
         where: {
@@ -114,6 +115,22 @@ export async function GET(request: NextRequest) {
           date: { gte: start, lte: end },
         },
         select: { date: true, ml: true },
+      }),
+      prisma.workoutSession.findMany({
+        where: {
+          userId: session.user.id,
+          date: { gte: start, lte: end },
+          endedAt: { not: null },
+        },
+        select: { date: true },
+      }),
+      prisma.weightEntry.findMany({
+        where: {
+          userId: session.user.id,
+          date: { gte: start, lte: shiftDateKey(end, 7) },
+        },
+        select: { date: true, weightKg: true, measuredAt: true, id: true },
+        orderBy: weightEntryOrderOldestFirst,
       }),
     ]);
 
@@ -184,12 +201,31 @@ export async function GET(request: NextRequest) {
 
     // Hourly calorie distribution (0–23), prefer eatenAt; bin in user timezone
     const hourlyCalories = new Array<number>(24).fill(0);
+    const lateDinnerDates = new Set<string>();
     const timingTz = user?.timezone ?? null;
     for (const m of allMealsForTiming) {
       const when = m.eatenAt ?? m.createdAt;
       const hour = hourInTimezone(new Date(when), timingTz);
       hourlyCalories[hour] = (hourlyCalories[hour] ?? 0) + m.calories;
+      if (hour >= 21) lateDinnerDates.add(m.date);
     }
+    const gymDates = new Set(gymSessions.map((row) => row.date));
+    const weightLater = medianWeightByDate(laterWeights);
+    const extraDates = Array.from({ length: 7 }, (_, index) => shiftDateKey(end, index + 1));
+    const correlationDays: CorrelationDay[] = [...dates, ...extraDates].map((date) => {
+      const inPeriod = days.find((day) => day.date === date);
+      return {
+        date,
+        protein: inPeriod?.protein ?? 0,
+        gym: gymDates.has(date),
+        waterMl: waterByDate.get(date) ?? 0,
+        waterGoalMl: waterTarget ?? 0,
+        weightKg: weightLater.get(date) ?? inPeriod?.weightKg ?? null,
+        lateDinner: lateDinnerDates.has(date),
+        calories: inPeriod?.calories ?? 0,
+      };
+    });
+    const correlationInsight = pickCorrelationInsight(correlationDays, dates.length);
 
     const caloriesByDate = new Map(
       [...mealByDate.entries()].map(([date, totals]) => [date, totals.calories]),
@@ -288,6 +324,7 @@ export async function GET(request: NextRequest) {
       avgWaterMl,
       hourlyCalories,
       moodInsight,
+      correlationInsight,
       corridorAlert,
       weekOverWeek,
       topFoods: mergeDecodedFoodStats(

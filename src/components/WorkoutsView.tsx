@@ -2451,7 +2451,7 @@ export function WorkoutsView({
         bestPaceDeltaSec: number | null;
         linkedByCatalog?: boolean;
       }>(
-        await fetch(withBasePath(`/api/workouts/exercise-history?${query.toString()}`)),
+        await fetch(withBasePath(`/api/workouts/exercise-history?${query.toString()}&limit=60`)),
       );
       const defaultMetric: HistoryBundle["metric"] =
         kind === "cardio" || data.kind === "cardio"

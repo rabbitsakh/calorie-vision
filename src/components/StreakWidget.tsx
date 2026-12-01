@@ -12,6 +12,7 @@ import {
   streakSavedEvent,
   streakShieldCopy,
 } from "@/lib/streak-shield";
+import { HowCountedButton } from "@/components/HowCountedSheet";
 import { StreakGlyph } from "@/components/StreakIcon";
 
 const PANEL_ID = "streak";
@@ -205,6 +206,7 @@ export function StreakWidget({
             </p>
           </div>
         </button>
+        <HowCountedButton className="shrink-0" />
         <div className="flex items-center gap-2">
           {hasStreak && isRecord ? (
             <span className="shrink-0 rounded-full bg-amber-200 px-2.5 py-0.5 text-xs font-semibold text-amber-900">

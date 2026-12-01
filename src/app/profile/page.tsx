@@ -154,6 +154,9 @@ export default function ProfilePage() {
             forceOpen={hash === "#rewards"}
           >
             <div className="flex flex-col gap-4">
+              <Link href={withBasePath("/stats#my-path")} className="inline-flex min-h-11 items-center text-sm font-semibold text-[var(--accent-ink)]">
+                Мой путь
+              </Link>
               <Link href={withBasePath("/collection")} className="text-sm font-semibold text-[var(--accent-ink)]">
                 Открыть коллекцию наборов
               </Link>

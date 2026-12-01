@@ -1,10 +1,17 @@
 "use client";
 
 import Link from "next/link";
+import { ChartFrame } from "@/components/ChartFrame";
+import { MyPathSection } from "@/components/MyPathSection";
 import { SceneSkeleton } from "@/components/SceneSkeleton";
+import { ShoppingListPanel } from "@/components/ShoppingListPanel";
 import { StatsBarChart } from "@/components/StatsBarChart";
+import { WeeklyPlan } from "@/components/WeeklyPlan";
+import { WeeklyReportCard } from "@/components/WeeklyReportCard";
+import { WeightForecastCard } from "@/components/WeightForecastCard";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { formatDateShort, getMonthGrid, parseDateInput, shiftDateKey } from "@/lib/dates";
+import { formatDateShort, getMonthGrid, parseDateInput, shiftDateKey, toDateKeyTz } from "@/lib/dates";
+import type { CorrelationInsight } from "@/lib/correlation-insights";
 import { decodeHtmlEntities } from "@/lib/html-text";
 import { withBasePath } from "@/lib/paths";
 import { assistantWeekLink } from "@/lib/push-deeplink";
@@ -12,6 +19,8 @@ import { withDateQuery } from "@/lib/use-selected-date";
 import { pluralDays } from "@/lib/russian-text";
 import { axisLabelIndices, chartRange, sparseValueLabelIndices, yAxisTicks } from "@/lib/stats-chart-layout";
 import { formatWaterOf } from "@/lib/water-display";
+import { formatWorkoutMinutes, summarizeWorkoutPeriod } from "@/lib/workouts/period-summary";
+import { useTimezone } from "@/lib/use-timezone";
 import { HEATMAP_TONE_CLASS, heatmapCellTone } from "@/lib/stats-heatmap";
 import {
   buildPrimaryStatsInsight,
@@ -45,6 +54,7 @@ type StatsResponse = {
   avgWaterMl?: number;
   hourlyCalories: number[];
   moodInsight?: string | null;
+  correlationInsight?: CorrelationInsight | null;
   corridorAlert?: CorridorStreakAlert | null;
   weekOverWeek?: {
     thisWeek: { start: string; end: string; avgCalories: number; totalCalories: number; daysLogged: number };
@@ -164,7 +174,13 @@ function WeightLineChart({ days, period }: { days: StatsDay[]; period: "week" | 
   const maxValueLabels = period === "week" ? 4 : period === "month" ? 3 : 2;
   const valueLabelIdx = sparseValueLabelIndices(points, maxValueLabels);
 
+  const weightPoints = points.map((point) => ({
+    label: formatDateShort(point.date),
+    value: `${formatChartValue(point.value, "weightKg")} кг`,
+  }));
+
   return (
+    <ChartFrame title="Вес" points={weightPoints}>
     <div className="flex flex-col gap-2">
       <div className="flex gap-2 sm:gap-3">
         {/* Y-axis */}
@@ -298,6 +314,7 @@ function WeightLineChart({ days, period }: { days: StatsDay[]; period: "week" | 
         </div>
       ) : null}
     </div>
+    </ChartFrame>
   );
 }
 
@@ -318,6 +335,13 @@ function MacroChart({
   const compactAxis = days.length > 5;
 
   return (
+    <ChartFrame
+      title="БЖУ"
+      points={days.map((day) => ({
+        label: formatDateShort(day.date),
+        value: `Б ${Math.round(day.protein)} · Ж ${Math.round(day.fat)} · У ${Math.round(day.carbs)}`,
+      }))}
+    >
     <div className="flex flex-col gap-2">
       <div className="flex gap-3 text-xs text-[var(--muted-strong)]">
         {[{ label: "Белки", color: "bg-[var(--accent)]" }, { label: "Жиры", color: "bg-amber-400" }, { label: "Углеводы", color: "bg-[var(--accent-carbs)]" }].map((m) => (
@@ -357,6 +381,7 @@ function MacroChart({
         })}
       </div>
     </div>
+    </ChartFrame>
   );
 }
 
@@ -552,8 +577,48 @@ function StatCard({
 
 // ── StatsView ─────────────────────────────────────────────────────────────────
 
+function WorkoutPeriodBlock({
+  gymSignal,
+  endDate,
+}: {
+  gymSignal: {
+    sessionCount: number;
+    tonnage: number;
+    minutes: number;
+  } | null;
+  endDate: string;
+}) {
+  return (
+    <section className="stats-chart-block" data-testid="workout-period">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[length:var(--type-caption-size)] font-semibold uppercase tracking-wide text-[var(--muted)]">
+          Тренировки за период
+        </p>
+        <Link
+          href={withDateQuery("/workouts", endDate)}
+          className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-[var(--accent-ink)] underline-offset-2 hover:underline"
+        >
+          Открыть зал
+        </Link>
+      </div>
+      <div className="mt-3 grid grid-cols-3 gap-2">
+        <StatCard label="Тренировки" value={String(gymSignal?.sessionCount ?? 0)} />
+        <StatCard label="Время" value={formatWorkoutMinutes(gymSignal?.minutes ?? 0)} />
+        <StatCard
+          label="Тоннаж"
+          value={gymSignal && gymSignal.tonnage > 0 ? `${gymSignal.tonnage}` : "—"}
+          sub={gymSignal && gymSignal.tonnage > 0 ? "кг" : undefined}
+        />
+      </div>
+    </section>
+  );
+}
+
 export function StatsView({ endDate }: StatsViewProps) {
+  const timezone = useTimezone();
+  const today = toDateKeyTz(new Date(), timezone);
   const [period, setPeriod] = useState<"week" | "month" | "quarter">("week");
+  const [weekShift, setWeekShift] = useState(0);
   const [data, setData] = useState<StatsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -565,9 +630,11 @@ export function StatsView({ endDate }: StatsViewProps) {
   const [gymSignal, setGymSignal] = useState<{
     sessionCount: number;
     tonnage: number;
+    minutes: number;
     cardioKm: number;
     prCount: number;
   } | null>(null);
+  const reportEnd = shiftDateKey(endDate, -7 * weekShift);
 
   const loadStats = useCallback(async () => {
     setLoading(true);
@@ -587,6 +654,10 @@ export function StatsView({ endDate }: StatsViewProps) {
   useEffect(() => { void loadStats(); }, [loadStats]);
 
   useEffect(() => {
+    setWeekShift(0);
+  }, [endDate]);
+
+  useEffect(() => {
     let cancelled = false;
     const daysBack = period === "quarter" ? 89 : period === "month" ? 29 : 6;
     const from = shiftDateKey(endDate, -daysBack);
@@ -600,6 +671,7 @@ export function StatsView({ endDate }: StatsViewProps) {
           sessions?: Array<{
             totalLoad?: number;
             cardioDistanceKm?: number;
+            elapsedSec?: number;
             endedAt?: string | null;
             setCount?: number;
             prCount?: number;
@@ -607,21 +679,17 @@ export function StatsView({ endDate }: StatsViewProps) {
         };
         const sessions = payload.sessions ?? [];
         if (cancelled) return;
-        if (sessions.length === 0) {
-          setGymSignal(null);
-          return;
-        }
-        let tonnage = 0;
+        const summary = summarizeWorkoutPeriod(sessions);
         let cardioKm = 0;
         let prCount = 0;
         for (const s of sessions) {
-          tonnage += Number(s.totalLoad) || 0;
           cardioKm += Number(s.cardioDistanceKm) || 0;
           prCount += Number(s.prCount) || 0;
         }
         setGymSignal({
-          sessionCount: sessions.length,
-          tonnage: Math.round(tonnage),
+          sessionCount: summary.count,
+          tonnage: summary.tonnage,
+          minutes: summary.minutes,
           cardioKm: Math.round(cardioKm * 10) / 10,
           prCount,
         });
@@ -718,6 +786,34 @@ export function StatsView({ endDate }: StatsViewProps) {
         </div>
       </div>
 
+      {period === "week" ? (
+        <section className="stats-chart-block" aria-label="Отчёт недели">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <button
+              type="button"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-sm font-semibold text-[var(--accent-ink)]"
+              aria-label="Прошлая неделя"
+              onClick={() => setWeekShift((value) => value + 1)}
+            >
+              ←
+            </button>
+            <p className="text-sm font-semibold text-[var(--foreground)]">Отчёт недели</p>
+            <button
+              type="button"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-sm font-semibold text-[var(--accent-ink)] disabled:opacity-40"
+              aria-label="Следующая неделя"
+              disabled={weekShift === 0}
+              onClick={() => setWeekShift((value) => Math.max(0, value - 1))}
+            >
+              →
+            </button>
+          </div>
+          <WeeklyReportCard endDate={reportEnd} today={today} />
+        </section>
+      ) : null}
+
+      <WeightForecastCard today={today} />
+
       {loading ? <SceneSkeleton compact label="Загрузка статистики…" /> : null}
       {error ? <p className="text-sm text-red-600">{error}</p> : null}
 
@@ -733,12 +829,23 @@ export function StatsView({ endDate }: StatsViewProps) {
           >
             К рациону
           </a>
+          <WorkoutPeriodBlock gymSignal={gymSignal} endDate={endDate} />
         </div>
       ) : null}
 
       {data && data.summary.totalMealDays > 0 ? (
         <>
-          {primaryInsight ? <PrimaryInsightCard insight={primaryInsight} /> : null}
+          {data.correlationInsight ? (
+            <PrimaryInsightCard
+              insight={{
+                title: data.correlationInsight.title,
+                body: data.correlationInsight.body,
+                tone: "slate",
+              }}
+            />
+          ) : primaryInsight ? (
+            <PrimaryInsightCard insight={primaryInsight} />
+          ) : null}
 
           {/* Month/90: keep summary tiles. Week: numbers live in insight + charts. */}
           {period !== "week" ? (
@@ -780,42 +887,7 @@ export function StatsView({ endDate }: StatsViewProps) {
             </div>
           </section>
 
-          {gymSignal && gymSignal.sessionCount > 0 ? (
-            <section className="stats-chart-block">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-[length:var(--type-caption-size)] font-semibold uppercase tracking-wide text-[var(--muted)]">
-                  Зал за период
-                </p>
-                <Link
-                  href={withDateQuery("/workouts", endDate)}
-                  className="shrink-0 text-sm font-semibold text-[var(--accent-ink)] underline-offset-2 hover:underline"
-                >
-                  Открыть зал
-                </Link>
-              </div>
-              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                <StatCard
-                  label="Тренировки"
-                  value={String(gymSignal.sessionCount)}
-                />
-                <StatCard
-                  label="Тоннаж"
-                  value={gymSignal.tonnage > 0 ? `${gymSignal.tonnage}` : "—"}
-                  sub={gymSignal.tonnage > 0 ? "кг" : undefined}
-                />
-                <StatCard
-                  label="Кардио"
-                  value={gymSignal.cardioKm > 0 ? String(gymSignal.cardioKm) : "—"}
-                  sub={gymSignal.cardioKm > 0 ? "км" : undefined}
-                />
-                <StatCard
-                  label="Рекорды"
-                  value={gymSignal.prCount > 0 ? String(gymSignal.prCount) : "—"}
-                  sub={gymSignal.prCount > 0 ? "PR" : undefined}
-                />
-              </div>
-            </section>
-          ) : null}
+          <WorkoutPeriodBlock gymSignal={gymSignal} endDate={endDate} />
 
           <button
             type="button"
@@ -1010,6 +1082,16 @@ export function StatsView({ endDate }: StatsViewProps) {
           ) : null}
         </>
       ) : null}
+
+      <MyPathSection today={today} />
+
+      <section id="plan-week" className="stats-chart-block" aria-label="План недели">
+        <h2 className="text-lg font-bold text-[var(--foreground)]">План недели</h2>
+        <div className="mt-3">
+          <WeeklyPlan selectedDate={endDate} today={today} showPlanLink={false} embedded />
+          <ShoppingListPanel selectedDate={endDate} embedded />
+        </div>
+      </section>
     </div>
   );
 }

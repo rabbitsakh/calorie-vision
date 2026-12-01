@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { useOptionalRationDay } from "@/components/RationDayProvider";
-import { SoftCelebration } from "@/components/SoftCelebration";
+import { queueDayGoal } from "@/lib/day-goal-bus";
 import { withBasePath } from "@/lib/paths";
 import {
   isSoftCelebrationQuietBlocked,
@@ -30,9 +30,7 @@ export function WaterGoalCelebration({
   refreshKey,
 }: WaterGoalCelebrationProps) {
   const day = useOptionalRationDay();
-  const [open, setOpen] = useState(false);
   const prevDone = useRef<boolean | null>(null);
-  const close = useCallback(() => setOpen(false), []);
 
   useEffect(() => {
     if (selectedDate !== today) return;
@@ -52,7 +50,7 @@ export function WaterGoalCelebration({
           return;
         }
         markSoftCelebrationSeen("water-goal", today);
-        setOpen(true);
+        queueDayGoal({ kind: "water", title: "Норма воды", at: Date.now() });
       }
 
       prevDone.current = done;
@@ -78,15 +76,5 @@ export function WaterGoalCelebration({
     })();
   }, [today, selectedDate, refreshKey, day]);
 
-  return (
-    <SoftCelebration
-      muteDate={today}
-      open={open}
-      title="Норма воды!"
-      subtitle="Дневная цель по воде закрыта — отличная привычка."
-      pose="goal"
-      variant="goal"
-      onClose={close}
-    />
-  );
+  return null;
 }
