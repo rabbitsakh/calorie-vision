@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useOptionalRationDay } from "@/components/RationDayProvider";
 import { mondayOfWeek, toDateKey } from "@/lib/dates";
 import { isFirstWeekQuiet } from "@/lib/first-hour-trust";
+import { isOnboardingDone } from "@/lib/onboarding-flow";
 import { withBasePath } from "@/lib/paths";
 import { useBannerSlot } from "@/components/BannerPriority";
 
@@ -68,7 +69,7 @@ export function ProfileCompletionBanner() {
 
   useEffect(() => {
     // First-week quiet: don't burn weekly show quota before the user has real days.
-    if (isFirstWeekQuiet() || shownThisWeek() || showCount() >= MAX_SHOWS) {
+    if (!isOnboardingDone(localStorage) || isFirstWeekQuiet() || shownThisWeek() || showCount() >= MAX_SHOWS) {
       setVisible(false);
       return;
     }

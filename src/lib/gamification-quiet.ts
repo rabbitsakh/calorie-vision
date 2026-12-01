@@ -44,6 +44,39 @@ export function setGamificationQuiet(quiet: boolean): void {
   }
 }
 
+/** null — человек ещё не выбирал. "1" тихо, "0" празднования включены. */
+export function readStoredGamificationQuiet(): boolean | null {
+  const storage = getLocalStorage();
+  if (!storage) return null;
+  try {
+    const value = storage.getItem(GAMIFICATION_QUIET_KEY);
+    if (value === "1") return true;
+    if (value === "0") return false;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function readGamificationQuietFromUiPrefs(json: unknown): boolean | null {
+  if (!json || typeof json !== "object" || Array.isArray(json)) return null;
+  const value = (json as { gamificationQuiet?: unknown }).gamificationQuiet;
+  return typeof value === "boolean" ? value : null;
+}
+
+/**
+ * Сервер важнее кэша. Пустой профиль не затирает локальный выбор.
+ * Если нет ни того ни другого — тихий режим, как и раньше.
+ */
+export function reconcileGamificationQuiet(
+  local: boolean | null,
+  remote: boolean | null,
+): boolean {
+  if (remote != null) return remote;
+  if (local != null) return local;
+  return true;
+}
+
 export const QUIET_DEFAULT_APPLIED_KEY = "cv-quiet-default-applied-v2";
 
 /**

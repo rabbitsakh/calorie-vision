@@ -18,7 +18,9 @@ import { WaterUndoHost } from "@/components/WaterUndoHost";
 import { APP_NAV, isFoodAddPath, navKeepsDate } from "@/lib/navigation";
 import { requestOpenFoodAddPicker } from "@/lib/open-food-camera";
 import { withDateQuery } from "@/lib/use-selected-date";
+import { GuestDiaryHandoff } from "@/components/GuestDiaryHandoff";
 import { ensureAdultQuietDefault } from "@/lib/gamification-quiet";
+import { markStarterSignal } from "@/lib/starter-quests";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -117,6 +119,12 @@ export function AppShell({
     ensureAdultQuietDefault();
   }, []);
 
+  useEffect(() => {
+    if (pathname === "/stats" || pathname.startsWith("/stats/")) {
+      markStarterSignal("open_progress");
+    }
+  }, [pathname]);
+
   return (
     <FoodAddHost date={date} enabled={foodAddEnabled}>
       <div className="cv-app-frame">
@@ -204,6 +212,7 @@ export function AppShell({
 
         <MobileTabBar date={date} showAdd={foodAddEnabled} />
         <GymOnboarding />
+        <GuestDiaryHandoff />
         <MetaChestCelebration />
         <ChestInboxToast />
         <ReferralChestToast />

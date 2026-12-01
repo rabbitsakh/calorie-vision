@@ -39,6 +39,7 @@ export async function GET(request: NextRequest) {
         waterTargetMl: true,
         fiberTargetG: true,
         sugarTargetG: true,
+        createdAt: true,
       },
     });
 
@@ -132,6 +133,7 @@ export async function GET(request: NextRequest) {
           waterTargetMl: account?.waterTargetMl ?? null,
           fiberTargetG: account?.fiberTargetG ?? null,
           sugarTargetG: account?.sugarTargetG ?? null,
+          createdAt: account?.createdAt?.toISOString() ?? null,
         },
         week: {
           days: weekDays,

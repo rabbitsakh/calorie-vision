@@ -1,6 +1,11 @@
 "use client";
 
 import { useEffect } from "react";
+import {
+  readStoredGamificationQuiet,
+  reconcileGamificationQuiet,
+  setGamificationQuiet,
+} from "@/lib/gamification-quiet";
 import { withBasePath } from "@/lib/paths";
 import {
   parseThemeChoice,
@@ -61,6 +66,7 @@ export function ThemeSync() {
           theme?: unknown;
           haptics?: unknown;
           reduceMotion?: unknown;
+          gamificationQuiet?: unknown;
         };
       })
       .then((data) => {
@@ -79,6 +85,11 @@ export function ThemeSync() {
         writeStoredTheme(theme);
         writeStoredHaptics(haptics);
         writeStoredReduceMotion(reduceMotion);
+        const quiet = reconcileGamificationQuiet(
+          readStoredGamificationQuiet(),
+          typeof data.gamificationQuiet === "boolean" ? data.gamificationQuiet : null,
+        );
+        setGamificationQuiet(quiet);
         applyUiChrome(theme, reduceMotion);
       })
       .catch(() => {

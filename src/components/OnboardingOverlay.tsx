@@ -16,14 +16,23 @@ import {
 import { ensureQuietDefaultForNewUsers } from "@/lib/gamification-quiet";
 import { markOpenCameraAfterOnboarding } from "@/lib/first-hour-trust";
 import { trackOnboardingCompleteGoal, trackOnboardingPhotoCtaGoal } from "@/lib/metrika-funnel";
-import { requestOpenFoodCamera } from "@/lib/open-food-camera";
+import {
+  initialOnboardingStep,
+  isOnboardingDone,
+  moveOnboarding,
+  onboardingStepIndex,
+  ONBOARDING_STEP_ORDER,
+  ONBOARDING_STORAGE_KEY,
+  type OnboardingStepId,
+} from "@/lib/onboarding-flow";
+import { requestOpenFoodCamera, requestOpenFoodText } from "@/lib/open-food-camera";
 import { withBasePath } from "@/lib/paths";
 import { toDateKeyTz } from "@/lib/dates";
 import { formatWaterLiters } from "@/lib/water-display";
 
-const STORAGE_KEY = "cv-onboarding-v1";
+const STORAGE_KEY = ONBOARDING_STORAGE_KEY;
 
-type StepId = "goal" | "params" | "photo";
+type StepId = OnboardingStepId;
 
 const STEPS: Array<{ id: StepId; title: string; body: string; pose: "tip" | "cheer" | "idle" }> = [
   {
@@ -39,16 +48,16 @@ const STEPS: Array<{ id: StepId; title: string; body: string; pose: "tip" | "che
     pose: "tip",
   },
   {
-    id: "photo",
-    title: "Первое фото",
-    body: "Сфотографируйте тарелку или этикетку. Рядом вилка или карта — точнее порция. Проверьте и сохраните.",
+    id: "action",
+    title: "Первая запись",
+    body: "Сфотографируйте тарелку, напишите текстом или пропустите. Это можно сделать позже.",
     pose: "cheer",
   },
 ];
 
 function isDone(): boolean {
   try {
-    return localStorage.getItem(STORAGE_KEY) === "1";
+    return isOnboardingDone(localStorage);
   } catch {
     return true;
   }
@@ -63,7 +72,13 @@ function markDone(): void {
 }
 
 /** First-visit: цель → параметры с нормой → первое фото (3 экрана). */
-export function OnboardingOverlay({ forceOpen = false }: { forceOpen?: boolean } = {}) {
+export function OnboardingOverlay({
+  forceOpen = false,
+  onFinished,
+}: {
+  forceOpen?: boolean;
+  onFinished?: () => void;
+} = {}) {
   const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState(0);
@@ -107,21 +122,54 @@ export function OnboardingOverlay({ forceOpen = false }: { forceOpen?: boolean }
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    if (forceOpen || !isDone()) setOpen(true);
+    if (!(forceOpen || !isDone())) return;
+    setOpen(true);
+    let cancelled = false;
+    void (async () => {
+      try {
+        const [accountResp, profileResp] = await Promise.all([
+          fetch(withBasePath("/api/account")),
+          fetch(withBasePath("/api/profile")),
+        ]);
+        if (cancelled || !accountResp.ok || !profileResp.ok) return;
+        const account = (await accountResp.json()) as {
+          sex?: string | null;
+          heightCm?: number | null;
+          birthYear?: number | null;
+        };
+        const profile = (await profileResp.json()) as { goal?: string | null };
+        const start = initialOnboardingStep(false, {
+          goal: profile.goal,
+          sex: account.sex,
+          heightCm: account.heightCm,
+          birthYear: account.birthYear,
+          weightKg: null,
+        });
+        if (start) setStep(onboardingStepIndex(start));
+      } catch {
+        // без сети начинаем с цели
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [forceOpen]);
 
-  const finish = useCallback((opts?: { openCamera?: boolean }) => {
+  const finish = useCallback((opts?: { openCamera?: boolean; openText?: boolean }) => {
     markDone();
     setPwaOnboardingSeen();
     ensureQuietDefaultForNewUsers();
     trackOnboardingCompleteGoal();
     setOpen(false);
+    onFinished?.();
     if (opts?.openCamera) {
       markOpenCameraAfterOnboarding();
       trackOnboardingPhotoCtaGoal();
       window.setTimeout(() => requestOpenFoodCamera(true), 420);
+    } else if (opts?.openText) {
+      window.setTimeout(() => requestOpenFoodText(), 420);
     }
-  }, []);
+  }, [onFinished]);
 
   const saveParams = useCallback(async () => {
     setSaving(true);
@@ -159,22 +207,23 @@ export function OnboardingOverlay({ forceOpen = false }: { forceOpen?: boolean }
     }
   }, [goal, sex, birthYear, weightNum, heightNum, activity]);
 
-  const next = useCallback(async () => {
-    const current = steps[step];
-    if (current?.id === "params") {
+  const go = useCallback(async (move: "next" | "back" | "skip") => {
+    const current = ONBOARDING_STEP_ORDER[step] ?? "goal";
+    if (move === "next" && current === "params") {
       await saveParams();
     }
-    if (step >= steps.length - 1) {
+    const result = moveOnboarding(current, move);
+    if (result.done || !result.step) {
       finish();
       return;
     }
-    setStep((value) => value + 1);
-  }, [finish, saveParams, step, steps]);
+    setStep(onboardingStepIndex(result.step));
+  }, [finish, saveParams, step]);
 
   if (!open || !mounted || typeof document === "undefined") return null;
 
   const current = steps[step] ?? steps[0]!;
-  const isPhoto = current.id === "photo";
+  const isAction = current.id === "action";
   const isParams = current.id === "params";
   const isGoal = current.id === "goal";
 
@@ -272,7 +321,7 @@ export function OnboardingOverlay({ forceOpen = false }: { forceOpen?: boolean }
                 <span className="text-sm font-semibold text-[var(--muted-strong)]">Вес, кг</span>
                 <input
                   inputMode="decimal"
-                  className="ds-field mt-1"
+                  className="ds-field mt-1 min-h-11 text-base"
                   value={weightKg}
                   onChange={(e) => setWeightKg(e.target.value)}
                   aria-label="Вес в килограммах"
@@ -282,7 +331,7 @@ export function OnboardingOverlay({ forceOpen = false }: { forceOpen?: boolean }
                 <span className="text-sm font-semibold text-[var(--muted-strong)]">Рост, см</span>
                 <input
                   inputMode="numeric"
-                  className="ds-field mt-1"
+                  className="ds-field mt-1 min-h-11 text-base"
                   value={heightCm}
                   onChange={(e) => setHeightCm(e.target.value)}
                   aria-label="Рост в сантиметрах"
@@ -292,7 +341,7 @@ export function OnboardingOverlay({ forceOpen = false }: { forceOpen?: boolean }
                 <span className="text-sm font-semibold text-[var(--muted-strong)]">Возраст</span>
                 <input
                   inputMode="numeric"
-                  className="ds-field mt-1"
+                  className="ds-field mt-1 min-h-11 text-base"
                   value={age}
                   onChange={(e) => setAge(e.target.value)}
                   aria-label="Возраст"
@@ -311,32 +360,46 @@ export function OnboardingOverlay({ forceOpen = false }: { forceOpen?: boolean }
 
       </div>
       <div className="onboarding-screen__actions">
-        {isPhoto ? (
+        {isAction ? (
           <>
             <button
               type="button"
-              className="btn btn-primary"
+              className="btn btn-primary min-h-11"
               onClick={() => finish({ openCamera: true })}
             >
               Сфотографировать
             </button>
-            <button type="button" className="btn btn-secondary" onClick={() => finish()}>
-              Позже
+            <button
+              type="button"
+              className="btn btn-secondary min-h-11"
+              onClick={() => finish({ openText: true })}
+            >
+              Написать текстом
+            </button>
+            <button type="button" className="btn-quiet min-h-11 text-sm text-[var(--muted)]" onClick={() => void go("skip")}>
+              Пропустить
             </button>
           </>
         ) : (
           <button
             type="button"
-            className="btn btn-primary"
+            className="btn btn-primary min-h-11"
             disabled={saving || (isParams && !liveTarget)}
-            onClick={() => void next()}
+            onClick={() => void go("next")}
           >
             {saving ? "Сохраняем…" : "Дальше"}
           </button>
         )}
-        <button type="button" className="btn-quiet text-sm text-[var(--muted)]" onClick={() => finish()}>
-          Пропустить
-        </button>
+        {!isAction && step > 0 ? (
+          <button type="button" className="btn-quiet min-h-11 text-sm text-[var(--muted)]" onClick={() => void go("back")}>
+            Назад
+          </button>
+        ) : null}
+        {!isAction ? (
+          <button type="button" className="btn-quiet min-h-11 text-sm text-[var(--muted)]" onClick={() => void go("skip")}>
+            Пропустить
+          </button>
+        ) : null}
       </div>
     </div>
   );

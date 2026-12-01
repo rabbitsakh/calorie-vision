@@ -3,7 +3,12 @@
 import { useEffect, useState } from "react";
 import { applyUiChrome } from "@/components/ThemeSync";
 import { readChestSoundPref, setChestSoundEnabled } from "@/lib/chest-sfx";
-import { isGamificationQuiet, setGamificationQuiet } from "@/lib/gamification-quiet";
+import {
+  isGamificationQuiet,
+  readStoredGamificationQuiet,
+  reconcileGamificationQuiet,
+  setGamificationQuiet,
+} from "@/lib/gamification-quiet";
 import { withBasePath } from "@/lib/paths";
 import { readStoredReduceMotion, readStoredTheme, writeStoredReduceMotion } from "@/lib/ui-prefs";
 
@@ -22,11 +27,36 @@ export function GamificationQuietToggle() {
     setChestSound(readChestSoundPref());
     setReduceMotion(readStoredReduceMotion() === true);
     setReady(true);
+    let cancelled = false;
+    void fetch(withBasePath("/api/ui-prefs"))
+      .then(async (response) => (response.ok ? response.json() : null))
+      .then((data: { gamificationQuiet?: unknown } | null) => {
+        if (cancelled || !data) return;
+        const quiet = reconcileGamificationQuiet(
+          readStoredGamificationQuiet(),
+          typeof data.gamificationQuiet === "boolean" ? data.gamificationQuiet : null,
+        );
+        setGamificationQuiet(quiet);
+        setQuiet(quiet);
+      })
+      .catch(() => {
+        // остаётся кэш
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   function handleChange(next: boolean) {
     setQuiet(next);
     setGamificationQuiet(next);
+    void fetch(withBasePath("/api/ui-prefs"), {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ gamificationQuiet: next }),
+    }).catch(() => {
+      // локальный кэш уже записан
+    });
   }
 
   return (

@@ -191,13 +191,22 @@ self.addEventListener("push", (event) => {
 
   const targetUrl = data.url ?? withBase("/");
 
+  const actions = Array.isArray(data.actions)
+    ? data.actions
+        .filter((item) => item && typeof item.action === "string" && typeof item.title === "string")
+        .slice(0, 2)
+        .map((item) => ({ action: item.action, title: item.title }))
+    : [];
+  const meta = data.meta && typeof data.meta === "object" ? data.meta : {};
+
   event.waitUntil(
     self.registration.showNotification(data.title, {
       body: data.body,
       icon: iconUrl("/icon-192.png"),
       badge: iconUrl("/icon-192.png"),
       tag: data.tag ?? "cv-reminder",
-      data: { url: targetUrl },
+      actions,
+      data: { url: targetUrl, ...meta },
     }),
   );
 });
@@ -217,8 +226,23 @@ self.addEventListener("message", (event) => {
   }
 });
 
+function focusNotificationUrl(url) {
+  return self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
+    for (const client of clients) {
+      if ("focus" in client) {
+        client.navigate(url);
+        return client.focus();
+      }
+    }
+    if (self.clients.openWindow) {
+      return self.clients.openWindow(url);
+    }
+  });
+}
+
 self.addEventListener("notificationclick", (event) => {
-  const kind = event.notification.data?.kind;
+  const note = event.notification.data || {};
+  const kind = note.kind;
   if (kind === "rest" && (event.action === "add30" || event.action === "skip")) {
     event.notification.close();
     event.waitUntil(
@@ -232,19 +256,43 @@ self.addEventListener("notificationclick", (event) => {
     );
     return;
   }
+  const url = note.url ?? withBase("/");
+  if (event.action === "add_water") {
+    const date = typeof note.date === "string" ? note.date : "";
+    const ml = Number(note.ml) || 250;
+    const clientRequestId =
+      typeof note.clientRequestId === "string" ? note.clientRequestId : "";
+    event.notification.close();
+    event.waitUntil(
+      fetch(withBase("/api/water"), {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ date, ml, clientRequestId }),
+      })
+        .then((resp) => (resp.ok ? undefined : focusNotificationUrl(url)))
+        .catch(() => focusNotificationUrl(url)),
+    );
+    return;
+  }
+  if (event.action === "like_yesterday") {
+    event.notification.close();
+    event.waitUntil(
+      fetch(withBase("/api/meals/copy"), {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fromDate: note.fromDate,
+          toDate: note.toDate,
+          mealType: note.mealType,
+        }),
+      })
+        .then((resp) => (resp.ok ? undefined : focusNotificationUrl(url)))
+        .catch(() => focusNotificationUrl(url)),
+    );
+    return;
+  }
   event.notification.close();
-  const url = event.notification.data?.url ?? withBase("/");
-  event.waitUntil(
-    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
-      for (const client of clients) {
-        if ("focus" in client) {
-          client.navigate(url);
-          return client.focus();
-        }
-      }
-      if (self.clients.openWindow) {
-        return self.clients.openWindow(url);
-      }
-    }),
-  );
+  event.waitUntil(focusNotificationUrl(url));
 });

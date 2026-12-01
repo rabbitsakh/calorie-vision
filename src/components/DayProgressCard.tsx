@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useRef, useState, type ReactNode, type RefObject } from "react";
+import { CloseDaySheet, OPEN_CLOSE_DAY_EVENT, useCloseDaySheet } from "@/components/CloseDaySheet";
 import { Sheet } from "@/components/ds/ui";
 import { useRationDay } from "@/components/RationDayProvider";
 import { computeDailyQuests } from "@/lib/daily-quests";
@@ -128,6 +129,7 @@ export function DayProgressCard({
 }) {
   const day = useRationDay();
   const [open, setOpen] = useState(false);
+  const closeDay = useCloseDaySheet(date === today);
   const openRef = useRef<HTMLButtonElement>(null);
   const close = useCallback(() => setOpen(false), []);
   const meals = day.data?.date === date ? day.data.meals : null;
@@ -167,6 +169,24 @@ export function DayProgressCard({
       </button>
       <WaterTracker selectedDate={date} compact />
       <LeafChestStrip selectedDate={date} today={today} refreshKey={refreshKey} />
+      {date === today ? (
+        <button
+          type="button"
+          className="btn btn-secondary min-h-11 w-full"
+          data-testid="close-day-open"
+          onClick={() => window.dispatchEvent(new Event(OPEN_CLOSE_DAY_EVENT))}
+        >
+          Закрыть день
+        </button>
+      ) : null}
+      <CloseDaySheet
+        open={closeDay.open}
+        onClose={() => closeDay.setOpen(false)}
+        today={today}
+        selectedDate={date}
+        timezone={timezone}
+        onSaved={onSaved}
+      />
       <DayProgressSheet open={open} onClose={close} openerRef={openRef}>
         {open ? (
           <>

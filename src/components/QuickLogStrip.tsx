@@ -10,6 +10,10 @@ import { buildQuickMealLogExtras } from "@/lib/quick-meal-log";
 import { useTimezone } from "@/lib/use-timezone";
 import type { SaveMealInput } from "@/lib/save-meal";
 import { clientRequestIdForAttempt, finishClientRequestAttempt } from "@/lib/meal-request-id";
+import { NEWBIE_FOODS, emptyDayMode } from "@/lib/empty-day";
+import { requestOpenFoodText } from "@/lib/open-food-camera";
+import { markStarterSignal } from "@/lib/starter-quests";
+import { useOptionalRationDay } from "@/components/RationDayProvider";
 
 const QUICK_ADD_CACHE_KEY = "cv-quick-add-cache-v1";
 const FAVORITES_CACHE_KEY = "cv-favorites-cache-v1";
@@ -93,6 +97,7 @@ export function QuickLogStrip({
   onSaved,
 }: QuickLogStripProps) {
   const timezone = useTimezone();
+  const day = useOptionalRationDay();
   const [yesterdayDate, setYesterdayDate] = useState<string | null>(null);
   const [yesterdayCount, setYesterdayCount] = useState(0);
   const [favorites, setFavorites] = useState<FavoriteFood[]>([]);
@@ -145,6 +150,7 @@ export function QuickLogStrip({
       });
       const payload = (await resp.json()) as { error?: string };
       if (resp.ok) {
+        markStarterSignal("repeat_yesterday");
         trackFirstMealSaveGoal();
         trackMealSavedGoal();
         onSaved();
@@ -220,9 +226,13 @@ export function QuickLogStrip({
     }
   }
 
-  const showYesterday = yesterdayCount > 0 && Boolean(yesterdayDate);
+  const mode = emptyDayMode({
+    totalMealEntries: day?.data?.streak?.daysLoggedTotal ?? (yesterdayCount > 0 ? 1 : null),
+    yesterdayHasMeals: yesterdayCount > 0,
+  });
+  const showYesterday = mode === "copy-yesterday" && Boolean(yesterdayDate);
   const topFavs = favorites.slice(0, 2);
-  if (!showYesterday && topFavs.length === 0) return null;
+  if (!showYesterday && topFavs.length === 0 && mode !== "newbie") return null;
 
   return (
     <div className="quick-log-strip" aria-label="Быстрый лог">
@@ -232,6 +242,18 @@ export function QuickLogStrip({
         </div>
       ) : null}
       <div className="quick-log-strip__chips">
+        {mode === "newbie"
+          ? NEWBIE_FOODS.map((food) => (
+              <button
+                key={food.name}
+                type="button"
+                className="chip quick-log-strip__chip min-h-11 bg-[var(--accent-soft)] text-base font-semibold text-[var(--accent-ink)]"
+                onClick={() => requestOpenFoodText(food.query)}
+              >
+                {food.name}
+              </button>
+            ))
+          : null}
         {showYesterday ? (
           <button
             type="button"

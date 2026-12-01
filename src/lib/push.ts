@@ -28,6 +28,9 @@ export type PushPayload = {
   body: string;
   url?: string;
   tag?: string;
+  /** Кнопки уведомления. Пустой список — обычный тап, в том числе на iOS PWA. */
+  actions?: Array<{ action: string; title: string }>;
+  meta?: Record<string, string | number | boolean | null>;
 };
 
 export async function sendPushNotification(

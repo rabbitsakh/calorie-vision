@@ -11,11 +11,18 @@ import { isCapacitorNative } from "@/lib/capacitor-bridge";
 import { isApkWebView } from "@/lib/capacitor-resume";
 import { reminderDeepLink } from "@/lib/push-deeplink";
 import {
-  effectiveReminderSchedule,
   isReminderKind,
   type PushReminderPrefs,
   type ReminderKind,
 } from "@/lib/push-reminder-schedule";
+import {
+  CLOSE_DAY_KIND,
+  capDailyReminders,
+  collapseReminderSchedule,
+} from "@/lib/push-budget";
+import { pushMealActionType, pushWaterRequestId, reminderActions } from "@/lib/reminder-actions";
+import { toDateKeyTz } from "@/lib/dates";
+import { shouldSendWaterReminder } from "@/lib/water-pace";
 import { pickGymReminderCopy } from "@/lib/push-gym-reminder";
 import { formatWaterLiters, formatWaterOf } from "@/lib/water-display";
 import { WATER_DAILY_TARGET_ML } from "@/lib/water-target";
@@ -101,7 +108,9 @@ export const CAP_REMINDER_IDS: Record<ReminderKind, number> = {
   evening_summary: 9113,
 };
 
-const ALL_REMINDER_IDS = Object.values(CAP_REMINDER_IDS);
+export const CAP_CLOSE_DAY_ID = 9114;
+
+const ALL_REMINDER_IDS = [...Object.values(CAP_REMINDER_IDS), CAP_CLOSE_DAY_ID];
 
 /** Lightweight diary context for local notification copy (last cached ration day). */
 export type LocalReminderDiarySnapshot = {
@@ -199,7 +208,7 @@ export function readLocalReminderDiarySnapshot(
 
 /** Copy with optional diary context from the last cached ration day. */
 export function localReminderCopy(
-  kind: ReminderKind,
+  kind: ReminderKind | typeof CLOSE_DAY_KIND,
   snapshot?: LocalReminderDiarySnapshot | null,
 ): { title: string; body: string } {
   const s = snapshot ?? null;
@@ -346,6 +355,17 @@ export function localReminderCopy(
       return { title: "Итог недели", body: "Понедельник — короткий взгляд на прошлую неделю." };
     case "reactivation":
       return { title: "Мы рядом", body: "Без давления: можно просто открыть дневник." };
+    case "close_day":
+      if (s && s.mealCount > 0) {
+        return {
+          title: "Закрыть день",
+          body: `Сегодня ${s.totalCalories} ккал. Итог, настроение и заметка — в одном листе.`,
+        };
+      }
+      return {
+        title: "Закрыть день",
+        body: "Короткий итог дня, настроение и заметка.",
+      };
     case "gym": {
       const copy = pickGymReminderCopy({
         today: s?.date ?? new Date().toISOString().slice(0, 10),
@@ -434,11 +454,13 @@ export function toCapacitorWeekday(jsWeekday: number): number {
 
 export type CapReminderScheduleItem = {
   id: number;
-  kind: ReminderKind;
+  kind: ReminderKind | typeof CLOSE_DAY_KIND;
   title: string;
   body: string;
   hour: number;
   weekday?: number;
+  actionTypeId?: string;
+  actions?: Array<{ action: string; title: string }>;
 };
 
 export function buildCapacitorReminderSchedule(
@@ -447,7 +469,7 @@ export function buildCapacitorReminderSchedule(
   quietEnd?: number | null,
   snapshot?: LocalReminderDiarySnapshot | null,
 ): CapReminderScheduleItem[] {
-  const slots = effectiveReminderSchedule(prefs);
+  const slots = collapseReminderSchedule(prefs);
   const diary = snapshot === undefined ? readLocalReminderDiarySnapshot() : snapshot;
   const suppressGymDate = readGymReminderSuppressDate();
   const gymQuietUntil = readGymQuietUntil();
@@ -465,17 +487,35 @@ export function buildCapacitorReminderSchedule(
       if (suppressGymDate === todayIso) continue;
     }
     if (slot.kind === "unlogged_dinner" && diary && diary.mealCount > 0) continue;
+    if (slot.kind === "water_midday") {
+      if (!diary) continue;
+      if (
+        !shouldSendWaterReminder({
+          localHour: slot.hour,
+          waterMl: diary.waterMl,
+          targetMl: diary.waterTargetMl,
+        })
+      ) {
+        continue;
+      }
+    }
     const copy = localReminderCopy(slot.kind, diary);
+    const actions = reminderActions({
+      kind: slot.kind,
+      yesterdayHasMeal: false,
+    });
+    const actionTypeId = pushMealActionType(actions);
     items.push({
-      id: CAP_REMINDER_IDS[slot.kind],
+      id: slot.kind === CLOSE_DAY_KIND ? CAP_CLOSE_DAY_ID : CAP_REMINDER_IDS[slot.kind],
       kind: slot.kind,
       title: copy.title,
       body: copy.body,
       hour: slot.hour,
       ...(slot.weekday != null ? { weekday: slot.weekday } : {}),
+      ...(actionTypeId ? { actionTypeId, actions } : {}),
     });
   }
-  return items;
+  return capDailyReminders(items);
 }
 
 async function preferencesGet(key: string): Promise<string | null> {
@@ -658,6 +698,71 @@ async function cancelAllReminderNotifications(): Promise<void> {
   });
 }
 
+async function registerLocalReminderActions(localNotifications: {
+  registerActionTypes: (options: {
+    types: Array<{ id: string; actions: Array<{ id: string; title: string }> }>;
+  }) => Promise<void>;
+}): Promise<void> {
+  try {
+    await localNotifications.registerActionTypes({
+      types: [
+        { id: "cv-water", actions: [{ id: "add_water", title: "+250 мл" }] },
+        {
+          id: "cv-meal-yesterday",
+          actions: [
+            { id: "like_yesterday", title: "Как вчера" },
+            { id: "log", title: "Записать" },
+          ],
+        },
+        { id: "cv-meal-log", actions: [{ id: "log", title: "Записать" }] },
+      ],
+    });
+  } catch {
+    // Оболочка без action types открывает приложение по тапу.
+  }
+}
+
+async function runLocalReminderAction(
+  actionId: string,
+  extra: { kind?: string; url?: string } | null,
+): Promise<void> {
+  const open = () => {
+    const kind = extra?.kind;
+    const target =
+      extra?.url ||
+      (kind === CLOSE_DAY_KIND
+        ? "/ration?closeDay=1"
+        : kind && isReminderKind(kind)
+          ? reminderDeepLink(kind)
+          : "/ration");
+    const path = target.startsWith("http")
+      ? target
+      : withBasePath(target.startsWith("/") ? target : `/${target}`);
+    window.location.assign(path);
+  };
+  if (actionId === "add_water") {
+    const date = toDateKeyTz(new Date());
+    const ml = 250;
+    try {
+      const resp = await fetch(withBasePath("/api/water"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          date,
+          ml,
+          clientRequestId: pushWaterRequestId(date, ml),
+        }),
+      });
+      if (!resp.ok) open();
+      return;
+    } catch {
+      open();
+      return;
+    }
+  }
+  open();
+}
+
 export async function scheduleCapacitorLocalReminders(
   prefs?: PushReminderPrefs | null,
   quietStart?: number | null,
@@ -711,12 +816,14 @@ export async function scheduleCapacitorLocalReminders(
     if (items.length === 0) {
       return { ok: true, count: 0 };
     }
+    await registerLocalReminderActions(LocalNotifications);
     await LocalNotifications.schedule({
       notifications: items.map((item) => ({
         id: item.id,
         title: item.title,
         body: item.body,
         channelId: "reminders",
+        ...(item.actionTypeId ? { actionTypeId: item.actionTypeId } : {}),
         schedule: {
           allowWhileIdle: true,
           repeats: true,
@@ -728,7 +835,12 @@ export async function scheduleCapacitorLocalReminders(
               : {}),
           },
         },
-        extra: { kind: item.kind, source: "capacitor-local" },
+        extra: {
+          kind: item.kind,
+          source: "capacitor-local",
+          url:
+            item.kind === CLOSE_DAY_KIND ? "/ration?closeDay=1" : reminderDeepLink(item.kind),
+        },
       })),
     });
     return { ok: true, count: items.length };
@@ -928,13 +1040,9 @@ export async function subscribeLocalReminderDeepLinks(): Promise<() => void> {
     const handle = await LocalNotifications.addListener(
       "localNotificationActionPerformed",
       (event) => {
-        const kindRaw = (event.notification?.extra as { kind?: string } | undefined)?.kind;
-        if (!kindRaw || !isReminderKind(kindRaw)) return;
-        const target = reminderDeepLink(kindRaw);
-        const path = target.startsWith("http")
-          ? target
-          : withBasePath(target.startsWith("/") ? target : `/${target}`);
-        window.location.assign(path);
+        const extra = (event.notification?.extra ?? null) as { kind?: string; url?: string } | null;
+        const actionId = event.actionId ?? "";
+        void runLocalReminderAction(actionId, extra);
       },
     );
     return () => {

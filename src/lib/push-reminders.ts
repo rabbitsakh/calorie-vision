@@ -65,6 +65,8 @@ export type UserReminderContext = {
   hasLoggedWorkoutSetToday?: boolean;
   /** Gym quiet mode: a session clock is open right now — no nudges at all. */
   inWorkoutNow?: boolean;
+  /** Приёмы вчерашнего дня — кнопка «Как вчера» в пуше. */
+  yesterdayMealTypes?: string[];
 };
 
 export function resolvePushTimezone(timezone: string | null | undefined): string {

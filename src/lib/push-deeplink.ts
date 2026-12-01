@@ -50,6 +50,11 @@ export function workoutsDeepLink(): string {
   return withBasePath("/workouts");
 }
 
+/** Вечерний ритуал из пуша «Закрыть день». */
+export function closeDayLink(): string {
+  return `${withBasePath("/ration")}?closeDay=1`;
+}
+
 /** Build client path for a push notification tap. */
 export function reminderDeepLink(kind: ReminderKind): string {
   if (kind === "weekly") {

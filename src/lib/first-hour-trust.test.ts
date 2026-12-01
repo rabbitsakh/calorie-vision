@@ -107,6 +107,15 @@ test("seven day aha gates on count and seen flag", () => {
   });
 });
 
+test("итог недели после 7-го дня с регистрации, даже без семи записей", () => {
+  withStorage(() => {
+    assert.equal(shouldShowSevenDayAha(0, 6), false);
+    assert.equal(shouldShowSevenDayAha(0, 7), true);
+    markSevenDayAhaSeen();
+    assert.equal(shouldShowSevenDayAha(0, 8), false);
+  });
+});
+
 test("growth nudges wait until first week of logging", () => {
   withStorage(() => {
     cacheLoggedDaysTotal(2);

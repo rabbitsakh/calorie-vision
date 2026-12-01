@@ -6,6 +6,7 @@ import {
   ensureAdultQuietDefault,
   ensureQuietDefaultForNewUsers,
   isGamificationQuiet,
+  reconcileGamificationQuiet,
   setGamificationQuiet,
 } from "./gamification-quiet";
 
@@ -79,5 +80,13 @@ describe("gamification-quiet", () => {
     assert.equal(isGamificationQuiet(), false);
 
     delete (globalThis as { localStorage?: Storage }).localStorage;
+  });
+
+  test("при конфликте побеждает сервер, пустой профиль оставляет кэш", () => {
+    assert.equal(reconcileGamificationQuiet(false, true), true);
+    assert.equal(reconcileGamificationQuiet(true, false), false);
+    assert.equal(reconcileGamificationQuiet(false, null), false);
+    assert.equal(reconcileGamificationQuiet(null, null), true);
+    assert.equal(reconcileGamificationQuiet(null, false), false);
   });
 });

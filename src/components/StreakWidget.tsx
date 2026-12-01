@@ -7,6 +7,11 @@ import { trackStreakFreezeGoal } from "@/lib/metrika-funnel";
 import { withBasePath } from "@/lib/paths";
 import { hidePanelToday, isPanelHiddenToday, showPanelToday } from "@/lib/panel-visibility";
 import { pluralDays } from "@/lib/russian-text";
+import {
+  shouldShowStreakSaved,
+  streakSavedEvent,
+  streakShieldCopy,
+} from "@/lib/streak-shield";
 import { StreakGlyph } from "@/components/StreakIcon";
 
 const PANEL_ID = "streak";
@@ -24,6 +29,7 @@ type StreakData = {
   daysLoggedThisWeek?: number;
   daysInWeekSoFar?: number;
   weekNudge?: string | null;
+  frozenDates?: string[];
 };
 
 function streakLabel(streak: number): string {
@@ -185,6 +191,9 @@ export function StreakWidget({
                 ? `${streak} ${pluralDays(streak)} подряд`
                 : daysLoggedTotal > 0 ? "Продолжите серию сегодня" : "Начните серию сегодня"}
             </p>
+            <p className="text-xs font-semibold text-[var(--accent-ink)]" data-testid="streak-shield">
+              {streakShieldCopy(data.freezeAvailable)}
+            </p>
             <p className="text-xs text-amber-700">
               {compact && !expanded
                 ? "Календарь и заморозка — нажмите"
@@ -211,6 +220,8 @@ export function StreakWidget({
           </button>
         </div>
       </div>
+
+      <StreakSavedNote today={selectedDate} frozenDates={data.frozenDates} streak={data.streak} />
 
       {expanded ? (
         <>
@@ -332,5 +343,51 @@ export function StreakWidget({
         </>
       ) : null}
     </div>
+  );
+}
+
+const STREAK_SAVED_SEEN_KEY = "cv-streak-saved-seen";
+
+function StreakSavedNote({
+  today,
+  frozenDates,
+  streak,
+}: {
+  today: string;
+  frozenDates?: string[];
+  streak: number;
+}) {
+  const event = streakSavedEvent({ today, frozenDates: frozenDates ?? [], streak });
+  const eventDate = event?.date ?? "";
+  const [show, setShow] = useState(false);
+
+  useEffect(() => {
+    if (!eventDate) {
+      setShow(false);
+      return;
+    }
+    let seen: string | null = null;
+    try {
+      seen = localStorage.getItem(STREAK_SAVED_SEEN_KEY);
+    } catch {
+      seen = eventDate;
+    }
+    if (!shouldShowStreakSaved(seen, eventDate)) {
+      setShow(false);
+      return;
+    }
+    try {
+      localStorage.setItem(STREAK_SAVED_SEEN_KEY, eventDate);
+    } catch {
+      // показ останется до перезагрузки
+    }
+    setShow(true);
+  }, [eventDate]);
+
+  if (!show || !event) return null;
+  return (
+    <p className="mt-2 text-sm text-[var(--muted-strong)]" data-testid="streak-saved">
+      {event.text}
+    </p>
   );
 }

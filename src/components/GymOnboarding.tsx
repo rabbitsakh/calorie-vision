@@ -47,11 +47,15 @@ export function GymOnboarding({ force = false }: { force?: boolean }) {
     if (pathname.startsWith("/admin") || pathname.startsWith("/login") || pathname.startsWith("/try")) {
       return;
     }
+    const onGym = pathname === "/workouts" || pathname.startsWith("/workouts/");
+    const tour = searchParams.get("tour");
+    // Тур стартует при первом открытии «Зала», не при первом входе в приложение.
+    if (!onGym && !tour) return;
     const seen =
       readGymTourSeen(window.localStorage) || readGymTourSeen(window.sessionStorage);
-    if (!shouldShowGymTour(seen, true)) return;
+    if (!tour && !shouldShowGymTour(seen, true)) return;
     setOpen(true);
-  }, [force, pathname, status]);
+  }, [force, pathname, searchParams, status]);
 
   const step =
     GYM_TOUR_STEPS[Math.min(Math.max(index, 0), GYM_TOUR_STEPS.length - 1)] ?? GYM_TOUR_STEPS[0];
