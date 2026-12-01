@@ -1,6 +1,8 @@
 "use client";
 
 import { Fragment, useEffect, useRef, useState } from "react";
+import { triggerHaptic } from "@/lib/haptics";
+import { announce, saveErrorMessage, savedFoodMessage } from "@/lib/live-announce";
 import { formatMacro, nutritionBaseline, scaleNutritionByPortion, type NutritionValues } from "@/lib/nutrition";
 import { MEAL_TYPE_LABELS, type MealType, type RecognitionResponse } from "@/types";
 import { ConfirmDishRow } from "@/components/ConfirmDishRow";
@@ -830,10 +832,13 @@ export function FoodConfirmSheet({
         if (result.queued) {
           stopPersistingDraft({ clearDraft: true });
           onSaveQueued?.();
-          setError(`${result.error}. Сохранение в очереди — отправим, когда сеть появится.`);
+          const queued = `${result.error}. Сохранение в очереди — отправим, когда сеть появится.`;
+          setError(queued);
+          announce(saveErrorMessage(queued));
         } else {
           persistClosedRef.current = false;
           setError(result.error);
+          announce(saveErrorMessage(result.error));
         }
         return;
       }
@@ -843,6 +848,12 @@ export function FoodConfirmSheet({
       trackFirstConfirmSaveGoal();
       if (softSave) trackConfirmSaveAsIsGoal();
       stopPersistingDraft({ clearDraft: true });
+      const savedName = dishes
+        .map((dish) => dish.dishName.trim())
+        .filter(Boolean)
+        .join(", ");
+      announce(savedFoodMessage(savedName));
+      triggerHaptic();
       onSaved({
         rememberedCorrection,
         savedCount: result.savedCount,
@@ -851,7 +862,9 @@ export function FoodConfirmSheet({
       });
     } catch (err) {
       persistClosedRef.current = false;
-      setError(err instanceof Error ? err.message : "Не удалось сохранить");
+      const message = err instanceof Error ? err.message : "Не удалось сохранить";
+      setError(message);
+      announce(saveErrorMessage(message));
     } finally {
       savingRef.current = false;
       setSaving(false);

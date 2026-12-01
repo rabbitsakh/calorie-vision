@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { isReducedMotion } from "@/lib/motion-budget";
 
 type CelebrationBurstProps = {
   active: boolean;
@@ -23,11 +24,19 @@ type Particle = {
   kind: "rect" | "circle" | "ribbon";
 };
 
-const DEFAULT_COLORS = ["#5eead4", "#14b8a6", "#f59e0b", "#fbbf24", "#ffffff", "#99f6e4"];
+const DEFAULT_COLOR_VARS = [
+  "--art-burst-1",
+  "--art-burst-2",
+  "--art-burst-3",
+  "--art-burst-4",
+  "--art-burst-5",
+  "--art-burst-6",
+];
 
-function prefersReducedMotion(): boolean {
-  if (typeof window === "undefined") return true;
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function readBurstColors(names: string[]): string[] {
+  if (typeof document === "undefined") return [];
+  const style = getComputedStyle(document.documentElement);
+  return names.map((name) => style.getPropertyValue(name).trim()).filter(Boolean);
 }
 
 /**
@@ -36,7 +45,7 @@ function prefersReducedMotion(): boolean {
  */
 export function CelebrationBurst({
   active,
-  colors = DEFAULT_COLORS,
+  colors,
   className,
 }: CelebrationBurstProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -44,7 +53,9 @@ export function CelebrationBurst({
   const rafRef = useRef<number>(0);
 
   useEffect(() => {
-    if (!active || prefersReducedMotion()) return;
+    if (!active || isReducedMotion()) return;
+    const palette = colors?.length ? colors : readBurstColors(DEFAULT_COLOR_VARS);
+    if (palette.length === 0) return;
 
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -74,7 +85,7 @@ export function CelebrationBurst({
         vx: Math.cos(angle) * speed * (0.55 + Math.random()),
         vy: Math.sin(angle) * speed * 0.55 - (3 + Math.random() * 6),
         size: 3 + Math.random() * 6,
-        color: colors[i % colors.length]!,
+        color: palette[i % palette.length]!,
         life: 0,
         maxLife: 55 + Math.random() * 45,
         rotation: Math.random() * Math.PI * 2,

@@ -3177,13 +3177,20 @@ button.profile-settings__door:disabled {
    Dark-theme --muted / --accent then sit gray-on-gray (the workout count ~1:1).
    Use the same opaque card surface as the rest of the app. */
 @media (prefers-color-scheme: dark) {
-  .stats-stat-tile,
-  .stats-stat-tile--accent {
+  html:not([data-theme="light"]) .stats-stat-tile,
+  html:not([data-theme="light"]) .stats-stat-tile--accent {
     background: var(--card);
     border-color: var(--border-quiet);
     color: var(--foreground);
   }
 }
+html[data-theme="dark"] .stats-stat-tile,
+  html[data-theme="dark"] .stats-stat-tile--accent {
+    background: var(--card);
+    border-color: var(--border-quiet);
+    color: var(--foreground);
+  }
+
 
 .stats-more-toggle {
   display: flex;
@@ -7088,11 +7095,16 @@ html:has([role="dialog"]) .gym-rest-slot {
 }
 
 @media (prefers-color-scheme: dark) {
-  .gym-set-chip--warm {
+  html:not([data-theme="light"]) .gym-set-chip--warm {
     background: #3a2a12;
     color: #f6d7a2;
   }
 }
+html[data-theme="dark"] .gym-set-chip--warm {
+    background: #3a2a12;
+    color: #f6d7a2;
+  }
+
 
 .gym-force-dark .gym-set-chip--warm {
   background: #3a2a12;
@@ -7315,24 +7327,38 @@ html:has([role="dialog"]) .gym-rest-slot {
 .gym-preview__tabs .mobile-tab-bar__link:nth-child(2) .mobile-tab-bar__icon {
   background: rgba(13, 115, 119, 0.14);
 }@media (prefers-color-scheme: dark) {
-.gym-hub-scene,
-  .gym-session-scene,
-  .gym-force-dark {
+  html:not([data-theme="light"]) .gym-hub-scene,
+  html:not([data-theme="light"]) .gym-session-scene,
+  html:not([data-theme="light"]) .gym-force-dark {
     background: var(--panel-wash);
   }
-
-  .gym-session-scene .gym-finish,
-  .gym-force-dark .gym-finish {
+  html:not([data-theme="light"]) .gym-session-scene .gym-finish,
+  html:not([data-theme="light"]) .gym-force-dark .gym-finish {
     color: var(--on-accent);
     background: var(--accent-fill);
   }
-
-  .gym-plane,
-  .gym-session-scene .gym-plane,
-  .gym-hub-scene .gym-plane {
+  html:not([data-theme="light"]) .gym-plane,
+  html:not([data-theme="light"]) .gym-session-scene .gym-plane,
+  html:not([data-theme="light"]) .gym-hub-scene .gym-plane {
     background: rgba(19, 33, 30, 0.72);
   }
 }
+html[data-theme="dark"] .gym-hub-scene,
+  html[data-theme="dark"] .gym-session-scene,
+  html[data-theme="dark"] .gym-force-dark {
+    background: var(--panel-wash);
+  }
+html[data-theme="dark"] .gym-session-scene .gym-finish,
+  html[data-theme="dark"] .gym-force-dark .gym-finish {
+    color: var(--on-accent);
+    background: var(--accent-fill);
+  }
+html[data-theme="dark"] .gym-plane,
+  html[data-theme="dark"] .gym-session-scene .gym-plane,
+  html[data-theme="dark"] .gym-hub-scene .gym-plane {
+    background: rgba(19, 33, 30, 0.72);
+  }
+
 
 
 .gym-tour {
@@ -7714,40 +7740,66 @@ html:has(.onboarding-screen) .bottom-composer {
   padding: var(--space-5) var(--space-4) calc(var(--space-5) + env(safe-area-inset-bottom));
   box-shadow: var(--shadow-sheet);
 }@media (prefers-color-scheme: dark) {
-.border-amber-100,
-  .border-amber-200,
-  .border-amber-300 {
+  html:not([data-theme="light"]) .border-amber-100,
+  html:not([data-theme="light"]) .border-amber-200,
+  html:not([data-theme="light"]) .border-amber-300 {
     border-color: color-mix(in srgb, var(--warn) 45%, transparent);
   }
-
-  .bg-red-50,
-  .bg-red-100,
-  .hover\:bg-red-50:hover {
+  html:not([data-theme="light"]) .bg-red-50,
+  html:not([data-theme="light"]) .bg-red-100,
+  html:not([data-theme="light"]) .hover\:bg-red-50:hover {
     background-color: var(--danger-soft);
   }
-
-  .border-red-100,
-  .border-red-200,
-  .border-red-300 {
+  html:not([data-theme="light"]) .border-red-100,
+  html:not([data-theme="light"]) .border-red-200,
+  html:not([data-theme="light"]) .border-red-300 {
     border-color: color-mix(in srgb, var(--danger) 40%, transparent);
   }
-
-  .bg-teal-50,
-  .bg-teal-50\/80,
-  .bg-emerald-50,
-  .bg-sky-50,
-  .bg-cyan-50 {
+  html:not([data-theme="light"]) .bg-teal-50,
+  html:not([data-theme="light"]) .bg-teal-50\/80,
+  html:not([data-theme="light"]) .bg-emerald-50,
+  html:not([data-theme="light"]) .bg-sky-50,
+  html:not([data-theme="light"]) .bg-cyan-50 {
     background-color: var(--accent-soft);
   }
-
-  .text-teal-900,
-  .text-teal-800,
-  .text-emerald-900,
-  .text-sky-900,
-  .text-sky-800 {
+  html:not([data-theme="light"]) .text-teal-900,
+  html:not([data-theme="light"]) .text-teal-800,
+  html:not([data-theme="light"]) .text-emerald-900,
+  html:not([data-theme="light"]) .text-sky-900,
+  html:not([data-theme="light"]) .text-sky-800 {
     color: var(--accent-ink);
   }
 }
+html[data-theme="dark"] .border-amber-100,
+  html[data-theme="dark"] .border-amber-200,
+  html[data-theme="dark"] .border-amber-300 {
+    border-color: color-mix(in srgb, var(--warn) 45%, transparent);
+  }
+html[data-theme="dark"] .bg-red-50,
+  html[data-theme="dark"] .bg-red-100,
+  html[data-theme="dark"] .hover\:bg-red-50:hover {
+    background-color: var(--danger-soft);
+  }
+html[data-theme="dark"] .border-red-100,
+  html[data-theme="dark"] .border-red-200,
+  html[data-theme="dark"] .border-red-300 {
+    border-color: color-mix(in srgb, var(--danger) 40%, transparent);
+  }
+html[data-theme="dark"] .bg-teal-50,
+  html[data-theme="dark"] .bg-teal-50\/80,
+  html[data-theme="dark"] .bg-emerald-50,
+  html[data-theme="dark"] .bg-sky-50,
+  html[data-theme="dark"] .bg-cyan-50 {
+    background-color: var(--accent-soft);
+  }
+html[data-theme="dark"] .text-teal-900,
+  html[data-theme="dark"] .text-teal-800,
+  html[data-theme="dark"] .text-emerald-900,
+  html[data-theme="dark"] .text-sky-900,
+  html[data-theme="dark"] .text-sky-800 {
+    color: var(--accent-ink);
+  }
+
 /* Day chest — same card surface as the rest of «Сегодня». */
 .leaf-strip {
   display: grid;

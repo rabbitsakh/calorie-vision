@@ -430,7 +430,7 @@ export function ShoppingListPanel({ selectedDate, embedded = false }: ShoppingLi
                           {item.name}
                         </span>
                         {allergenHits.length > 0 && !item.checked ? (
-                          <span className="mt-0.5 block text-[11px] leading-snug text-amber-800">
+                          <span className="mt-0.5 block text-[length:var(--type-caption-size)] leading-snug text-amber-800">
                             Возможно: {allergenHits.map((id) => allergenLabel(id)).join(", ")}
                           </span>
                         ) : null}
@@ -439,7 +439,7 @@ export function ShoppingListPanel({ selectedDate, embedded = false }: ShoppingLi
                     {item.sourceDate ? (
                       <Link
                         href={withBasePath(`/ration?date=${encodeURIComponent(item.sourceDate)}`)}
-                        className="mt-0.5 shrink-0 text-[11px] font-medium text-[var(--accent-ink)] underline-offset-2 hover:underline"
+                        className="mt-0.5 shrink-0 text-[length:var(--type-caption-size)] font-medium text-[var(--accent-ink)] underline-offset-2 hover:underline"
                       >
                         {formatDateShort(item.sourceDate)}
                       </Link>
@@ -458,7 +458,7 @@ export function ShoppingListPanel({ selectedDate, embedded = false }: ShoppingLi
             </ul>
           )}
 
-          <p className="text-[11px] text-[var(--muted)]">
+          <p className="text-[length:var(--type-caption-size)] text-[var(--muted)]">
             Синхронизируется между устройствами при входе.
           </p>
         </div>

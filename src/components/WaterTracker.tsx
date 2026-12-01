@@ -201,7 +201,7 @@ export function WaterTracker({
                 {formatWaterOf(totalMl, target)}
               </span>
             </p>
-            <p className="text-[11px] text-[var(--muted)]">
+            <p className="text-[length:var(--type-caption-size)] text-[var(--muted)]">
               {done
                 ? "Норма выполнена"
                 : remaining > 0

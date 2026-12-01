@@ -3,6 +3,13 @@ import { Prisma } from "@prisma/client";
 import { requireSession } from "@/lib/auth-session";
 import { prisma } from "@/lib/prisma";
 import {
+  mergeUiPrefs,
+  parseThemeChoice,
+  readHapticsFromUiPrefs,
+  readReduceMotionFromUiPrefs,
+  readThemeFromUiPrefs,
+} from "@/lib/ui-prefs";
+import {
   mergeWaterPresetsIntoUiPrefs,
   readWaterPresetsFromUiPrefs,
   validateWaterPresets,
@@ -21,6 +28,9 @@ export async function GET() {
     });
     return NextResponse.json({
       waterPresetsMl: readWaterPresetsFromUiPrefs(user?.uiPrefsJson),
+      theme: readThemeFromUiPrefs(user?.uiPrefsJson),
+      haptics: readHapticsFromUiPrefs(user?.uiPrefsJson),
+      reduceMotion: readReduceMotionFromUiPrefs(user?.uiPrefsJson),
     });
   } catch (error) {
     console.error("GET /api/ui-prefs", error);
@@ -33,22 +43,63 @@ export async function PUT(request: NextRequest) {
     const { session, response } = await requireSession();
     if (response) return response;
 
-    const body = (await request.json()) as { waterPresetsMl?: unknown };
-    const parsed = validateWaterPresets(body.waterPresetsMl);
-    if (!parsed.ok) {
-      return NextResponse.json({ error: parsed.error }, { status: 400 });
+    const body = (await request.json()) as {
+      waterPresetsMl?: unknown;
+      theme?: unknown;
+      haptics?: unknown;
+      reduceMotion?: unknown;
+    };
+    const hasWater = "waterPresetsMl" in body;
+    const hasTheme = "theme" in body;
+    const hasHaptics = "haptics" in body;
+    const hasMotion = "reduceMotion" in body;
+    if (!hasWater && !hasTheme && !hasHaptics && !hasMotion) {
+      return NextResponse.json({ error: "Нет настроек для сохранения" }, { status: 400 });
+    }
+
+    let presets: number[] | null = null;
+    if (hasWater) {
+      const parsed = validateWaterPresets(body.waterPresetsMl);
+      if (!parsed.ok) {
+        return NextResponse.json({ error: parsed.error }, { status: 400 });
+      }
+      presets = parsed.presets;
+    }
+    const theme = hasTheme ? parseThemeChoice(body.theme) : null;
+    if (hasTheme && !theme) {
+      return NextResponse.json({ error: "Тема: системная, светлая или тёмная" }, { status: 400 });
+    }
+    if (hasHaptics && typeof body.haptics !== "boolean") {
+      return NextResponse.json({ error: "Вибрация: да или нет" }, { status: 400 });
+    }
+    if (hasMotion && typeof body.reduceMotion !== "boolean") {
+      return NextResponse.json({ error: "Движение: да или нет" }, { status: 400 });
     }
 
     const current = await prisma.user.findUnique({
       where: { id: session.user.id },
       select: { uiPrefsJson: true },
     });
-    const next = mergeWaterPresetsIntoUiPrefs(current?.uiPrefsJson, parsed.presets);
+    let next = hasWater && presets
+      ? mergeWaterPresetsIntoUiPrefs(current?.uiPrefsJson, presets)
+      : hasWater
+        ? mergeWaterPresetsIntoUiPrefs(current?.uiPrefsJson, [])
+        : current?.uiPrefsJson;
+    next = mergeUiPrefs(next, {
+      theme: theme ?? undefined,
+      haptics: hasHaptics ? (body.haptics as boolean) : undefined,
+      reduceMotion: hasMotion ? (body.reduceMotion as boolean) : undefined,
+    });
     await prisma.user.update({
       where: { id: session.user.id },
       data: { uiPrefsJson: next as Prisma.InputJsonValue },
     });
-    return NextResponse.json({ waterPresetsMl: parsed.presets.length > 0 ? parsed.presets : null });
+    return NextResponse.json({
+      waterPresetsMl: readWaterPresetsFromUiPrefs(next),
+      theme: readThemeFromUiPrefs(next),
+      haptics: readHapticsFromUiPrefs(next),
+      reduceMotion: readReduceMotionFromUiPrefs(next),
+    });
   } catch (error) {
     console.error("PUT /api/ui-prefs", error);
     return NextResponse.json({ error: "Не удалось сохранить настройки" }, { status: 500 });

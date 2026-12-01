@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { createPortal } from "react-dom";
+import { Sheet } from "@/components/ds/ui";
+import { triggerHaptic } from "@/lib/haptics";
+import { addedWaterMessage, announce, saveErrorMessage } from "@/lib/live-announce";
 import { toDateKeyTz } from "@/lib/dates";
 import { trackWaterLoggedGoal } from "@/lib/metrika-funnel";
 import { notifyWaterLogged, OPEN_WATER_QUICK_EVENT } from "@/lib/open-water-quick";
@@ -98,15 +100,6 @@ export function WaterQuickSheet() {
     return subscribeWaterDraftQueue(sync);
   }, [open, dateKey]);
 
-  useEffect(() => {
-    if (!open) return;
-    function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpen(false);
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
-
   const close = useCallback(() => setOpen(false), []);
 
   async function add(ml: number) {
@@ -132,6 +125,8 @@ export function WaterQuickSheet() {
           setEntries((prev) => [...prev, { id: data.entry!.id, ml, createdAt: new Date().toISOString() }]);
         }
         setDoneMsg(formatWaterDelta(ml));
+        announce(addedWaterMessage(ml));
+        triggerHaptic();
         return;
       }
       const draftId = enqueueWaterDraft(dateKey, ml, clientRequestId);
@@ -141,6 +136,8 @@ export function WaterQuickSheet() {
       rememberUsed(ml);
       showWaterUndo({ ml, date: dateKey, draftId });
       setDoneMsg("Нет сети — вода в офлайн-очереди");
+      announce(saveErrorMessage("Нет сети — вода в офлайн-очереди"));
+      triggerHaptic();
     } catch {
       const draftId = enqueueWaterDraft(dateKey, ml, clientRequestId);
       setTotalMl((value) => value + ml);
@@ -149,6 +146,8 @@ export function WaterQuickSheet() {
       rememberUsed(ml);
       showWaterUndo({ ml, date: dateKey, draftId });
       setDoneMsg("Нет сети — вода в офлайн-очереди");
+      announce(saveErrorMessage("Нет сети — вода в офлайн-очереди"));
+      triggerHaptic();
     } finally {
       setLoading(false);
     }
@@ -196,41 +195,24 @@ export function WaterQuickSheet() {
     setEditError(null);
   }
 
-  if (!open || !mounted) return null;
+  if (!mounted) return null;
 
   const pct = Math.min(100, Math.round((totalMl / Math.max(1, target)) * 100));
   const done = pct >= 100;
   const remaining = Math.max(0, target - totalMl);
   const glasses = [...entries].reverse();
 
-  return createPortal(
-    <div
-      className="fixed inset-0 z-[80] flex items-end justify-center bg-[var(--scrim)] p-0 pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] sm:items-center sm:p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="water-quick-title"
-      onClick={close}
+  return (
+    <Sheet
+      open={open}
+      onClose={close}
+      title="Вода сегодня"
+      hint="Быстрая запись из «+»"
+      aboveTabs
+      centerOnWide
+      zIndex={80}
     >
-      <div
-        className="food-add-sheet flex w-full max-w-md flex-col overflow-hidden rounded-t-3xl shadow-xl sm:rounded-3xl"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="flex items-center justify-between gap-3 border-b border-[var(--border-hairline)] px-4 py-3.5">
-          <div className="min-w-0">
-            <p
-              id="water-quick-title"
-              className="font-display text-[1.05rem] font-semibold tracking-tight text-[var(--foreground)]"
-            >
-              Вода сегодня
-            </p>
-            <p className="mt-0.5 text-xs text-[var(--muted)]">Быстрая запись из «+»</p>
-          </div>
-          <button type="button" className="btn-quiet min-h-11 text-sm text-[var(--muted)]" onClick={close}>
-            Закрыть
-          </button>
-        </div>
-
-        <div className="flex max-h-[70vh] flex-col gap-3 overflow-y-auto p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
+      <div className="flex flex-col gap-3">
           <div className="rounded-2xl border border-[var(--border-quiet)] bg-[var(--accent-water-soft)] px-4 py-3">
             <p className="text-sm font-semibold text-[var(--accent-ink)]">
               {formatWaterOf(totalMl, target)}
@@ -325,9 +307,7 @@ export function WaterQuickSheet() {
           ) : (
             <p className="text-xs text-[var(--muted)]">Стаканов за сегодня пока нет</p>
           )}
-        </div>
       </div>
-    </div>,
-    document.body,
+    </Sheet>
   );
 }

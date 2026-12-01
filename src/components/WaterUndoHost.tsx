@@ -6,6 +6,7 @@ import { notifyWaterLogged } from "@/lib/open-water-quick";
 import { withBasePath } from "@/lib/paths";
 import { applyOptimisticWater, setOptimisticWaterTotal } from "@/lib/ration-day-cache-optimistic";
 import { removeWaterDraft } from "@/lib/water-draft-queue";
+import { announce, cancelledMessage } from "@/lib/live-announce";
 import { planWaterUndo, WATER_UNDO_MS, waterCacheAfterUndo, waterUndoLabel } from "@/lib/water-undo";
 
 export type WaterUndoInput = {
@@ -80,6 +81,7 @@ async function applyWaterUndo(undo: PendingUndo, kind: "server" | "queue"): Prom
     removeWaterDraft(undo.draftId);
     applyOptimisticWater(undo.date, -undo.ml);
     notifyWaterLogged();
+    announce(cancelledMessage());
     return;
   }
   if (!undo.serverId) return;
@@ -90,6 +92,7 @@ async function applyWaterUndo(undo: PendingUndo, kind: "server" | "queue"): Prom
       body: JSON.stringify({ id: undo.serverId }),
     });
     if (!resp.ok) return;
+    announce(cancelledMessage());
     const data = (await resp.json()) as { totalMl?: number; target?: number; date?: string };
     const date = data.date || undo.date;
     if (typeof data.totalMl === "number") {

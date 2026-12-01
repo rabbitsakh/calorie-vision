@@ -83,11 +83,11 @@ export function RewardArt({
 
 function renderFrameBody(key: string) {
   const tones: Record<string, { ring: string; wash: string; bead: string }> = {
-    frame_teal: { ring: "#0d7377", wash: "#99f6e4", bead: "#134e4a" },
-    frame_amber: { ring: "#d97706", wash: "#fde68a", bead: "#92400e" },
-    frame_mint: { ring: "#059669", wash: "#a7f3d0", bead: "#065f46" },
-    frame_sky: { ring: "#0284c7", wash: "#bae6fd", bead: "#075985" },
-    frame_fest: { ring: "#c2410c", wash: "#fed7aa", bead: "#9a3412" },
+    frame_teal: { ring: "var(--art-c-0d7377)", wash: "var(--art-c-99f6e4)", bead: "var(--art-c-134e4a)" },
+    frame_amber: { ring: "var(--art-c-d97706)", wash: "var(--art-c-fde68a)", bead: "var(--art-c-92400e)" },
+    frame_mint: { ring: "var(--art-c-059669)", wash: "var(--art-c-a7f3d0)", bead: "var(--art-c-065f46)" },
+    frame_sky: { ring: "var(--art-c-0284c7)", wash: "var(--art-c-bae6fd)", bead: "var(--art-c-075985)" },
+    frame_fest: { ring: "var(--art-c-c2410c)", wash: "var(--art-c-fed7aa)", bead: "var(--art-c-9a3412)" },
   };
   const t = tones[key] ?? tones.frame_teal!;
   return (
@@ -114,14 +114,14 @@ function renderCheerBody(key: string) {
   // Soft speech bubble + accent mark — shared language, tint by key
   const accent =
     key === "cheer_festive" || key === "cheer_collector"
-      ? "#d97706"
+      ? "var(--art-c-d97706)"
       : key === "cheer_streak" || key === "cheer_week"
-        ? "#0d7377"
-        : "#14919b";
+        ? "var(--art-c-0d7377)"
+        : "var(--art-c-14919b)";
   return (
     <>
-      <rect x="5" y="7" width="30" height="20" rx="10" fill="#ecfdf8" stroke={accent} strokeWidth="1.8" />
-      <path d="M14 27 L11 34 L20 27 Z" fill="#ecfdf8" stroke={accent} strokeWidth="1.8" strokeLinejoin="round" />
+      <rect x="5" y="7" width="30" height="20" rx="10" fill="var(--art-c-ecfdf8)" stroke={accent} strokeWidth="1.8" />
+      <path d="M14 27 L11 34 L20 27 Z" fill="var(--art-c-ecfdf8)" stroke={accent} strokeWidth="1.8" strokeLinejoin="round" />
       <circle cx="15" cy="17" r="1.6" fill={accent} />
       <circle cx="20" cy="17" r="1.6" fill={accent} />
       <circle cx="25" cy="17" r="1.6" fill={accent} />

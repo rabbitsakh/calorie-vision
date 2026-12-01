@@ -195,7 +195,7 @@ export function BadgesPanel() {
                       <p className="mt-0.5 text-xs text-[var(--muted)]">{badge.description}</p>
                       {progress ? (
                         <div className="mt-2">
-                          <div className="flex justify-between text-[10px] font-medium tabular-nums text-[var(--muted)]">
+                          <div className="flex justify-between text-[length:var(--type-caption-size)] font-medium tabular-nums text-[var(--muted)]">
                             <span>
                               {progress.current}/{progress.target}
                             </span>

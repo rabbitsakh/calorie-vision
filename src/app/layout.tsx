@@ -2,6 +2,10 @@ import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { AppVersion } from "@/components/AppVersion";
 import { InfiniteMotionGate } from "@/components/InfiniteMotionGate";
+import { LiveAnnouncer } from "@/components/ds/ui";
+import { MotionBudgetHost } from "@/components/MotionBudgetHost";
+import { ThemeSync } from "@/components/ThemeSync";
+import { themeBootSource } from "@/lib/ui-prefs";
 import { PageFallback } from "@/components/PageFallback";
 import { CookieConsentBanner } from "@/components/CookieConsentBanner";
 import { ServiceWorkerRegistrar } from "@/components/ServiceWorkerRegistrar";
@@ -106,8 +110,9 @@ export default function RootLayout({
   );
 
   return (
-    <html lang="ru" className={`${bodyFont.variable} ${displayFont.variable}`}>
+    <html lang="ru" className={`${bodyFont.variable} ${displayFont.variable}`} suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: themeBootSource() }} />
         {/* Yandex / browsers: SVG + 120×120 PNG + classic favicon.ico */}
         <link rel="icon" href="/favicon.ico" sizes="any" />
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -118,6 +123,9 @@ export default function RootLayout({
       <body className={bodyFont.className}>
         <Providers>
           <InfiniteMotionGate />
+          <ThemeSync />
+          <MotionBudgetHost />
+          <LiveAnnouncer />
           <Suspense fallback={<PageFallback />}>{children}</Suspense>
         </Providers>
         {metrikaId ? <YandexMetrikaGate counterId={metrikaId} /> : null}

@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { triggerHaptic } from "@/lib/haptics";
 import { openChest } from "@/lib/chest-client";
+import { isReducedMotion, setChestCeremony } from "@/lib/motion-budget";
 import { playChestCue, stopChestAudio } from "@/lib/chest-sfx";
 import { CHEST_ODDS_LINE, type LeafPublic, type LeafRarity } from "@/lib/leaf-chest";
 import { lootGlyph } from "@/lib/rewards";
@@ -32,48 +34,48 @@ type ChestPaint = {
 
 const CHEST_PAINT: Record<ChestLook, ChestPaint> = {
   common: {
-    bodyA: "#d7a15a",
-    bodyB: "#6d4124",
-    side: "#4a2c16",
-    metalA: "#f2f3f5",
-    metalB: "#7e868f",
-    lidA: "#f0c27a",
-    lidB: "#a56a34",
-    gem: "#d5dbe3",
-    gem2: "#b7c0ca",
+    bodyA: "var(--art-c-d7a15a)",
+    bodyB: "var(--art-c-6d4124)",
+    side: "var(--art-c-4a2c16)",
+    metalA: "var(--art-c-f2f3f5)",
+    metalB: "var(--art-c-7e868f)",
+    lidA: "var(--art-c-f0c27a)",
+    lidB: "var(--art-c-a56a34)",
+    gem: "var(--art-c-d5dbe3)",
+    gem2: "var(--art-c-b7c0ca)",
   },
   rare: {
-    bodyA: "#4c8fe0",
-    bodyB: "#1a3f86",
-    side: "#102a58",
-    metalA: "#f7fbff",
-    metalB: "#a9b6c6",
-    lidA: "#9ec8f8",
-    lidB: "#2a62b4",
-    gem: "#e7f2ff",
-    gem2: "#9ec4ff",
+    bodyA: "var(--art-c-4c8fe0)",
+    bodyB: "var(--art-c-1a3f86)",
+    side: "var(--art-c-102a58)",
+    metalA: "var(--art-c-f7fbff)",
+    metalB: "var(--art-c-a9b6c6)",
+    lidA: "var(--art-c-9ec8f8)",
+    lidB: "var(--art-c-2a62b4)",
+    gem: "var(--art-c-e7f2ff)",
+    gem2: "var(--art-c-9ec4ff)",
   },
   epic: {
-    bodyA: "#8b5cf6",
-    bodyB: "#43158a",
-    side: "#2a0d58",
-    metalA: "#f6edff",
-    metalB: "#c4b0e0",
-    lidA: "#c4a6ff",
-    lidB: "#6d3cc4",
-    gem: "#f0e4ff",
-    gem2: "#d7b8ff",
+    bodyA: "var(--art-c-8b5cf6)",
+    bodyB: "var(--art-c-43158a)",
+    side: "var(--art-c-2a0d58)",
+    metalA: "var(--art-c-f6edff)",
+    metalB: "var(--art-c-c4b0e0)",
+    lidA: "var(--art-c-c4a6ff)",
+    lidB: "var(--art-c-6d3cc4)",
+    gem: "var(--art-c-f0e4ff)",
+    gem2: "var(--art-c-d7b8ff)",
   },
   gold: {
-    bodyA: "#ffd56a",
-    bodyB: "#c48412",
-    side: "#8a5608",
-    metalA: "#fff8dc",
-    metalB: "#e2b84a",
-    lidA: "#ffe7a3",
-    lidB: "#e0a820",
-    gem: "#ff4d6d",
-    gem2: "#7ee7ff",
+    bodyA: "var(--art-c-ffd56a)",
+    bodyB: "var(--art-c-c48412)",
+    side: "var(--art-c-8a5608)",
+    metalA: "var(--art-c-fff8dc)",
+    metalB: "var(--art-c-e2b84a)",
+    lidA: "var(--art-c-ffe7a3)",
+    lidB: "var(--art-c-e0a820)",
+    gem: "var(--art-c-ff4d6d)",
+    gem2: "var(--art-c-7ee7ff)",
   },
 };
 
@@ -102,7 +104,7 @@ type OpenedReward = {
 };
 
 function prefersReducedMotion(): boolean {
-  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  return isReducedMotion();
 }
 
 function rarityHeading(look: ChestLook, fallback: string): string {
@@ -165,25 +167,25 @@ export function ChestArt({ look }: { look: ChestLook }) {
           <stop offset="1" stopColor={paint.side} />
         </linearGradient>
       </defs>
-      <ellipse cx="54" cy="100" rx="36" ry="5" fill="#000" opacity="0.35" />
+      <ellipse cx="54" cy="100" rx="36" ry="5" fill="var(--art-c-000000)" opacity="0.35" />
       <path d="M78 40 104 32v40L78 82Z" fill={`url(#${id}-side)`} />
       <path d="M78 40 104 32 98 24 72 31Z" fill={paint.bodyA} opacity="0.85" />
       <g className="leaf-chest-lid">
         <path d="M14 40 72 31 98 24 28 32Z" fill={paint.lidA} />
-        <path d="M14 40h64v12c0 2-1.6 3.4-3.4 3.4H17.4A3.4 3.4 0 0 1 14 52Z" fill={`url(#${id}-lid)`} stroke="#1a120c" strokeWidth="1.2" />
+        <path d="M14 40h64v12c0 2-1.6 3.4-3.4 3.4H17.4A3.4 3.4 0 0 1 14 52Z" fill={`url(#${id}-lid)`} stroke="var(--art-c-1a120c)" strokeWidth="1.2" />
         <path d="M30 38h5v17h-5Z" fill={`url(#${id}-metal)`} />
         <path d="M62 36h5v19h-5Z" fill={`url(#${id}-metal)`} />
-        <path d="M46 20 54 26.5 46 33 38 26.5Z" fill={paint.gem} stroke="#1a120c" strokeWidth="0.6" />
+        <path d="M46 20 54 26.5 46 33 38 26.5Z" fill={paint.gem} stroke="var(--art-c-1a120c)" strokeWidth="0.6" />
         {look === "gold" ? (
           <>
             <circle cx="34" cy="27" r="2.2" fill={paint.gem2} />
-            <circle cx="58" cy="25" r="2.2" fill="#fff" />
+            <circle cx="58" cy="25" r="2.2" fill="var(--art-c-ffffff)" />
           </>
         ) : null}
         <circle cx="22" cy="46" r="1.7" fill={paint.metalA} />
         <circle cx="70" cy="46" r="1.7" fill={paint.metalA} />
       </g>
-      <path d="M14 52h64v28c0 3.2-2.6 5.6-5.6 5.6H19.6A5.6 5.6 0 0 1 14 80Z" fill={`url(#${id}-body)`} stroke="#1a120c" strokeWidth="1.4" />
+      <path d="M14 52h64v28c0 3.2-2.6 5.6-5.6 5.6H19.6A5.6 5.6 0 0 1 14 80Z" fill={`url(#${id}-body)`} stroke="var(--art-c-1a120c)" strokeWidth="1.4" />
       <path d="M20 66h52" stroke="rgba(255,255,255,0.28)" strokeWidth="1.4" />
       <path d="M30 52h5.2v33.6H30Z" fill={`url(#${id}-metal)`} />
       <path d="M62 52h5.2v33.6H62Z" fill={`url(#${id}-metal)`} />
@@ -342,7 +344,13 @@ export function LeafChestStrip({
     [],
   );
 
+  useEffect(() => {
+    setChestCeremony(showCeremony);
+    return () => setChestCeremony(false);
+  }, [showCeremony]);
+
   const beginCeremony = (next: OpenedReward) => {
+    triggerHaptic();
     const reduced = prefersReducedMotion();
     setReduceMotion(reduced);
     setSheet(false);

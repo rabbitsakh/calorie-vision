@@ -32,7 +32,7 @@ export function LeverStreakStrip({ className = "" }: { className?: string }) {
       {items.map(({ name, streak }) => (
         <span
           key={`${name}-${streak.lever}`}
-          className="inline-flex max-w-full items-center gap-1 rounded-lg border border-[var(--border-quiet)] bg-white/80 px-2 py-1 text-[11px] font-semibold text-[var(--accent-ink)]"
+          className="inline-flex max-w-full items-center gap-1 rounded-lg border border-[var(--border-quiet)] bg-white/80 px-2 py-1 text-[length:var(--type-caption-size)] font-semibold text-[var(--accent-ink)]"
           title={`${name}: ${LEVER_LABEL[streak.lever] ?? streak.lever} ${streak.hitStreak}× подряд`}
         >
           <span className="truncate">{name}</span>

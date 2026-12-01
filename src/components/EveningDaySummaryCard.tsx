@@ -102,7 +102,7 @@ export function EveningDaySummaryView({
           <h2 className="font-display text-base font-semibold tracking-tight text-[var(--accent-ink)]">
             Итог дня
           </h2>
-          <p className="mt-0.5 text-[11px] leading-snug text-[var(--muted)]">С 18:00 · без оценок</p>
+          <p className="mt-0.5 text-[length:var(--type-caption-size)] leading-snug text-[var(--muted)]">С 18:00 · без оценок</p>
         </div>
         {onHide ? (
           <button type="button" className="btn-quiet shrink-0 text-[var(--muted)]" onClick={onHide}>
@@ -121,7 +121,7 @@ export function EveningDaySummaryView({
             key={stat.key}
             className="min-w-0 rounded-[var(--radius-sm)] bg-[var(--card)]/75 px-2 py-1.5"
           >
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--muted)]">
+            <p className="text-[length:var(--type-caption-size)] font-semibold uppercase tracking-wide text-[var(--muted)]">
               <span className="sr-only">{stat.label}</span>
               <span aria-hidden>{stat.short}</span>
             </p>
@@ -148,7 +148,7 @@ export function EveningDaySummaryView({
 
       {summary.suggestions.length > 0 ? (
         <div className="mt-2.5">
-          <p className="mb-1.5 text-[11px] font-semibold text-[var(--muted)]">Можно добрать</p>
+          <p className="mb-1.5 text-[length:var(--type-caption-size)] font-semibold text-[var(--muted)]">Можно добрать</p>
           <div className="flex flex-col gap-1.5">
             {summary.suggestions.map((item) => (
               <button

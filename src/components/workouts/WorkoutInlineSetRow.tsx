@@ -188,7 +188,7 @@ export function WorkoutInlineSetRow({
             type="button"
             title={`${SET_TYPE_LABELS[set.setType]} — сменить тип`}
             disabled={busy}
-            className="shrink-0 rounded bg-[var(--accent-soft)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--muted-strong)] disabled:opacity-50"
+            className="shrink-0 rounded bg-[var(--accent-soft)] px-1.5 py-0.5 text-[length:var(--type-caption-size)] font-bold text-[var(--muted-strong)] disabled:opacity-50"
             onClick={onCycleType}
           >
             {SET_TYPE_SHORT[set.setType]}
@@ -210,7 +210,7 @@ export function WorkoutInlineSetRow({
             </span>
           ) : null}
           {pending ? (
-            <span className="ml-1.5 rounded bg-amber-200/80 px-1.5 py-0.5 text-[10px] font-semibold text-amber-950">
+            <span className="ml-1.5 rounded bg-amber-200/80 px-1.5 py-0.5 text-[length:var(--type-caption-size)] font-semibold text-amber-950">
               на устройстве
             </span>
           ) : null}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useState } from "react";
-import { createPortal } from "react-dom";
+import { Sheet } from "@/components/ds/ui";
 import { compressImageFileForUpload } from "@/lib/client-image-compress";
 import { withBasePath } from "@/lib/paths";
 
@@ -26,15 +26,6 @@ export function BugReportSheet({ open, onClose }: Props) {
   useEffect(() => {
     setMounted(true);
   }, []);
-
-  useEffect(() => {
-    if (!open) return;
-    function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape" && !busy) onClose();
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, busy, onClose]);
 
   useEffect(() => {
     if (!file) {
@@ -113,23 +104,21 @@ export function BugReportSheet({ open, onClose }: Props) {
     }
   }
 
-  if (!open || !mounted || typeof document === "undefined") return null;
+  if (!mounted || typeof document === "undefined") return null;
 
-  const overlay = (
-    <div
-      className="fixed inset-0 z-[70] flex flex-col justify-end bg-[var(--scrim)]"
-      role="presentation"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) close();
-      }}
+  return (
+    <Sheet
+      open={open}
+      onClose={close}
+      title="Сообщить об ошибке"
+      labelledBy={titleId}
+      hideTitle
+      dismissable={!busy}
+      plain
+      panelClassName="bg-[var(--surface-panel)]"
+      zIndex={70}
     >
-      <div
-        className="flex max-h-[min(92dvh,920px)] w-full flex-col overflow-hidden rounded-t-2xl bg-[var(--surface-panel)] px-3 pt-2 sm:px-4 sm:pt-3"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-      >
-        <div className="mx-auto mb-2 h-1 w-10 shrink-0 rounded-full bg-[var(--border-quiet)]" aria-hidden />
+      <div className="flex max-h-[min(84dvh,840px)] flex-col px-3 sm:px-4">
         <div className="flex items-start justify-between gap-3 pb-2">
           <div className="min-w-0">
             <p id={titleId} className="confirm-family-skim !mb-0.5">
@@ -170,7 +159,7 @@ export function BugReportSheet({ open, onClose }: Props) {
 
               <div className="flex flex-col gap-1.5">
                 <span className="text-sm font-semibold text-[var(--ink)]">Скриншот (необязательно)</span>
-                <p className="text-[11px] text-[var(--muted)]">
+                <p className="text-[length:var(--type-caption-size)] text-[var(--muted)]">
                   Выберите снимок из галереи (не камера) — например скрин экрана с ошибкой.
                 </p>
                 <input
@@ -218,8 +207,6 @@ export function BugReportSheet({ open, onClose }: Props) {
           )}
         </div>
       </div>
-    </div>
+    </Sheet>
   );
-
-  return createPortal(overlay, document.documentElement);
 }

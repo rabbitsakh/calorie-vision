@@ -77,7 +77,7 @@ export default function InstallPage() {
             Скачать APK
           </ApkDownloadLink>
         </div>
-        <p className="mt-2 text-[11px] leading-relaxed text-[var(--muted)]">
+        <p className="mt-2 text-[length:var(--type-caption-size)] leading-relaxed text-[var(--muted)]">
           Файл: <code className="text-[var(--muted)]">calorie-vision.apk</code>. Номер и дата берутся из
           манифеста рядом с ним и обновляются вместе с файлом.
         </p>

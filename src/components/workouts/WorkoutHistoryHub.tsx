@@ -245,7 +245,7 @@ export function WorkoutHistoryHub({
               <button
                 key={g.key}
                 type="button"
-                className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                className={`rounded-full px-2 py-0.5 text-[length:var(--type-caption-size)] font-medium ${
                   on ? "bg-[var(--accent)] text-white" : "bg-[var(--surface-mist)] text-[var(--muted-strong)]"
                 }`}
                 onClick={() => onToggleGroup(g.key)}

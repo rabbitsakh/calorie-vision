@@ -184,7 +184,7 @@ export function StatsBarChart({
                 style={columnStyle}
               >
                 {xLabels.has(index) ? (
-                  <span className="block w-full truncate text-center text-[10px] font-medium leading-none text-[var(--muted)] sm:text-xs">
+                  <span className="block w-full truncate text-center text-[length:var(--type-caption-size)] font-medium leading-none text-[var(--muted)] sm:text-xs">
                     {formatAxisDate(day.date, compactAxis && index !== 0 && index !== days.length - 1)}
                   </span>
                 ) : null}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { createPortal } from "react-dom";
+import { Sheet } from "@/components/ds/ui";
 import {
   listFailedDeletes,
   listFailedPatches,
@@ -412,24 +412,23 @@ export function OfflineQueueSheet({ flushing, onClose, onFlush, onChanged }: Pro
   /* Portal to <html>: AppShell / ration transforms would pin `fixed` to the
    * page bottom (far from the top banner). Same pattern as FoodAddModePicker. */
   const overlay = (
-    <div
-      className="offline-queue-overlay fixed inset-0 z-[70] flex flex-col justify-end bg-[var(--scrim)]"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="offline-queue-title"
+    <Sheet
+      open
+      plain
+      hideTitle
+      title="Очередь офлайн"
+      labelledBy="offline-queue-title"
+      onClose={onClose}
+      panelClassName="offline-queue-sheet"
+      zIndex={70}
     >
-      <button type="button" className="min-h-0 flex-1 cursor-default" aria-label="Закрыть" onClick={onClose} />
-      <div
-        className="offline-queue-sheet flex max-h-[min(92dvh,920px)] w-full flex-col overflow-hidden rounded-t-2xl px-3 pt-2 sm:px-4 sm:pt-3"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="offline-queue-handle mx-auto mb-2 h-1 w-10 shrink-0 rounded-full bg-[var(--border-quiet)]" aria-hidden />
+      <div className="flex max-h-[min(84dvh,840px)] flex-col px-3 sm:px-4">
         <div className="mb-2 flex shrink-0 items-start justify-between gap-2 sm:mb-3">
           <div className="min-w-0">
             <p id="offline-queue-title" className="confirm-family-skim !mb-0.5">
               Очередь офлайн
             </p>
-            <p className="text-[11px] text-[var(--muted)] sm:text-xs">
+            <p className="text-[length:var(--type-caption-size)] text-[var(--muted)] sm:text-xs">
               {rows.length === 0
                 ? "Черновиков нет"
                 : `${rows.length} на устройстве — можно отменить до отправки`}
@@ -437,7 +436,7 @@ export function OfflineQueueSheet({ flushing, onClose, onFlush, onChanged }: Pro
           </div>
           <button
             type="button"
-            className="confirm-family-secondary !min-h-8 shrink-0 !px-2.5 !text-[11px]"
+            className="confirm-family-secondary !min-h-8 shrink-0 !px-2.5 !text-[length:var(--type-caption-size)]"
             onClick={onClose}
           >
             Закрыть
@@ -470,7 +469,7 @@ export function OfflineQueueSheet({ flushing, onClose, onFlush, onChanged }: Pro
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span
-                            className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${cat.className}`}
+                            className={`shrink-0 rounded-md px-1.5 py-0.5 text-[length:var(--type-caption-size)] font-semibold ${cat.className}`}
                           >
                             {cat.label}
                           </span>
@@ -478,13 +477,13 @@ export function OfflineQueueSheet({ flushing, onClose, onFlush, onChanged }: Pro
                             {row.label}
                           </p>
                           <span
-                            className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${pill.className}`}
+                            className={`shrink-0 rounded-md px-1.5 py-0.5 text-[length:var(--type-caption-size)] font-semibold ${pill.className}`}
                           >
                             {pill.label}
                           </span>
                         </div>
                         {row.detail ? (
-                          <p className="truncate text-[11px] text-[var(--muted)]">{row.detail}</p>
+                          <p className="truncate text-[length:var(--type-caption-size)] text-[var(--muted)]">{row.detail}</p>
                         ) : null}
                       </div>
                       <button
@@ -500,7 +499,7 @@ export function OfflineQueueSheet({ flushing, onClose, onFlush, onChanged }: Pro
                       <div className="mt-2 flex flex-wrap gap-2">
                         <button
                           type="button"
-                          className="confirm-family-cta !min-h-8 !px-2.5 !text-[11px]"
+                          className="confirm-family-cta !min-h-8 !px-2.5 !text-[length:var(--type-caption-size)]"
                           disabled={flushing}
                           onClick={() => {
                             patchWeightDraft(row.weightConflict!.id, {
@@ -515,7 +514,7 @@ export function OfflineQueueSheet({ flushing, onClose, onFlush, onChanged }: Pro
                         </button>
                         <button
                           type="button"
-                          className="confirm-family-secondary !min-h-8 !px-2.5 !text-[11px]"
+                          className="confirm-family-secondary !min-h-8 !px-2.5 !text-[length:var(--type-caption-size)]"
                           disabled={flushing}
                           onClick={() => {
                             removeWeightDraft(row.weightConflict!.id);
@@ -531,7 +530,7 @@ export function OfflineQueueSheet({ flushing, onClose, onFlush, onChanged }: Pro
                       <div className="mt-2">
                         <button
                           type="button"
-                          className="confirm-family-cta !min-h-8 !px-2.5 !text-[11px]"
+                          className="confirm-family-cta !min-h-8 !px-2.5 !text-[length:var(--type-caption-size)]"
                           disabled={flushing}
                           onClick={onFlush}
                         >
@@ -557,9 +556,9 @@ export function OfflineQueueSheet({ flushing, onClose, onFlush, onChanged }: Pro
           </button>
         </div>
       </div>
-    </div>
+    </Sheet>
   );
 
   if (!mounted || typeof document === "undefined") return null;
-  return createPortal(overlay, document.documentElement);
+  return overlay;
 }

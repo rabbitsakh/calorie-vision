@@ -2,8 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { createPortal } from "react-dom";
+import { Sheet } from "@/components/ds/ui";
 import { useOptionalRationDay } from "@/components/RationDayProvider";
+import { triggerHaptic } from "@/lib/haptics";
+import { announce, saveErrorMessage, savedFoodMessage } from "@/lib/live-announce";
 import type { AssistantActions } from "@/lib/admin-assistant";
 import { assistantHandoffHref } from "@/lib/assistant-handoff";
 import { emitMascotReaction } from "@/lib/mascot-reactions";
@@ -54,14 +56,6 @@ export function QuickLogSheet({ text, date, onClose }: Props) {
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => setMounted(true), []);
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
 
   useEffect(() => {
     let cancelled = false;
@@ -151,29 +145,28 @@ export function QuickLogSheet({ text, date, onClose }: Props) {
       notifyFoodSaved();
       day?.bump();
       emitMascotReaction("save");
+      announce(savedFoodMessage(text));
+      triggerHaptic();
       setPhase({ kind: "saved", kcal: totals.kcal });
     } catch (err) {
-      setPhase({ kind: "error", message: err instanceof Error ? err.message : "Не удалось записать" });
+      const message = err instanceof Error ? err.message : "Не удалось записать";
+      announce(saveErrorMessage(message));
+      setPhase({ kind: "error", message });
     } finally {
       setSaving(false);
     }
   };
 
   const sheet = (
-    <div className="quick-sheet-dim" role="dialog" aria-modal="true" aria-label="Проверь и запиши">
-      <button type="button" className="quick-sheet-backdrop" aria-label="Закрыть" onClick={onClose} />
-      <div className="quick-sheet" data-testid="quick-log-sheet">
-        <div className="quick-sheet-top">
-          <button
-            type="button"
-            className="quick-sheet-grab"
-            aria-label="Закрыть"
-            onClick={onClose}
-          />
-          <button type="button" className="quick-sheet-close" aria-label="Закрыть" onClick={onClose}>
-            ✕
-          </button>
-        </div>
+    <Sheet
+      open
+      plain
+      title="Проверь и запиши"
+      onClose={onClose}
+      panelClassName="quick-sheet"
+      testId="quick-log-sheet"
+      zIndex={90}
+    >
         <p className="quick-sheet-bubble">{text}</p>
 
         {phase.kind === "loading" ? (
@@ -335,12 +328,11 @@ export function QuickLogSheet({ text, date, onClose }: Props) {
             Записано · {phase.kcal} ккал
           </div>
         ) : null}
-      </div>
-    </div>
+    </Sheet>
   );
 
   if (!mounted) return null;
-  return createPortal(sheet, document.documentElement);
+  return sheet;
 }
 
 function defaultSlotGuess(): QuickSlot {

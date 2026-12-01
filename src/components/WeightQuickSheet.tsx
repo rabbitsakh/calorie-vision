@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { Sheet } from "@/components/ds/ui";
 import { isLikelyOfflineError } from "@/lib/connectivity";
 import { toDateKeyTz } from "@/lib/dates";
 import { notifyDietTargetsChanged } from "@/lib/diet-refresh";
@@ -49,15 +50,6 @@ export function WeightQuickSheet() {
     window.addEventListener(OPEN_WEIGHT_QUICK_EVENT, onOpen);
     return () => window.removeEventListener(OPEN_WEIGHT_QUICK_EVENT, onOpen);
   }, [timezone]);
-
-  useEffect(() => {
-    if (!open) return;
-    function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpen(false);
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
 
   const close = useCallback(() => setOpen(false), []);
 
@@ -198,36 +190,19 @@ export function WeightQuickSheet() {
     }
   }
 
-  if (!open) return null;
+  const hint = existingKg != null ? `Сейчас: ${existingKg} кг` : "Быстрая запись из «+»";
 
   return (
-    <div
-      className="fixed inset-0 z-[70] flex items-end justify-center bg-[var(--scrim)] p-0 sm:items-center sm:p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="weight-quick-title"
-      onClick={close}
+    <Sheet
+      open={open}
+      onClose={close}
+      title="Вес сегодня"
+      hint={hint}
+      aboveTabs
+      centerOnWide
+      zIndex={70}
+      initialFocus="field"
     >
-      <div
-        className="food-add-sheet flex w-full max-w-md flex-col overflow-hidden rounded-t-3xl shadow-xl sm:rounded-3xl"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="flex items-center justify-between gap-3 border-b border-[rgba(13,115,119,0.08)] px-4 py-3">
-          <div className="min-w-0">
-            <p id="weight-quick-title" className="font-semibold text-[var(--foreground)]">
-              Вес сегодня
-            </p>
-            <p className="text-xs text-[var(--muted)]">
-              {existingKg != null
-                ? `Сейчас: ${existingKg} кг`
-                : "Быстрая запись из «+»"}
-            </p>
-          </div>
-          <button type="button" className="btn-quiet text-sm text-[var(--muted)]" onClick={close}>
-            Закрыть
-          </button>
-        </div>
-
         <form
           className="flex flex-col gap-3 p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]"
           onSubmit={(event) => void saveWeight(event)}
@@ -300,7 +275,6 @@ export function WeightQuickSheet() {
             </button>
           ) : null}
         </form>
-      </div>
-    </div>
+    </Sheet>
   );
 }

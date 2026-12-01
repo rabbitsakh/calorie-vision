@@ -195,7 +195,7 @@ export default function MascotFuturePreviewPage() {
             {MASCOT_SKIN_IDS.map((id) => (
               <div key={id} className="flex flex-col items-center rounded-2xl bg-white p-3 shadow-sm">
                 <Mascot pose="idle" skin={id} size="md" />
-                <span className="mt-2 text-[10px] font-bold uppercase text-stone-500">
+                <span className="mt-2 text-[length:var(--type-caption-size)] font-bold uppercase text-stone-500">
                   {MASCOT_SKINS[id].label}
                 </span>
               </div>
@@ -241,7 +241,7 @@ export default function MascotFuturePreviewPage() {
           {POSES.map((pose) => (
             <div key={pose} className="flex flex-col items-center rounded-xl bg-white p-3 shadow-sm">
               <Mascot pose={pose} skin={skin} size="md" title={pose} />
-              <span className="mt-1 text-[10px] font-semibold uppercase text-stone-500">{pose}</span>
+              <span className="mt-1 text-[length:var(--type-caption-size)] font-semibold uppercase text-stone-500">{pose}</span>
             </div>
           ))}
         </section>
