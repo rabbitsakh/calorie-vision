@@ -14,6 +14,8 @@ import { sweepIdleSessions } from "@/lib/workouts/apply-session-clock";
 import { serializeSessionSummary, sessionInclude } from "@/lib/workouts/serialize";
 import { estimateDbSessionEnergy, formatSessionEnergyLine } from "@/lib/workouts/energy";
 import { weightEntryOrderNewestFirst } from "@/lib/weight-entries";
+import { normalizeClientRequestId } from "@/lib/meal-request-id";
+import { saveWorkoutRowOnce } from "@/lib/workouts/idempotency";
 
 export const dynamic = "force-dynamic";
 
@@ -162,6 +164,7 @@ export async function POST(request: NextRequest) {
       muscleGroups?: unknown;
       note?: string | null;
       progressRate?: unknown;
+      clientRequestId?: unknown;
     };
 
     const date = requireDateKey(body.date ?? null);
@@ -179,30 +182,42 @@ export async function POST(request: NextRequest) {
         ? body.note.trim().slice(0, 200)
         : null;
     const progressRate = parseProgressRate(body.progressRate);
+    const clientRequestId = normalizeClientRequestId(body.clientRequestId);
+    const userId = session.user.id;
 
-    const created = await prisma.workoutSession.create({
-      data: {
-        userId: session.user.id,
-        date,
-        note,
-        progressRate,
-        muscles: {
-          create: muscleGroups.map((groupKey) => ({ groupKey })),
-        },
-      },
-      include: sessionInclude,
+    const saved = await saveWorkoutRowOnce({
+      clientRequestId,
+      findExisting: (key) =>
+        prisma.workoutSession.findFirst({
+          where: { userId, clientRequestId: key },
+          include: sessionInclude,
+        }),
+      create: () =>
+        prisma.workoutSession.create({
+          data: {
+            userId,
+            date,
+            note,
+            progressRate,
+            ...(clientRequestId ? { clientRequestId } : {}),
+            muscles: {
+              create: muscleGroups.map((groupKey) => ({ groupKey })),
+            },
+          },
+          include: sessionInclude,
+        }),
     });
 
-    const summary = serializeSessionSummary(created);
+    const summary = serializeSessionSummary(saved.row);
     const progress = await progressFor(
-      session.user.id,
-      muscleGroups,
+      userId,
+      saved.row.muscles.map((muscle) => muscle.groupKey),
       summary.totalLoad,
-      progressRate,
+      saved.row.progressRate,
       summary.id,
     );
 
-    return NextResponse.json({ session: summary, progress }, { status: 201 });
+    return NextResponse.json({ session: summary, progress }, { status: saved.created ? 201 : 200 });
   } catch (error) {
     console.error("POST /api/workouts", error);
     return NextResponse.json({ error: "Не удалось создать тренировку" }, { status: 500 });

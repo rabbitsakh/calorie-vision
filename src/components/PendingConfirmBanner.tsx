@@ -9,6 +9,7 @@ import {
   type PendingConfirmDraft,
 } from "@/lib/meal-draft-queue";
 import { requestOpenPendingConfirm } from "@/lib/open-food-camera";
+import { useBannerSlot } from "@/components/BannerPriority";
 
 function draftDishName(draft: PendingConfirmDraft): string | null {
   const fromUi = draft.ui?.dishes?.[0]?.dishName?.trim();
@@ -62,7 +63,8 @@ export function PendingConfirmBanner({
     return subscribeMealDraftQueue(refresh);
   }, [refresh]);
 
-  if (!draft?.result) return null;
+  const shown = useBannerSlot("pending-confirm", Boolean(draft?.result));
+  if (!shown || !draft?.result) return null;
 
   const dishName = draftDishName(draft);
   const calories = draftCalories(draft);

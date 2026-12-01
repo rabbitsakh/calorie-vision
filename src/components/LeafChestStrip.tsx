@@ -113,9 +113,9 @@ function rarityHeading(look: ChestLook, fallback: string): string {
   return fallback;
 }
 
-function LeafMark({ filled }: { filled: boolean }) {
+function LeafMark({ filled, pale = false }: { filled: boolean; pale?: boolean }) {
   return (
-    <svg className="leaf-mark" viewBox="0 0 24 24" aria-hidden="true">
+    <svg className={`leaf-mark${pale ? " leaf-mark--pale" : ""}`} viewBox="0 0 24 24" aria-hidden="true">
       <path
         d="M13.2 2.2 18.2 7.6 19.4 13.8 14.6 18.2 11.4 17.2 7.2 12.8 8.4 6.2Z"
         fill={filled ? "currentColor" : "none"}
@@ -208,7 +208,7 @@ function LeafMeter({ slots, large = false }: { slots: LeafPublic["slots"]; large
     <span className={`leaf-meter${large ? " leaf-meter--large" : ""}`} aria-hidden="true">
       {slots.map((slot, index) => (
         <span key={`${slot.state}-${index}`} className={`leaf-meter-slot leaf-meter-slot--${slot.state}`}>
-          <LeafMark filled={slot.state === "on"} />
+          <LeafMark filled={slot.state === "on" || slot.state === "pending"} pale={slot.state === "pending"} />
         </span>
       ))}
     </span>
@@ -240,6 +240,8 @@ export function LeafChestStrip({
   const timers = useRef<number[]>([]);
   const chestReloadImmediate = useRef(true);
   const [mounted, setMounted] = useState(false);
+  const [creditToast, setCreditToast] = useState<string | null>(null);
+  const pendingWas = useRef(false);
 
   const reload = useCallback(async () => {
     if (fixture) {
@@ -254,6 +256,11 @@ export function LeafChestStrip({
       const chestResp = await fetch(withBasePath("/api/leaf-chest"), { cache: "no-store" });
       if (!chestResp.ok) return;
       const data = (await chestResp.json()) as LeafPublic;
+      if (pendingWas.current && !data.pendingNote) {
+        setCreditToast("Листок дня засчитан");
+        window.setTimeout(() => setCreditToast(null), 4000);
+      }
+      pendingWas.current = Boolean(data.pendingNote);
       setView(data);
     } catch {
       setView(null);
@@ -606,8 +613,14 @@ export function LeafChestStrip({
           </span>
           <LeafMeter slots={view.slots} />
           <p>{view.line}</p>
+          {view.pendingNote ? <p className="leaf-pending-note">{view.pendingNote}</p> : null}
         </span>
       </button>
+      {creditToast ? (
+        <p className="leaf-credit-toast" role="status">
+          {creditToast}
+        </p>
+      ) : null}
       {mounted && sheetNode ? createPortal(sheetNode, document.body) : null}
       {mounted && ceremonyNode ? createPortal(ceremonyNode, document.body) : null}
     </>

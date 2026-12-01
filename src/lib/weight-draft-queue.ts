@@ -1,4 +1,5 @@
 import { applyOptimisticWeight } from "@/lib/ration-day-cache-optimistic";
+import { newClientRequestId, normalizeClientRequestId } from "@/lib/meal-request-id";
 
 export const WEIGHT_DRAFT_QUEUE_KEY = "cv-weight-draft-queue-v1";
 
@@ -14,6 +15,7 @@ export type WeightDraftItem = {
   confirmReplace?: boolean;
   /** Server kg that conflicted on last flush (Wave D). */
   conflictExistingKg?: number | null;
+  clientRequestId?: string;
 };
 
 type Listener = () => void;
@@ -87,6 +89,7 @@ export function enqueueWeightDraft(input: {
   measuredAt: string;
   note?: string | null;
   confirmReplace?: boolean;
+  clientRequestId?: string | null;
 }): string {
   const id =
     typeof crypto !== "undefined" && "randomUUID" in crypto
@@ -102,6 +105,7 @@ export function enqueueWeightDraft(input: {
     measuredAt: input.measuredAt,
     note: input.note ?? null,
     confirmReplace: input.confirmReplace === true ? true : undefined,
+    clientRequestId: normalizeClientRequestId(input.clientRequestId) ?? newClientRequestId(),
   });
   writeQueue(items);
   // Wave S — keep ration-day cache in sync for offline reloads.
@@ -111,6 +115,18 @@ export function enqueueWeightDraft(input: {
     // ignore
   }
   return id;
+}
+
+export function ensureWeightDraftRequestId(id: string): string | null {
+  const items = readQueue();
+  const index = items.findIndex((item) => item.id === id);
+  if (index < 0) return null;
+  const existing = normalizeClientRequestId(items[index]?.clientRequestId);
+  if (existing) return existing;
+  const clientRequestId = newClientRequestId();
+  items[index] = { ...items[index]!, clientRequestId };
+  writeQueue(items);
+  return clientRequestId;
 }
 
 export function removeWeightDraft(id: string): void {

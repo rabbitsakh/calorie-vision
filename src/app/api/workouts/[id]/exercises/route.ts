@@ -9,6 +9,8 @@ import { resolveLoggedExercise } from "@/lib/workouts/catalog-link";
 import { touchExerciseLibrary } from "@/lib/workouts/library";
 import { isMuscleGroupKey } from "@/lib/workouts/muscle-groups";
 import { serializeSessionDetail, sessionInclude } from "@/lib/workouts/serialize";
+import { normalizeClientRequestId } from "@/lib/meal-request-id";
+import { saveWorkoutRowOnce } from "@/lib/workouts/idempotency";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +34,7 @@ export async function POST(request: NextRequest, context: Ctx) {
       name?: string;
       muscleGroup?: string | null;
       kind?: unknown;
+      clientRequestId?: unknown;
     };
     const name = typeof body.name === "string" ? body.name.trim().slice(0, 120) : "";
     if (!name) {
@@ -60,37 +63,52 @@ export async function POST(request: NextRequest, context: Ctx) {
       muscleGroup,
     });
 
+    const clientRequestId = normalizeClientRequestId(body.clientRequestId);
     const maxOrder = await prisma.workoutExercise.aggregate({
       where: { sessionId },
       _max: { sortOrder: true },
     });
 
-    const row = await prisma.$transaction(async (tx) => {
-      await tx.workoutExercise.create({
-        data: {
-          sessionId,
-          name: resolved.name,
-          kind: resolved.kind,
-          muscleGroup: resolved.muscleGroup,
-          catalogId: resolved.catalogId,
-          sortOrder: (maxOrder._max.sortOrder ?? -1) + 1,
-        },
-      });
-      await touchExerciseLibrary(tx, session.user.id, {
-        name: resolved.name,
-        kind: resolved.kind,
-        muscleGroup: resolved.muscleGroup,
-        catalogId: resolved.catalogId,
-      });
-      return tx.workoutSession.findFirstOrThrow({
-        where: { id: sessionId },
-        include: sessionInclude,
-      });
+    const saved = await saveWorkoutRowOnce({
+      clientRequestId,
+      findExisting: async (key) => {
+        const hit = await prisma.workoutExercise.findFirst({
+          where: { sessionId, clientRequestId: key },
+          select: { id: true },
+        });
+        return hit ? { id: hit.id } : null;
+      },
+      create: () =>
+        prisma.$transaction(async (tx) => {
+          const created = await tx.workoutExercise.create({
+            data: {
+              sessionId,
+              name: resolved.name,
+              kind: resolved.kind,
+              muscleGroup: resolved.muscleGroup,
+              catalogId: resolved.catalogId,
+              sortOrder: (maxOrder._max.sortOrder ?? -1) + 1,
+              ...(clientRequestId ? { clientRequestId } : {}),
+            },
+          });
+          await touchExerciseLibrary(tx, session.user.id, {
+            name: resolved.name,
+            kind: resolved.kind,
+            muscleGroup: resolved.muscleGroup,
+            catalogId: resolved.catalogId,
+          });
+          return { id: created.id };
+        }),
+    });
+
+    const row = await prisma.workoutSession.findFirstOrThrow({
+      where: { id: sessionId },
+      include: sessionInclude,
     });
 
     return NextResponse.json(
       { session: serializeSessionDetail(row), catalogRestSec: resolved.defaultRestSec },
-      { status: 201 },
+      { status: saved.created ? 201 : 200 },
     );
   } catch (error) {
     console.error("POST /api/workouts/[id]/exercises", error);

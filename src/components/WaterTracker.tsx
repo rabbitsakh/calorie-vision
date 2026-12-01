@@ -8,6 +8,9 @@ import { notifyWaterLogged, WATER_LOGGED_EVENT } from "@/lib/open-water-quick";
 import { withBasePath } from "@/lib/paths";
 import { setOptimisticWaterTotal } from "@/lib/ration-day-cache-optimistic";
 import { enqueueWaterDraft } from "@/lib/water-draft-queue";
+import { newClientRequestId } from "@/lib/meal-request-id";
+import { showWaterUndo } from "@/components/WaterUndoHost";
+import { useWaterPresets } from "@/components/useWaterPresets";
 import { hidePanelToday, isPanelHiddenToday, showPanelToday } from "@/lib/panel-visibility";
 import { WATER_DAILY_TARGET_ML } from "@/lib/water-target";
 import { formatWaterDelta, formatWaterLiters, formatWaterOf } from "@/lib/water-display";
@@ -17,7 +20,6 @@ type WaterResponse = {
   target: number;
 };
 
-const QUICK_AMOUNTS = [200, 250, 350, 500];
 const PANEL_ID = "water";
 const TIP_KEY = "water-onboarding-tip";
 
@@ -50,6 +52,7 @@ export function WaterTracker({
   compact?: boolean;
 }) {
   const day = useOptionalRationDay();
+  const { amounts, rememberUsed } = useWaterPresets();
   const [totalMl, setTotalMl] = useState(0);
   const [target, setTarget] = useState(WATER_DAILY_TARGET_ML);
   const [loading, setLoading] = useState(false);
@@ -105,29 +108,34 @@ export function WaterTracker({
 
   async function add(ml: number) {
     setLoading(true);
+    const clientRequestId = newClientRequestId();
     try {
       const resp = await fetch(withBasePath("/api/water"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ date: selectedDate, ml }),
+        body: JSON.stringify({ date: selectedDate, ml, clientRequestId }),
       });
       if (resp.ok) {
-        const data = (await resp.json()) as WaterResponse;
+        const data = (await resp.json()) as WaterResponse & { entry?: { id?: string } };
         setTotalMl(data.totalMl);
         setTarget(data.target);
         setOptimisticWaterTotal(selectedDate, data.totalMl, { target: data.target });
         trackWaterLoggedGoal();
         notifyWaterLogged();
+        rememberUsed(ml);
+        if (data.entry?.id) showWaterUndo({ ml, date: selectedDate, serverId: data.entry.id });
         onChanged?.();
         return;
       }
       // HTTP errors are not offline — leave total unchanged.
     } catch {
       // Network flake — queue so taps are not lost (never trust navigator.onLine).
-      enqueueWaterDraft(selectedDate, ml);
+      const draftId = enqueueWaterDraft(selectedDate, ml, clientRequestId);
       setTotalMl((value) => value + ml);
       trackWaterLoggedGoal();
       notifyWaterLogged();
+      rememberUsed(ml);
+      showWaterUndo({ ml, date: selectedDate, draftId });
       onChanged?.();
     } finally {
       setLoading(false);
@@ -163,11 +171,11 @@ export function WaterTracker({
 
   const chips = (
     <div className="chip-row-fill">
-      {QUICK_AMOUNTS.map((ml) => (
+      {amounts.map((ml) => (
         <button
           key={ml}
           type="button"
-          className="chip min-h-10 justify-center font-semibold text-[var(--accent-ink)]"
+          className="chip min-h-11 justify-center font-semibold tabular-nums text-[var(--accent-ink)]"
           style={{ background: "var(--accent-water-soft)" }}
           disabled={loading}
           onClick={() => void add(ml)}

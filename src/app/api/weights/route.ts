@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireSession } from "@/lib/auth-session";
 import { requireDateKey } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
+import { normalizeClientRequestId } from "@/lib/meal-request-id";
+import { recordWeightOnce } from "@/lib/weight-idempotency";
 import { weightsDiffer } from "@/lib/weight-day-conflict";
 import {
   computeWeightChangeKg,
@@ -78,7 +80,9 @@ export async function POST(request: NextRequest) {
       note?: string | null;
       /** Explicit overwrite of an existing same-day entry (Wave T). */
       confirmReplace?: boolean;
+      clientRequestId?: unknown;
     };
+    const clientRequestId = normalizeClientRequestId(body.clientRequestId);
     const date = requireDateKey(body.date);
     if (!date || !isValidWeight(Number(body.weightKg))) {
       return NextResponse.json({ error: "Укажите дату и вес от 20 до 300 кг" }, { status: 400 });
@@ -92,6 +96,22 @@ export async function POST(request: NextRequest) {
         ? body.note.trim().slice(0, 200)
         : null;
     const confirmReplace = body.confirmReplace === true;
+
+    if (clientRequestId) {
+      const replay = await prisma.weightEntry.findFirst({
+        where: { userId: session.user.id, clientRequestId },
+      });
+      if (replay) {
+        return NextResponse.json({
+          id: replay.id,
+          date: replay.date,
+          weightKg: replay.weightKg,
+          note: replay.note ?? null,
+          measuredAt: replay.measuredAt.toISOString(),
+          replaced: false,
+        });
+      }
+    }
 
     const existing = await prisma.weightEntry.findFirst({
       where: { userId: session.user.id, date },
@@ -117,17 +137,33 @@ export async function POST(request: NextRequest) {
     const entry = existing
       ? await prisma.weightEntry.update({
           where: { id: existing.id },
-          data: { weightKg, measuredAt, note },
-        })
-      : await prisma.weightEntry.create({
           data: {
-            userId: session.user.id,
-            date,
             weightKg,
             measuredAt,
             note,
+            ...(clientRequestId ? { clientRequestId } : {}),
           },
-        });
+        })
+      : (
+          await recordWeightOnce({
+            clientRequestId,
+            findExisting: (key) =>
+              prisma.weightEntry.findFirst({
+                where: { userId: session.user.id, clientRequestId: key },
+              }),
+            create: () =>
+              prisma.weightEntry.create({
+                data: {
+                  userId: session.user.id,
+                  date,
+                  weightKg,
+                  measuredAt,
+                  note,
+                  ...(clientRequestId ? { clientRequestId } : {}),
+                },
+              }),
+          })
+        ).entry;
 
     return NextResponse.json({
       id: entry.id,

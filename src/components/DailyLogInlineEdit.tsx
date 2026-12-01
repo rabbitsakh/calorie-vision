@@ -19,6 +19,16 @@ import {
   type NutritionValues,
 } from "@/lib/nutrition";
 import { splitQuickPortion } from "@/lib/quick-log";
+import {
+  PORTION_FACTORS,
+  PORTION_MAX_G,
+  PORTION_MIN_G,
+  PORTION_STEP_G,
+  gramsFromDelta,
+  gramsFromFactor,
+  scaleMacrosByFactor,
+  type PortionMacros,
+} from "@/lib/portion-adjust";
 
 export type EditPatch = {
   dishName: string;
@@ -84,6 +94,14 @@ export function InlineEdit({
   const [fiber, setFiber] = useState(entry.fiber != null ? String(entry.fiber) : "");
   const [sugar, setSugar] = useState(entry.sugar != null ? String(entry.sugar) : "");
   const [portionGrams, setPortionGrams] = useState(seededGrams != null ? String(seededGrams) : "");
+  const macroBaselineRef = useRef<PortionMacros>({
+    calories: entry.calories,
+    protein: entry.protein ?? undefined,
+    fat: entry.fat ?? undefined,
+    carbs: entry.carbs ?? undefined,
+    fiber: entry.fiber ?? undefined,
+    sugar: entry.sugar ?? undefined,
+  });
   const [mealType, setMealType] = useState(entry.mealType ?? "");
   const [mealDate, setMealDate] = useState(entry.date);
   const [eatenTime, setEatenTime] = useState(() =>
@@ -131,6 +149,34 @@ export function InlineEdit({
     setCarbs(scaled.carbs != null ? formatMacro(scaled.carbs) : "");
     setFiber(scaled.fiber != null ? formatMacro(scaled.fiber) : "");
     setSugar(scaled.sugar != null ? formatMacro(scaled.sugar) : "");
+  }
+
+  function applyMacroFactor(factor: number) {
+    const scaled = scaleMacrosByFactor(macroBaselineRef.current, factor);
+    setCalories(String(scaled.calories));
+    setProtein(scaled.protein != null ? formatMacro(scaled.protein) : "");
+    setFat(scaled.fat != null ? formatMacro(scaled.fat) : "");
+    setCarbs(scaled.carbs != null ? formatMacro(scaled.carbs) : "");
+    setFiber(scaled.fiber != null ? formatMacro(scaled.fiber) : "");
+    setSugar(scaled.sugar != null ? formatMacro(scaled.sugar) : "");
+  }
+
+  function applyPortionFactor(factor: number) {
+    const baseline = portionBaselineRef.current;
+    if (!baseline) {
+      applyMacroFactor(factor);
+      return;
+    }
+    handlePortionChange(String(gramsFromFactor(baseline.portionGrams, factor)));
+  }
+
+  function applyPortionDelta(delta: number) {
+    const current = Number(portionGrams);
+    const base =
+      Number.isFinite(current) && current > 0
+        ? current
+        : portionBaselineRef.current?.portionGrams ?? PORTION_MIN_G;
+    handlePortionChange(String(gramsFromDelta(base, delta)));
   }
 
   useEffect(() => {
@@ -224,7 +270,57 @@ export function InlineEdit({
         </div>
         <div className="field">
           <label className="text-xs">Порция, г</label>
-          <input type="number" min="1" inputMode="decimal" className="text-base" value={portionGrams} onChange={(e) => handlePortionChange(e.target.value)} />
+          <input type="number" min="1" inputMode="decimal" className="text-base tabular-nums" value={portionGrams} onChange={(e) => handlePortionChange(e.target.value)} />
+          <div className="mt-2 flex flex-wrap gap-2">
+            {PORTION_FACTORS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className="min-h-11 min-w-11 rounded-[var(--radius-control)] bg-[var(--accent-soft)] px-3 text-sm font-semibold text-[var(--accent-ink)]"
+                onClick={() => applyPortionFactor(item.factor)}
+              >
+                {item.label}
+              </button>
+            ))}
+            {canScalePortion ? (
+              <>
+                <button
+                  type="button"
+                  className="min-h-11 rounded-[var(--radius-control)] bg-[var(--surface-mist)] px-3 text-sm font-semibold text-[var(--foreground)]"
+                  onClick={() => applyPortionDelta(-50)}
+                >
+                  −50 г
+                </button>
+                <button
+                  type="button"
+                  className="min-h-11 rounded-[var(--radius-control)] bg-[var(--surface-mist)] px-3 text-sm font-semibold text-[var(--foreground)]"
+                  onClick={() => applyPortionDelta(50)}
+                >
+                  +50 г
+                </button>
+              </>
+            ) : null}
+          </div>
+          {canScalePortion ? (
+            <label className="mt-2 flex flex-col gap-1 text-xs text-[var(--muted)]">
+              Ползунок, г
+              <input
+                type="range"
+                min={PORTION_MIN_G}
+                max={PORTION_MAX_G}
+                step={PORTION_STEP_G}
+                value={(() => {
+                  const current = Number(portionGrams);
+                  if (Number.isFinite(current) && current > 0) {
+                    return Math.min(PORTION_MAX_G, Math.max(PORTION_MIN_G, current));
+                  }
+                  return portionBaselineRef.current?.portionGrams ?? PORTION_MIN_G;
+                })()}
+                onChange={(event) => handlePortionChange(event.target.value)}
+                aria-label="Порция, граммы"
+              />
+            </label>
+          ) : null}
           {historyPortions.length > 0 ? (
             <div className="mt-1.5 flex flex-wrap gap-1">
               {historyPortions.map((grams) => (

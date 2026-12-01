@@ -1,5 +1,7 @@
 /** Offline queue for workout set POSTs + finish PATCHes (parity with meal drafts). */
 
+import { newClientRequestId, normalizeClientRequestId } from "@/lib/meal-request-id";
+
 export const WORKOUT_SET_DRAFT_QUEUE_KEY = "cv-workout-set-draft-queue-v1";
 export const WORKOUT_FINISH_DRAFT_QUEUE_KEY = "cv-workout-finish-draft-queue-v1";
 
@@ -127,6 +129,12 @@ export function countWorkoutSetDrafts(): number {
   return readQueue().length;
 }
 
+function withSetRequestId(body: Record<string, unknown>): Record<string, unknown> {
+  const existing = normalizeClientRequestId(body.clientRequestId);
+  if (existing) return body.clientRequestId === existing ? body : { ...body, clientRequestId: existing };
+  return { ...body, clientRequestId: newClientRequestId() };
+}
+
 export function enqueueWorkoutSetDraft(input: {
   sessionId: string;
   exerciseId: string;
@@ -143,10 +151,23 @@ export function enqueueWorkoutSetDraft(input: {
     createdAt: new Date().toISOString(),
     sessionId: input.sessionId,
     exerciseId: input.exerciseId,
-    body: input.body,
+    body: withSetRequestId(input.body),
   });
   writeQueue(items);
   return id;
+}
+
+export function ensureWorkoutSetDraftRequestId(id: string): string | null {
+  const items = readQueue();
+  const index = items.findIndex((item) => item.id === id);
+  if (index < 0) return null;
+  const current = items[index]!;
+  const existing = normalizeClientRequestId(current.body.clientRequestId);
+  if (existing) return existing;
+  const clientRequestId = newClientRequestId();
+  items[index] = { ...current, body: { ...current.body, clientRequestId } };
+  writeQueue(items);
+  return clientRequestId;
 }
 
 export function removeWorkoutSetDraft(id: string): void {
@@ -206,7 +227,7 @@ export function insertWorkoutSetDraftAt(input: {
     createdAt: new Date().toISOString(),
     sessionId: input.sessionId,
     exerciseId: input.exerciseId,
-    body: input.body,
+    body: withSetRequestId(input.body),
   };
   const next = [...items];
   next.splice(at, 0, entry);

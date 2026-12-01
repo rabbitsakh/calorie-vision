@@ -4,6 +4,7 @@
  */
 
 import { parseExerciseKind, type ExerciseKind } from "@/lib/workouts/exercise-kind";
+import { newClientRequestId, normalizeClientRequestId } from "@/lib/meal-request-id";
 
 export const WORKOUT_EXERCISE_DRAFT_QUEUE_KEY = "cv-workout-exercise-draft-queue-v1";
 
@@ -14,6 +15,7 @@ export type WorkoutExerciseDraftItem = {
   sessionId: string;
   name: string;
   exerciseKind: ExerciseKind;
+  clientRequestId?: string;
 };
 
 type Listener = () => void;
@@ -100,6 +102,7 @@ export function enqueueWorkoutExerciseDraft(input: {
   sessionId: string;
   name: string;
   exerciseKind: ExerciseKind | string;
+  clientRequestId?: string | null;
 }): string {
   const name = input.name.trim().slice(0, 120);
   if (!name) return "";
@@ -112,9 +115,22 @@ export function enqueueWorkoutExerciseDraft(input: {
     sessionId: input.sessionId,
     name,
     exerciseKind: parseExerciseKind(input.exerciseKind, "strength"),
+    clientRequestId: normalizeClientRequestId(input.clientRequestId) ?? newClientRequestId(),
   });
   writeQueue(items);
   return id;
+}
+
+export function ensureWorkoutExerciseDraftRequestId(id: string): string | null {
+  const items = readQueue();
+  const index = items.findIndex((item) => item.id === id);
+  if (index < 0) return null;
+  const existing = normalizeClientRequestId(items[index]?.clientRequestId);
+  if (existing) return existing;
+  const clientRequestId = newClientRequestId();
+  items[index] = { ...items[index]!, clientRequestId };
+  writeQueue(items);
+  return clientRequestId;
 }
 
 export function removeWorkoutExerciseDraft(id: string): void {

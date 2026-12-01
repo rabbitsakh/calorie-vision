@@ -29,7 +29,25 @@ export const CHEST_ODDS_LINE =
 export const LEAF_FINE_PRINT =
   "Еда от 80 ккал. Тренировка — от 5 повторов, 5 минут или полкилометра, и это не разминка. Пропустил — ничего не сгорает. Купить день нельзя.";
 
-export const LEAF_PENDING_NOTE = "Свежая запись зачтётся через несколько минут.";
+export const LEAF_PENDING_NOTE = "Скоро зачтётся";
+
+/**
+ * Бледный листок на клиенте сразу после подходящей записи.
+ * Задержка зачёта на сервере от этого не меняется. Прошлый день и уже засчитанный — без бледного листка.
+ */
+export function shouldShowPendingLeaf(input: {
+  date: string;
+  today: string;
+  alreadyCredited: boolean;
+  mealKcal?: number | null;
+  gymCounted?: boolean;
+}): boolean {
+  if (input.date !== input.today) return false;
+  if (input.alreadyCredited) return false;
+  const kcal = input.mealKcal ?? 0;
+  if (Number.isFinite(kcal) && kcal >= MIN_MEAL_KCAL) return true;
+  return input.gymCounted === true;
+}
 
 const BANNED_COPY = [
   "искра",
@@ -332,7 +350,7 @@ export function currentSparks(world: LeafWorld): LeafSpark[] {
 }
 
 export type LeafSlot = {
-  state: "on" | "wait" | "empty";
+  state: "on" | "wait" | "empty" | "pending";
   label: string;
 };
 
@@ -391,7 +409,10 @@ export function leafView(world: LeafWorld, today: string, pendingNote: string | 
     label: weekdayLeafLabel(spark.date),
   }));
   if (!ready && !world.sparks.some((spark) => spark.date === today) && slots.length < LEAVES_PER_CHEST) {
-    slots.push({ state: "wait", label: weekdayLeafLabel(today) });
+    slots.push({
+      state: pendingNote ? "pending" : "wait",
+      label: weekdayLeafLabel(today),
+    });
   }
   while (slots.length < LEAVES_PER_CHEST) slots.push({ state: "empty", label: "" });
 

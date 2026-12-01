@@ -6,6 +6,7 @@
 import { muscleGroupLabel, type MuscleGroupKey } from "@/lib/workouts/muscle-groups";
 import type { ExerciseKind } from "@/lib/workouts/exercise-kind";
 import { DEFAULT_PROGRESS_RATE } from "@/lib/workouts/load";
+import { newClientRequestId, normalizeClientRequestId } from "@/lib/meal-request-id";
 
 export const WORKOUT_LOCAL_SESSION_KEY = "cv-workout-local-session-v1";
 
@@ -13,6 +14,7 @@ export type LocalWorkoutExercise = {
   id: string;
   name: string;
   kind: ExerciseKind;
+  clientRequestId?: string;
 };
 
 export type LocalWorkoutSession = {
@@ -28,6 +30,7 @@ export type LocalWorkoutSession = {
   endedAt: string | null;
   pausedAt: string | null;
   pausedMs: number;
+  clientRequestId?: string;
 };
 
 type Listener = () => void;
@@ -119,9 +122,11 @@ export function createLocalWorkoutSession(input: {
   muscleKeys: MuscleGroupKey[];
   progressRate?: number;
   note?: string | null;
+  clientRequestId?: string | null;
 }): LocalWorkoutSession {
   const session: LocalWorkoutSession = {
     id: newId("local-sess-"),
+    clientRequestId: normalizeClientRequestId(input.clientRequestId) ?? newClientRequestId(),
     createdAt: new Date().toISOString(),
     date: input.date,
     muscleKeys: input.muscleKeys,
@@ -156,6 +161,7 @@ export function updateLocalWorkoutSession(
       | "pausedAt"
       | "pausedMs"
       | "note"
+      | "clientRequestId"
     >
   >,
 ): LocalWorkoutSession | null {
@@ -180,10 +186,30 @@ export function addLocalWorkoutExercise(
     id: newId("local-ex-"),
     name,
     kind: input.kind,
+    clientRequestId: newClientRequestId(),
   };
   return updateLocalWorkoutSession(sessionId, {
     exercises: [...session.exercises, ex],
   });
+}
+
+/** Ключ повтора пишется один раз и не меняется, пока сессия лежит в очереди. */
+export function ensureLocalWorkoutRequestIds(session: LocalWorkoutSession): LocalWorkoutSession {
+  const clientRequestId = normalizeClientRequestId(session.clientRequestId) ?? newClientRequestId();
+  let changed = clientRequestId !== session.clientRequestId;
+  const exercises = session.exercises.map((exercise) => {
+    const key = normalizeClientRequestId(exercise.clientRequestId) ?? newClientRequestId();
+    if (key !== exercise.clientRequestId) changed = true;
+    return { ...exercise, clientRequestId: key };
+  });
+  if (!changed) return { ...session, clientRequestId, exercises };
+  return (
+    updateLocalWorkoutSession(session.id, { clientRequestId, exercises }) ?? {
+      ...session,
+      clientRequestId,
+      exercises,
+    }
+  );
 }
 
 export function removeLocalWorkoutSession(id: string): void {

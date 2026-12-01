@@ -8,6 +8,8 @@ import { noteLoggedSet } from "@/lib/workouts/apply-session-clock";
 import { assignSortOrders, clampSetIndex } from "@/lib/workouts/set-order";
 import { serializeSessionDetail, sessionInclude } from "@/lib/workouts/serialize";
 import { grantGymChestForDate } from "@/lib/gym-reward-grant";
+import { normalizeClientRequestId } from "@/lib/meal-request-id";
+import { saveWorkoutRowOnce } from "@/lib/workouts/idempotency";
 
 export const dynamic = "force-dynamic";
 
@@ -39,6 +41,7 @@ export async function POST(request: NextRequest, context: Ctx) {
       /** Вернуть удалённый подход на прежний индекс. Не запускает часы заново. */
       insertAt?: unknown;
       restore?: unknown;
+      clientRequestId?: unknown;
     };
 
     const setType = parseSetType(body.setType);
@@ -57,6 +60,7 @@ export async function POST(request: NextRequest, context: Ctx) {
     }
 
     const restore = body.restore === true;
+    const clientRequestId = normalizeClientRequestId(body.clientRequestId);
     const insertAt =
       typeof body.insertAt === "number" && Number.isFinite(body.insertAt)
         ? Math.floor(body.insertAt)
@@ -69,30 +73,42 @@ export async function POST(request: NextRequest, context: Ctx) {
     });
     const tail = (existing.at(-1)?.sortOrder ?? -1) + 1;
 
-    await prisma.$transaction(async (tx) => {
-      const created = await tx.workoutSet.create({
-        data: {
-          exerciseId,
-          ...parsed.fields,
-          setType,
-          completed,
-          rpe: rpe ?? null,
-          sortOrder: tail,
-        },
-      });
-      if (insertAt == null) return;
-      const index = clampSetIndex(existing.length, insertAt);
-      const ids = existing.map((row) => row.id);
-      ids.splice(index, 0, created.id);
-      const next = assignSortOrders(ids.map((id) => ({ id })));
-      for (const row of next) {
-        await tx.workoutSet.update({
-          where: { id: row.id },
-          data: { sortOrder: row.sortOrder },
-        });
-      }
+    const saved = await saveWorkoutRowOnce({
+      clientRequestId,
+      findExisting: (key) =>
+        prisma.workoutSet.findFirst({
+          where: { exerciseId, clientRequestId: key },
+          select: { id: true },
+        }),
+      create: () =>
+        prisma.$transaction(async (tx) => {
+          const created = await tx.workoutSet.create({
+            data: {
+              exerciseId,
+              ...parsed.fields,
+              setType,
+              completed,
+              rpe: rpe ?? null,
+              sortOrder: tail,
+              ...(clientRequestId ? { clientRequestId } : {}),
+            },
+          });
+          if (insertAt != null) {
+            const index = clampSetIndex(existing.length, insertAt);
+            const ids = existing.map((row) => row.id);
+            ids.splice(index, 0, created.id);
+            const next = assignSortOrders(ids.map((id) => ({ id })));
+            for (const row of next) {
+              await tx.workoutSet.update({
+                where: { id: row.id },
+                data: { sortOrder: row.sortOrder },
+              });
+            }
+          }
+          return { id: created.id };
+        }),
     });
-    if (completed && !restore) {
+    if (saved.created && completed && !restore) {
       await noteLoggedSet(prisma, owned.sessionId);
     }
 
@@ -100,8 +116,11 @@ export async function POST(request: NextRequest, context: Ctx) {
       where: { id: owned.sessionId },
       include: sessionInclude,
     });
-    if (row.endedAt) await grantGymChestForDate(session.user.id, row.date);
-    return NextResponse.json({ session: serializeSessionDetail(row) }, { status: 201 });
+    if (saved.created && row.endedAt) await grantGymChestForDate(session.user.id, row.date);
+    return NextResponse.json(
+      { session: serializeSessionDetail(row) },
+      { status: saved.created ? 201 : 200 },
+    );
   } catch (error) {
     console.error("POST /api/workouts/exercises/[exerciseId]/sets", error);
     return NextResponse.json({ error: "Не удалось добавить подход" }, { status: 500 });

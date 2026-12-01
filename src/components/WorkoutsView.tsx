@@ -10,6 +10,7 @@ import {
   shiftYearMonth,
 } from "@/lib/dates";
 import { withBasePath } from "@/lib/paths";
+import { newClientRequestId } from "@/lib/meal-request-id";
 import {
   durationSecToMinutesInput,
   formatDistanceKm,
@@ -88,6 +89,7 @@ import {
   enqueueWorkoutFinishDraft,
   enqueueWorkoutSetDraft,
   listWorkoutFinishDrafts,
+  ensureWorkoutSetDraftRequestId,
   listWorkoutSetDrafts,
   listWorkoutSetDraftsForSession,
   removeWorkoutFinishDraft,
@@ -1272,6 +1274,7 @@ export function WorkoutsView({
   const createSession = async () => {
     setError(null);
     setBusy(true);
+    let clientRequestId: string | undefined;
     try {
       const previousSessionId = preview?.previousSessionId;
       // Empty session (copy off) creates a blank workout and must not call /repeat.
@@ -1297,6 +1300,7 @@ export function WorkoutsView({
         return;
       }
 
+      clientRequestId = newClientRequestId();
       const data = await readJson<{ session: SessionSummary; progress: Progress }>(
         await fetch(withBasePath("/api/workouts"), {
           method: "POST",
@@ -1305,6 +1309,7 @@ export function WorkoutsView({
             date: newDate,
             muscleGroups: newGroups,
             progressRate,
+            clientRequestId,
           }),
         }),
       );
@@ -1319,6 +1324,7 @@ export function WorkoutsView({
           date: newDate,
           muscleKeys: newGroups,
           progressRate,
+          clientRequestId,
         });
         setCreating(false);
         setFromPlusMenu(false);
@@ -1483,11 +1489,12 @@ export function WorkoutsView({
     if (items.length === 0 && finishes.length === 0 && saved === 0) return;
     for (const item of items) {
       try {
+        const clientRequestId = ensureWorkoutSetDraftRequestId(item.id);
         const data = await readJson<{ session: SessionDetail }>(
           await fetch(withBasePath(`/api/workouts/exercises/${item.exerciseId}/sets`), {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(item.body),
+            body: JSON.stringify({ ...item.body, clientRequestId }),
           }),
         );
         removeWorkoutSetDraft(item.id);
@@ -1620,6 +1627,7 @@ export function WorkoutsView({
         return;
       }
 
+      const clientRequestId = newClientRequestId();
       try {
         const data = await readJson<{ session: SessionDetail; catalogRestSec?: number | null }>(
           await fetch(withBasePath(`/api/workouts/${detail.id}/exercises`), {
@@ -1628,6 +1636,7 @@ export function WorkoutsView({
             body: JSON.stringify({
               name,
               kind,
+              clientRequestId,
               ...(extra?.muscle ? { muscleGroup: extra.muscle } : {}),
             }),
           }),
@@ -1652,6 +1661,7 @@ export function WorkoutsView({
             sessionId: detail.id,
             name,
             exerciseKind: kind,
+            clientRequestId,
           });
           if (!draftId) {
             setError("Не удалось добавить упражнение на устройстве");
@@ -1892,7 +1902,11 @@ export function WorkoutsView({
       failDraft(exerciseId, validated.message, validated.field);
       return false;
     }
-    const body: Record<string, unknown> = { ...meta, ...validated.body };
+    const body: Record<string, unknown> = {
+      ...meta,
+      ...validated.body,
+      clientRequestId: newClientRequestId(),
+    };
     const kickClock = () => {
       if (detail.clockStatus === "idle") void patchClock("start");
     };

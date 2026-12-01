@@ -5,8 +5,10 @@
 import { withBasePath } from "@/lib/paths";
 import { localSessionExercisesFullyMapped } from "@/lib/workout-flush-guards";
 import {
+  ensureLocalWorkoutRequestIds,
   listLocalWorkoutSessions,
   removeLocalWorkoutSession,
+  type LocalWorkoutExercise,
 } from "@/lib/workout-local-session";
 import { remapWorkoutExerciseDraftSessionIds } from "@/lib/workout-exercise-draft-queue";
 import { remapWorkoutDraftIds } from "@/lib/workout-set-draft-queue";
@@ -26,7 +28,8 @@ export async function flushLocalWorkoutSessions(): Promise<FlushResult> {
   let lastSessionId: string | null = null;
   let lastSession: unknown | null = null;
 
-  for (const local of listLocalWorkoutSessions()) {
+  for (const queued of listLocalWorkoutSessions()) {
+    const local = ensureLocalWorkoutRequestIds(queued);
     try {
       const createResp = await fetch(withBasePath("/api/workouts"), {
         method: "POST",
@@ -36,6 +39,7 @@ export async function flushLocalWorkoutSessions(): Promise<FlushResult> {
           muscleGroups: local.muscleKeys,
           progressRate: local.progressRate,
           note: local.note,
+          clientRequestId: local.clientRequestId,
         }),
       });
       if (!createResp.ok) break;
@@ -55,7 +59,11 @@ export async function flushLocalWorkoutSessions(): Promise<FlushResult> {
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ name: ex.name, kind: ex.kind }),
+            body: JSON.stringify({
+              name: ex.name,
+              kind: ex.kind,
+              clientRequestId: ex.clientRequestId,
+            }),
           },
         );
         if (!exResp.ok) {
@@ -64,16 +72,12 @@ export async function flushLocalWorkoutSessions(): Promise<FlushResult> {
         }
         const exData = (await exResp.json()) as {
           session?: {
-            exercises?: Array<{ id: string; name: string }>;
+            exercises?: Array<{ id: string; name: string; clientRequestId?: string | null }>;
           };
         };
         sessionPayload = exData.session ?? sessionPayload;
         const known = new Set(Object.values(exerciseIdMap));
-        const match =
-          exData.session?.exercises?.find(
-            (e) => e.name === ex.name && !known.has(e.id),
-          ) ??
-          exData.session?.exercises?.filter((e) => !known.has(e.id)).at(-1);
+        const match = matchFlushedExercise(exData.session?.exercises, ex, known);
         if (match) {
           exerciseIdMap[ex.id] = match.id;
         } else {
@@ -114,4 +118,21 @@ export async function flushLocalWorkoutSessions(): Promise<FlushResult> {
   }
 
   return { flushed, lastSessionId, lastSession };
+}
+
+function matchFlushedExercise(
+  exercises: Array<{ id: string; name: string; clientRequestId?: string | null }> | undefined,
+  local: LocalWorkoutExercise,
+  known: Set<string>,
+): { id: string } | undefined {
+  if (local.clientRequestId) {
+    const byKey = exercises?.find(
+      (exercise) => exercise.clientRequestId === local.clientRequestId && !known.has(exercise.id),
+    );
+    if (byKey) return byKey;
+  }
+  return (
+    exercises?.find((exercise) => exercise.name === local.name && !known.has(exercise.id)) ??
+    exercises?.filter((exercise) => !known.has(exercise.id)).at(-1)
+  );
 }

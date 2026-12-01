@@ -31,6 +31,7 @@ import { LeafChestStrip } from "@/components/LeafChestStrip";
 import { ProgressHintsRow } from "@/components/ProgressHintsRow";
 import { DailyQuestsStrip } from "@/components/DailyQuestsStrip";
 import { OfflineMealQueueBanner } from "@/components/OfflineMealQueueBanner";
+import { BannerPriorityProvider } from "@/components/BannerPriority";
 import { PendingConfirmBanner } from "@/components/PendingConfirmBanner";
 import { FirstShareNudge } from "@/components/FirstShareNudge";
 import { SevenDayAhaCard } from "@/components/SevenDayAhaCard";
@@ -274,6 +275,7 @@ function RationBody({
   }, [showSplash]);
 
   return (
+    <BannerPriorityProvider>
     <>
       {showSplash ? (
         <AppSplash
@@ -599,6 +601,7 @@ function RationBody({
         </div>
       </div>
     </>
+    </BannerPriorityProvider>
   );
 }
 

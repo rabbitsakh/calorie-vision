@@ -8,7 +8,9 @@ import {
   creditReady,
   emptyLeafWorld,
   leafView,
+  LEAF_PENDING_NOTE,
   mealCountsAsPlate,
+  shouldShowPendingLeaf,
   pickCosmeticForChest,
   resolveRarity,
   rolledTier,
@@ -257,4 +259,37 @@ describe("зачёт еды и зала", () => {
       true,
     );
   });
+});
+
+test("бледный листок только у сегодняшнего незасчитанного дня", () => {
+  assert.equal(LEAF_PENDING_NOTE, "Скоро зачтётся");
+  assert.equal(
+    shouldShowPendingLeaf({ date: "2026-12-01", today: "2026-12-01", alreadyCredited: false, mealKcal: 80 }),
+    true,
+  );
+  assert.equal(
+    shouldShowPendingLeaf({ date: "2026-12-01", today: "2026-12-01", alreadyCredited: false, mealKcal: 79 }),
+    false,
+  );
+  assert.equal(
+    shouldShowPendingLeaf({
+      date: "2026-12-01",
+      today: "2026-12-01",
+      alreadyCredited: false,
+      mealKcal: 0,
+      gymCounted: true,
+    }),
+    true,
+  );
+  assert.equal(
+    shouldShowPendingLeaf({ date: "2026-12-01", today: "2026-12-01", alreadyCredited: true, mealKcal: 400 }),
+    false,
+  );
+  assert.equal(
+    shouldShowPendingLeaf({ date: "2026-11-30", today: "2026-12-01", alreadyCredited: false, mealKcal: 400 }),
+    false,
+  );
+  const view = leafView(emptyLeafWorld(), "2026-12-01", LEAF_PENDING_NOTE);
+  assert.equal(view.slots.some((slot) => slot.state === "pending"), true);
+  assert.equal(view.pendingNote, LEAF_PENDING_NOTE);
 });
