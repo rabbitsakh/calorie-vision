@@ -13,6 +13,7 @@ import { showWaterUndo } from "@/components/WaterUndoHost";
 import { useWaterPresets } from "@/components/useWaterPresets";
 import { hidePanelToday, isPanelHiddenToday, showPanelToday } from "@/lib/panel-visibility";
 import { WATER_DAILY_TARGET_ML } from "@/lib/water-target";
+import { waterFillRatio } from "@/lib/home-screen";
 import { formatWaterDelta, formatWaterLiters, formatWaterOf } from "@/lib/water-display";
 
 type WaterResponse = {
@@ -45,16 +46,19 @@ export function WaterTracker({
   selectedDate,
   onChanged,
   compact = false,
+  preview = null,
 }: {
   selectedDate: string;
   onChanged?: () => void;
   /** Dense strip for the top of the ration page (quick +ml chips). */
   compact?: boolean;
+  /** Превью без сети: стартовые числа, запросы не ходят. */
+  preview?: { totalMl: number; target: number } | null;
 }) {
   const day = useOptionalRationDay();
   const { amounts, rememberUsed } = useWaterPresets();
-  const [totalMl, setTotalMl] = useState(0);
-  const [target, setTarget] = useState(WATER_DAILY_TARGET_ML);
+  const [totalMl, setTotalMl] = useState(preview?.totalMl ?? 0);
+  const [target, setTarget] = useState(preview?.target ?? WATER_DAILY_TARGET_ML);
   const [loading, setLoading] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [showTip, setShowTip] = useState(false);
@@ -77,7 +81,7 @@ export function WaterTracker({
   }, [selectedDate]);
 
   useEffect(() => {
-    if (hidden) return;
+    if (hidden || preview) return;
 
     if (day?.data?.date === selectedDate && day.data.water) {
       setTotalMl(shownWaterMl(day.data.water.totalMl));
@@ -90,7 +94,7 @@ export function WaterTracker({
     }
 
     void load();
-  }, [load, hidden, day, selectedDate]);
+  }, [load, hidden, day, selectedDate, preview]);
 
   useEffect(() => {
     function onLogged() {
@@ -187,45 +191,38 @@ export function WaterTracker({
   );
 
   if (compact) {
+    const level = waterFillRatio(totalMl, target);
+    const primary = amounts[0] ?? 250;
     return (
-      <section
-        id="water-tracker"
-        className="scroll-mt-4 overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border-quiet)] bg-[var(--accent-water-soft)]/35 px-3.5 py-3 md:px-4"
-        aria-label="Вода"
-      >
-        <div className="mb-2.5 flex items-center justify-between gap-2">
-          <div className="min-w-0">
-            <p className="text-sm font-semibold text-[var(--foreground)]">
-              Вода{" "}
-              <span className="font-medium text-[var(--muted-strong)]">
-                {formatWaterOf(totalMl, target)}
-              </span>
-            </p>
-            <p className="text-[length:var(--type-caption-size)] text-[var(--muted)]">
-              {done
-                ? "Норма выполнена"
-                : remaining > 0
-                  ? `Осталось ${formatWaterLiters(remaining)} л`
-                  : "Быстрые кнопки"}
-              {glasses > 0 ? ` · ≈ ${glasses} ст.` : ""}
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <span
-              className={`rounded-[var(--radius-sm)] px-2 py-1 text-xs font-bold tabular-nums ${
-                done
-                  ? "bg-[var(--accent-soft)] text-[var(--accent-ink)]"
-                  : "bg-[var(--accent-water-soft)] text-[var(--accent-ink)]"
-              }`}
-            >
-              {done ? "✓" : `${pct}%`}
-            </span>
-            <button type="button" className="btn-quiet text-[var(--muted)]" onClick={handleHide}>
-              Скрыть
-            </button>
-          </div>
+      <section id="water-tracker" className="water-tile scroll-mt-4" aria-label="Вода">
+        <div className="water-tile__level" style={{ height: `${level * 100}%` }} aria-hidden>
+          <span className="water-tile__wave cv-anim-wave" />
+          <span className="water-tile__fill" />
         </div>
-        {chips}
+        <div className="water-tile__head">
+          <h2 className="water-tile__title">
+            <DropIcon />
+            Вода
+          </h2>
+          <button
+            type="button"
+            className="water-tile__plus"
+            aria-label="Добавить воду"
+            disabled={loading}
+            onClick={() => void add(primary)}
+          >
+            <PlusIcon />
+          </button>
+        </div>
+        <p className="water-tile__amount ds-number-lg">{formatWaterOf(totalMl, target)}</p>
+        <p className="water-tile__note ds-meta">
+          {done ? "Норма выполнена" : remaining > 0 ? `Осталось ${formatWaterLiters(remaining)} л` : "Быстрые кнопки"}
+          {glasses > 0 ? ` · ≈ ${glasses} ст.` : ""}
+        </p>
+        <div className="water-tile__chips">{chips}</div>
+        <button type="button" className="btn-quiet water-tile__hide text-[var(--muted)]" onClick={handleHide}>
+          Скрыть
+        </button>
       </section>
     );
   }
@@ -306,5 +303,24 @@ export function WaterTracker({
         {chips}
       </div>
     </section>
+  );
+}
+
+function DropIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden>
+      <path
+        fill="currentColor"
+        d="M12 2.2c.4 2.6 4.8 7.4 4.8 11.2A4.8 4.8 0 0 1 7.2 13.4C7.2 9.6 11.6 4.8 12 2.2z"
+      />
+    </svg>
+  );
+}
+
+function PlusIcon() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden>
+      <path d="M12 5v14M5 12h14" strokeLinecap="round" />
+    </svg>
   );
 }

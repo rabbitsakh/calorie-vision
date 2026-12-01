@@ -13,14 +13,6 @@ import { formatWaterOf } from "@/lib/water-display";
 import { isCapacitorNative } from "@/lib/capacitor-bridge";
 import "@/styles/day-card.css";
 
-const WaterTracker = dynamic(
-  () => import("@/components/WaterTracker").then((m) => m.WaterTracker),
-  { ssr: false, loading: () => null },
-);
-const LeafChestStrip = dynamic(
-  () => import("@/components/LeafChestStrip").then((m) => m.LeafChestStrip),
-  { ssr: false, loading: () => null },
-);
 const DailyQuestsStrip = dynamic(
   () => import("@/components/DailyQuestsStrip").then((m) => m.DailyQuestsStrip),
   { ssr: false, loading: () => null },
@@ -167,8 +159,6 @@ export function DayProgressCard({
           </span>
         </span>
       </button>
-      <WaterTracker selectedDate={date} compact />
-      <LeafChestStrip selectedDate={date} today={today} refreshKey={refreshKey} />
       {date === today ? (
         <button
           type="button"
