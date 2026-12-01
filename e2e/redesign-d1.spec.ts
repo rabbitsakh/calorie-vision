@@ -30,6 +30,14 @@ async function cssVar(page: Page, name: string) {
   return page.evaluate((token) => getComputedStyle(document.documentElement).getPropertyValue(token).trim(), name);
 }
 
+/** Сборка сжимает 420ms в .42s и 0ms в 0s. Сравниваем длительность, не строку. */
+function durationMs(value: string): number {
+  const match = value.trim().match(/^(-?[\d.]+)(ms|s)$/);
+  if (!match) throw new Error(`не длительность: ${value}`);
+  const amount = Number(match[1]);
+  return match[2] === "ms" ? amount : amount * 1000;
+}
+
 test.describe("Редизайн D1: токены и контраст", () => {
   for (const theme of ["light", "dark"] as const) {
     test(`экран ${theme} держит фон и контраст героя`, async ({ page }) => {
@@ -57,7 +65,7 @@ test.describe("Редизайн D1: токены и контраст", () => {
       expect(contrastRatio(onHero, compositeOver(heroTo, scrim))).toBeGreaterThanOrEqual(4.5);
 
       const motion = await cssVar(page, "--motion-slow");
-      expect(motion).toBe("420ms");
+      expect(Math.round(durationMs(motion))).toBe(420);
     });
   }
 
@@ -76,7 +84,12 @@ test.describe("Редизайн D1: токены и контраст", () => {
         motion: style.getPropertyValue("--motion").trim(),
       };
     });
-    expect(durations).toEqual({ slow: "0ms", ring: "0ms", press: "0ms", motion: "0ms" });
+    expect({
+      slow: durationMs(durations.slow),
+      ring: durationMs(durations.ring),
+      press: durationMs(durations.press),
+      motion: durationMs(durations.motion),
+    }).toEqual({ slow: 0, ring: 0, press: 0, motion: 0 });
     await shot(page, "today-reduced-motion");
   });
 });
