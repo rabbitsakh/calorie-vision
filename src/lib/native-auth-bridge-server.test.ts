@@ -111,8 +111,16 @@ test("просроченный токен и подпись с другим се
   const token = await createNativeBridgeToken("user-7");
   const [payload, sig] = token.split(".");
   assert.ok(payload && sig);
-  const flippedPayload = `${payload.slice(0, -1)}${payload.endsWith("A") ? "B" : "A"}`;
-  const flippedSig = `${sig.slice(0, -1)}${sig.endsWith("A") ? "B" : "A"}`;
+  // Последний символ base64url подписи кодирует лишние биты: A и B
+  // иногда дают одни и те же байты, и проверка случайно проходит.
+  const flipFirst = (part: string) => {
+    const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+    const index = alphabet.indexOf(part[0] ?? "A");
+    const next = alphabet[(index + 1) % alphabet.length] ?? "B";
+    return next + part.slice(1);
+  };
+  const flippedPayload = flipFirst(payload);
+  const flippedSig = flipFirst(sig);
   assert.equal(await verifyNativeBridgeToken(`${flippedPayload}.${sig}`), null);
   assert.equal(await verifyNativeBridgeToken(`${payload}.${flippedSig}`), null);
   assert.equal(await verifyNativeBridgeToken(`${payload}.${sig}x`), null);
