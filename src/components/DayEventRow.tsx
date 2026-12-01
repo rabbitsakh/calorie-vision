@@ -96,17 +96,27 @@ export function PlannedSlotRow({
     if (slot.action.kind === "weight") requestOpenWeightQuick();
     else requestOpenFoodAddPicker({ mealType: slot.action.mealType });
   };
+  const title =
+    slot.action.kind === "meal" ? `Добавить ${slot.title.toLowerCase()}` : slot.title;
   return (
     <FeedTimelineItem time={slot.timeLabel} dot="empty">
-      <div className="feed-card feed-card--dash" data-testid={slot.key}>
-        <span className="feed-card-t1">
-          {slot.title}
-          <button type="button" className="feed-mini-btn" onClick={extra?.onClick ?? run}>
-            {extra?.label ?? slot.actionLabel}
-          </button>
+      <button
+        type="button"
+        className="feed-card feed-card--dash d3-empty-meal"
+        data-testid={slot.key}
+        onClick={extra?.onClick ?? run}
+      >
+        <span className="d3-empty-icon" aria-hidden>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M12 5v14M5 12h14" strokeLinecap="round" />
+          </svg>
         </span>
-        <span className="feed-card-t2">{slot.detail}</span>
-      </div>
+        <span className="d3-empty-copy">
+          <span className="ds-title">{title}</span>
+          {slot.detail ? <span className="ds-meta">{slot.detail}</span> : null}
+        </span>
+        <span className="feed-mini-btn">{extra?.label ?? slot.actionLabel}</span>
+      </button>
     </FeedTimelineItem>
   );
 }

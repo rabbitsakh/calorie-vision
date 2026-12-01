@@ -122,6 +122,16 @@ function pairs(theme: Record<string, string>, mode: Theme): Pair[] {
       min: 4.5,
     },
   );
+  const accent = token(theme, "--accent").replace("#", "");
+  list.push({
+    name: "accent-ink/weight-badge",
+    fg: token(theme, "--accent-ink"),
+    bg: compositeOver(
+      token(theme, "--card"),
+      `rgba(${parseInt(accent.slice(0, 2), 16)}, ${parseInt(accent.slice(2, 4), 16)}, ${parseInt(accent.slice(4, 6), 16)}, 0.14)`,
+    ),
+    min: 4.5,
+  });
   return list;
 }
 
@@ -169,7 +179,7 @@ test("уменьшение движения обнуляет новые длит
 
 test("ключевые кадры объявлены и не анимируют ширину", () => {
   const css = readFileSync(cssPath, "utf8");
-  for (const name of ["cv-press", "cv-pop-in", "cv-fade-up", "cv-ring-fill", "cv-wave", "cv-wobble"]) {
+  for (const name of ["cv-press", "cv-pop-in", "cv-fade-up", "cv-ring-fill", "cv-wave", "cv-wobble", "cv-bar-grow", "cv-line-draw"]) {
     const body = extractBlock(css, `@keyframes ${name}`);
     assert.doesNotMatch(body, /\b(width|height|box-shadow)\s*:/);
     assert.match(body, /transform|opacity|stroke-dashoffset/);

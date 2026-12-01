@@ -1,26 +1,40 @@
 "use client";
 
-import { useEffect, useRef, useState, type TouchEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type TouchEvent } from "react";
 import { DayCalendar } from "@/components/DayCalendar";
+import { useOptionalRationDay } from "@/components/RationDayProvider";
 import { formatDateWords, mondayOfWeek, shiftDateKey, weekdayShort } from "@/lib/dates";
+import {
+  calorieShareRatio,
+  caloriesByDate,
+  dayRingDash,
+  dayRingStroke,
+  dayRingTone,
+  trailingDayKeys,
+  type DayCalorie,
+} from "@/lib/juicy-diary";
+import { withBasePath } from "@/lib/paths";
 
 type DateNavBarProps = {
   date: string;
   today: string;
   onDateChange: (date: string) => void;
   refreshKey?: number;
+  /** Готовые калории семи дней. Если переданы — дополнительный запрос не нужен. */
+  dayCalories?: DayCalorie[];
+  calorieTarget?: number | null;
 };
+
+type WeekSlice = {
+  days: DayCalorie[];
+  calorieTarget: number | null;
+};
+
+const weekCache = new Map<string, WeekSlice>();
 
 function Chevron({ dir }: { dir: "left" | "right" }) {
   return (
-    <svg
-      aria-hidden
-      className="h-5 w-5"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.25"
-    >
+    <svg aria-hidden className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25">
       {dir === "left" ? (
         <path d="M15 6l-6 6 6 6" strokeLinecap="round" strokeLinejoin="round" />
       ) : (
@@ -30,28 +44,134 @@ function Chevron({ dir }: { dir: "left" | "right" }) {
   );
 }
 
-export function DateNavBar({ date, today, onDateChange, refreshKey }: DateNavBarProps) {
+function DayShareRing({ ratio }: { ratio: number }) {
+  const size = 34;
+  const stroke = 4;
+  const radius = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const tone = dayRingTone(ratio);
+  const dash = dayRingDash(ratio, circumference);
+  return (
+      <svg className="d3-day-ring" width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden>
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          fill="none"
+          stroke="var(--border-hairline)"
+          strokeWidth={stroke}
+        />
+        {tone === "empty" ? null : (
+          <circle
+            cx={size / 2}
+            cy={size / 2}
+            r={radius}
+            fill="none"
+            stroke={dayRingStroke(tone)}
+            strokeWidth={stroke}
+            strokeLinecap="round"
+            strokeDasharray={`${dash} ${circumference}`}
+            transform={`rotate(-90 ${size / 2} ${size / 2})`}
+          />
+        )}
+      </svg>
+  );
+}
+
+async function loadWeek(monday: string, today: string): Promise<WeekSlice | null> {
+  const cached = weekCache.get(monday);
+  if (cached) return cached;
+  const resp = await fetch(withBasePath(`/api/ration-day?date=${monday}&today=${today}`), {
+    cache: "no-store",
+  });
+  if (!resp.ok) return null;
+  const json = (await resp.json()) as {
+    week?: { days?: DayCalorie[]; calorieTarget?: number | null };
+  };
+  const slice: WeekSlice = {
+    days: json.week?.days ?? [],
+    calorieTarget: json.week?.calorieTarget ?? null,
+  };
+  weekCache.set(monday, slice);
+  return slice;
+}
+
+export function DateNavBar({
+  date,
+  today,
+  onDateChange,
+  refreshKey,
+  dayCalories,
+  calorieTarget = null,
+}: DateNavBarProps) {
+  const ration = useOptionalRationDay();
   const [open, setOpen] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
   const touchStartX = useRef<number | null>(null);
   const touchStartY = useRef<number | null>(null);
-  const weekStart = mondayOfWeek(date);
-  const weekDays = Array.from({ length: 7 }, (_, index) => shiftDateKey(weekStart, index));
+  const [fetched, setFetched] = useState<DayCalorie[]>([]);
+  const [fetchedTarget, setFetchedTarget] = useState<number | null>(null);
+  const weekDays = trailingDayKeys(date);
 
   useEffect(() => {
-    if (!open) {
-      return;
-    }
+    if (refreshKey) weekCache.clear();
+  }, [refreshKey]);
 
+  useEffect(() => {
+    if (!open) return;
     function handleClick(event: MouseEvent) {
       if (dialogRef.current && !dialogRef.current.contains(event.target as Node)) {
         setOpen(false);
       }
     }
-
     document.addEventListener("mousedown", handleClick);
     return () => document.removeEventListener("mousedown", handleClick);
   }, [open]);
+
+  useEffect(() => {
+    if (dayCalories) return;
+    const provider =
+      ration?.data && ration.data.date === date ? ration.data.week.days : [];
+    const providerTarget =
+      ration?.data && ration.data.date === date ? ration.data.week.calorieTarget : null;
+    const known = caloriesByDate([provider]);
+    const days = trailingDayKeys(date);
+    const missing = [...new Set(days.map((day) => mondayOfWeek(day)))].filter((monday) =>
+      days.some((day) => mondayOfWeek(day) === monday && !known.has(day)),
+    );
+    if (missing.length === 0) {
+      setFetched(provider);
+      setFetchedTarget(providerTarget);
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      const batches: DayCalorie[][] = [provider];
+      let target = providerTarget;
+      for (const monday of missing) {
+        try {
+          const slice = await loadWeek(monday, today);
+          if (!slice) continue;
+          batches.push(slice.days);
+          if (slice.calorieTarget != null) target = slice.calorieTarget;
+        } catch {
+          // День всё равно выбирается, кольцо останется пустым.
+        }
+      }
+      if (cancelled) return;
+      setFetched(batches.flat());
+      setFetchedTarget(target);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [date, today, dayCalories, ration?.data, refreshKey]);
+
+  const calorieMap = useMemo(
+    () => caloriesByDate([dayCalories ?? fetched]),
+    [dayCalories, fetched],
+  );
+  const target = dayCalories ? calorieTarget : fetchedTarget;
 
   function pickDate(next: string) {
     onDateChange(next);
@@ -87,15 +207,11 @@ export function DateNavBar({ date, today, onDateChange, refreshKey }: DateNavBar
   }
 
   return (
-    <div
-      className="relative touch-pan-y"
-      onTouchStart={onTouchStart}
-      onTouchEnd={onTouchEnd}
-    >
+    <div className="relative touch-pan-y" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
       <div className="flex items-center gap-0.5">
         <button
           type="button"
-          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--muted)] transition-colors hover:bg-[var(--accent-soft)] hover:text-[var(--accent-ink)] active:scale-95"
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--muted)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent-ink)]"
           aria-label="Предыдущий день"
           onClick={() => onDateChange(shiftDateKey(date, -1))}
         >
@@ -104,7 +220,7 @@ export function DateNavBar({ date, today, onDateChange, refreshKey }: DateNavBar
 
         <button
           type="button"
-          className="min-w-0 flex-1 rounded-lg px-1 py-1 text-center transition-colors hover:bg-white/50"
+          className="min-h-11 min-w-0 flex-1 rounded-lg px-1 py-1 text-center hover:bg-[var(--card)]"
           aria-expanded={open}
           aria-haspopup="dialog"
           aria-label={`${dateLabel}, открыть календарь`}
@@ -116,7 +232,7 @@ export function DateNavBar({ date, today, onDateChange, refreshKey }: DateNavBar
             </span>
             <svg
               aria-hidden
-              className={`h-3.5 w-3.5 shrink-0 text-[var(--muted)] transition-transform ${open ? "rotate-180" : ""}`}
+              className={`h-3.5 w-3.5 shrink-0 text-[var(--muted)] ${open ? "rotate-180" : ""}`}
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -129,7 +245,7 @@ export function DateNavBar({ date, today, onDateChange, refreshKey }: DateNavBar
 
         <button
           type="button"
-          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--muted)] transition-colors hover:bg-[var(--accent-soft)] hover:text-[var(--accent-ink)] active:scale-95 disabled:opacity-30"
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--muted)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent-ink)] disabled:opacity-30"
           aria-label="Следующий день"
           disabled={!canGoForward}
           onClick={() => canGoForward && onDateChange(shiftDateKey(date, 1))}
@@ -140,7 +256,7 @@ export function DateNavBar({ date, today, onDateChange, refreshKey }: DateNavBar
         {!isToday ? (
           <button
             type="button"
-            className="ml-0.5 shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold text-[var(--accent-ink)] transition-colors hover:bg-white/60"
+            className="ml-0.5 min-h-11 shrink-0 rounded-full px-2.5 text-xs font-semibold text-[var(--accent-ink)] hover:bg-[var(--card)]"
             onClick={() => pickDate(today)}
           >
             Сегодня
@@ -148,42 +264,26 @@ export function DateNavBar({ date, today, onDateChange, refreshKey }: DateNavBar
         ) : null}
       </div>
 
-      <div className="mt-1.5 grid grid-cols-7 gap-1">
+      <div className="d3-week" data-testid="week-rings">
         {weekDays.map((day) => {
           const future = day > today;
           const selected = day === date;
-          const dayIsToday = day === today;
+          const ratio = calorieShareRatio(calorieMap.get(day) ?? 0, target);
+          const dayNumber = Number(day.slice(-2));
           return (
             <button
               key={day}
               type="button"
               disabled={future}
               onClick={() => pickDate(day)}
-              className={`flex flex-col items-center gap-0.5 rounded-xl px-0.5 py-1.5 transition-colors disabled:opacity-40 ${
-                selected
-                  ? "bg-[var(--accent)] text-white"
-                  : dayIsToday
-                    ? "bg-white/70 text-[var(--accent-ink)] hover:bg-white"
-                    : "text-[var(--foreground)] hover:bg-white/55"
-              }`}
+              className={`d3-week-day${selected ? " is-selected" : ""}`}
+              aria-current={selected ? "date" : undefined}
+              aria-label={`${weekdayShort(day)} ${dayNumber}${selected ? ", выбран" : ""}`}
             >
-              <span
-                className={`text-[0.58rem] font-bold uppercase tracking-[0.08em] ${
-                  selected ? "text-white/85" : "text-[var(--muted)]"
-                }`}
-              >
-                {weekdayShort(day)}
-              </span>
-              <span
-                className={`flex h-7 w-7 items-center justify-center rounded-full text-sm font-bold tabular-nums ${
-                  selected
-                    ? "text-white"
-                    : dayIsToday
-                      ? "ring-2 ring-[var(--accent)]/45"
-                      : ""
-                }`}
-              >
-                {Number(day.slice(-2))}
+              <span className="ds-meta">{weekdayShort(day)}</span>
+              <span className="d3-day-ring-wrap">
+                <DayShareRing ratio={ratio} />
+                <span className="d3-day-ring-num">{dayNumber}</span>
               </span>
             </button>
           );

@@ -158,13 +158,17 @@ export function AppShell({
             </div>
 
             <h1
-              className={`font-bold tracking-tight text-[var(--foreground)] ${
-                hideTitleOnMobile
-                  ? "mt-0 hidden md:mt-3 md:block md:text-2xl"
-                  : compact
-                    ? "mt-2 hidden text-xl md:mt-3 md:block md:text-2xl"
-                    : "mt-2.5 text-2xl md:text-3xl"
-              }`}
+              className={
+                pathname === "/stats"
+                  ? "ds-display mt-2"
+                  : `font-bold tracking-tight text-[var(--foreground)] ${
+                      hideTitleOnMobile
+                        ? "mt-0 hidden md:mt-3 md:block md:text-2xl"
+                        : compact
+                          ? "mt-2 hidden text-xl md:mt-3 md:block md:text-2xl"
+                          : "mt-2.5 text-2xl md:text-3xl"
+                    }`
+              }
             >
               {title}
             </h1>

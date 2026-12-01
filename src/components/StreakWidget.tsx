@@ -176,7 +176,7 @@ export function StreakWidget({
     : 100;
 
   return (
-    <div className="rounded-2xl border border-amber-100 bg-[var(--accent-streak-soft)] p-4">
+    <div className="rounded-[var(--radius-card)] bg-[var(--card)] p-4 shadow-[var(--shadow-card)]">
       {/* Header row */}
       <div className="flex items-center justify-between gap-3">
         <button
@@ -187,7 +187,7 @@ export function StreakWidget({
         >
           <StreakGlyph streak={hasStreak ? streak : 0} />
           <div className="min-w-0">
-            <p className="text-lg font-bold text-amber-900">
+            <p className="text-lg font-bold text-[var(--foreground)]">
               {hasStreak
                 ? `${streak} ${pluralDays(streak)} подряд`
                 : daysLoggedTotal > 0 ? "Продолжите серию сегодня" : "Начните серию сегодня"}
@@ -195,7 +195,7 @@ export function StreakWidget({
             <p className="text-xs font-semibold text-[var(--accent-ink)]" data-testid="streak-shield">
               {streakShieldCopy(data.freezeAvailable)}
             </p>
-            <p className="text-xs text-amber-700">
+            <p className="text-xs text-[var(--muted)]">
               {compact && !expanded
                 ? "Календарь и заморозка — нажмите"
                 : hasStreak
@@ -209,13 +209,13 @@ export function StreakWidget({
         <HowCountedButton className="shrink-0" />
         <div className="flex items-center gap-2">
           {hasStreak && isRecord ? (
-            <span className="shrink-0 rounded-full bg-amber-200 px-2.5 py-0.5 text-xs font-semibold text-amber-900">
+            <span className="shrink-0 rounded-full bg-[var(--chip-warm)] px-2.5 py-0.5 text-xs font-semibold text-[var(--chip-warm-ink)]">
               Рекорд!
             </span>
           ) : null}
           <button
             type="button"
-            className="btn-quiet text-amber-700 hover:bg-amber-100 hover:text-amber-900"
+            className="btn-quiet text-[var(--muted)]"
             onClick={() => { hidePanelToday(PANEL_ID, selectedDate); setHidden(true); }}
           >
             Скрыть

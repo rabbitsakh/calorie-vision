@@ -97,7 +97,7 @@ export function WeeklyReportCard({ endDate, today, embedded = false, preview }: 
       className={
         embedded
           ? "px-1 py-1"
-          : "rounded-2xl border border-[var(--accent)]/20 bg-[var(--accent-soft)]/70 p-4"
+          : "rounded-[var(--radius-card)] bg-[var(--card)] p-4 shadow-[var(--shadow-card)]"
       }
     >
       <div className="flex items-start justify-between gap-2">
