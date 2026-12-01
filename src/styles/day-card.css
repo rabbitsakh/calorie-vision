@@ -534,8 +534,12 @@
 .water-tile__note {
   position: relative;
   z-index: 1;
+  min-height: 1.35em;
   margin: 0;
+  overflow: hidden;
   color: var(--muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .water-tile__plus {

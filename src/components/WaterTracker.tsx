@@ -99,12 +99,13 @@ export function WaterTracker({
 
   useEffect(() => {
     function onLogged() {
+      if (preview) return;
       if (day?.date === selectedDate) return;
       void load();
     }
     window.addEventListener(WATER_LOGGED_EVENT, onLogged);
     return () => window.removeEventListener(WATER_LOGGED_EVENT, onLogged);
-  }, [load, day, selectedDate]);
+  }, [load, day, selectedDate, preview]);
 
   function handleHide() {
     hidePanelToday(PANEL_ID, selectedDate);

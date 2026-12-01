@@ -71,7 +71,9 @@ test("кольцо, вода, сундук и камера на первом э�
   expect(place.chestTop).toBeLessThan(844);
 
   await shot(page, "d2-home-light-top");
-  await water.getByRole("button", { name: "Добавить воду" }).click({ force: true });
+  const plus = water.getByRole("button", { name: "Добавить воду" });
+  await expect(plus).toBeEnabled();
+  await plus.click();
   await expect(water).toContainText(/0[,.]9 из /);
 
   await page.getByRole("button", { name: "Сфоткать еду" }).click();
