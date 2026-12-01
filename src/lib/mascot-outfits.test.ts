@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, test } from "node:test";
 import { badgeDef } from "./badges.ts";
 import { baseItems, COLLECTION_ITEMS } from "./collection-sets.ts";
-import { OUTFIT_DEFS } from "./mascot-outfits.ts";
+import { AUTO_WEAR_HINT, OUTFIT_DEFS, autoWearLabel } from "./mascot-outfits.ts";
 import { MASCOT_OUTFIT_IDS, MASCOT_SKIN_IDS } from "./mascot-skin.ts";
 import { REWARD_DEFS } from "./rewards.ts";
 
@@ -45,5 +45,13 @@ describe("mascot-outfits", () => {
     const fisher = OUTFIT_DEFS.find((def) => def.id === "fisher");
     assert.equal(sailor?.rule.kind === "sakhalin" ? sailor.rule.need : 0, sakhalin.length);
     assert.equal(fisher?.rule.kind === "sakhalin" ? fisher.rule.need : 0, 4);
+  });
+
+  test("подпись авто: ситуация или сезон, без смены правил выдачи", () => {
+    assert.equal(autoWearLabel("Соня", "Зима"), "Авто · сейчас Соня");
+    assert.equal(autoWearLabel("  ", "Зима"), "Авто · Зима");
+    assert.equal(autoWearLabel(null, "Новый год"), "Авто · Новый год");
+    assert.match(AUTO_WEAR_HINT, /моменту дня/);
+    assert.equal(OUTFIT_DEFS.find((def) => def.id === "pajama")?.title, "Соня");
   });
 });

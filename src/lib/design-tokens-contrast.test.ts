@@ -161,6 +161,42 @@ function loadThemes(css: string) {
   return { light, systemDark, explicitDark };
 }
 
+test("кнопки наряда и открытки сидят на токенах кнопки", () => {
+  const root = dirname(cssPath);
+  const wardrobe = readFileSync(join(root, "../styles/wardrobe.css"), "utf8");
+  const share = readFileSync(join(root, "../components/ShareOutfitCard.tsx"), "utf8");
+  const globals = readFileSync(cssPath, "utf8");
+  const off = extractBlock(wardrobe, ".cv-wardrobe-switch {");
+  const on = extractBlock(wardrobe, ".cv-wardrobe-switch.is-on {");
+  const hint = extractBlock(wardrobe, ".cv-wardrobe-switch.is-on small {");
+  assert.match(off, /color:\s*var\(--btn-line-ink\)/);
+  assert.match(off, /border:[^;]*var\(--btn-line\)/);
+  assert.match(on, /background:\s*var\(--btn-fill\)/);
+  assert.match(on, /color:\s*var\(--btn-ink\)/);
+  assert.match(hint, /color:\s*var\(--btn-ink\)/);
+  assert.match(share, /ds-btn--secondary/);
+  const secondary = extractBlock(globals, ".ds-btn--secondary {");
+  assert.match(secondary, /color:\s*var\(--btn-line-ink\)/);
+  assert.match(secondary, /var\(--btn-line\)/);
+
+  const { light, explicitDark } = loadThemes(globals);
+  const dark = { ...light, ...explicitDark };
+  for (const [mode, theme] of [
+    ["light", light],
+    ["dark", dark],
+  ] as const) {
+    const pairs: Array<[string, string, string]> = [
+      ["чернила контура на фоне", "--btn-line-ink", "--background"],
+      ["чернила контура на карточке", "--btn-line-ink", "--card"],
+      ["чернила заливки", "--btn-ink", "--btn-fill"],
+    ];
+    for (const [name, fg, bg] of pairs) {
+      const ratio = contrastRatio(token(theme, fg), token(theme, bg));
+      assert.ok(ratio >= 4.5, `${mode} ${name}: ${ratio.toFixed(2)}`);
+    }
+  }
+});
+
 test("обе тёмные палитры совпадают", () => {
   const css = readFileSync(cssPath, "utf8");
   const { systemDark, explicitDark } = loadThemes(css);

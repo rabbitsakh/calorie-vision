@@ -91,7 +91,7 @@ test.describe("надетый наряд", () => {
     await page.goto("/wardrobe");
     const sport = page.getByRole("button", { name: /Спортсмен, получен, надеть/ });
     await expect(sport).toBeVisible();
-    const auto = page.getByRole("button", { name: /Авто по сезону/ });
+    const auto = page.getByRole("button", { name: /^Авто/ });
     await expect(auto).toHaveAttribute("aria-pressed", "true");
 
     const denied = await page.request.put("/api/wardrobe", { data: { equipped: "hero" } });
@@ -116,7 +116,7 @@ test.describe("надетый наряд", () => {
     );
 
     await page.goto("/wardrobe");
-    await page.getByRole("button", { name: /Авто по сезону/ }).click();
+    await page.getByRole("button", { name: /^Авто/ }).click();
     await expect(page.locator(".cv-wardrobe-name")).toContainText("Авто");
     await page.goto("/ration");
     const back = page.locator("img.mascot-art-img").first();

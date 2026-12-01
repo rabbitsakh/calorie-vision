@@ -63,27 +63,36 @@
 .cv-wardrobe-switch {
   min-height: 44px;
   padding: 0.5rem 0.75rem;
-  border: 1px solid var(--border-quiet);
+  border: 1.5px solid var(--btn-line);
   border-radius: var(--radius-control, 0.75rem);
-  background: var(--card);
-  color: var(--foreground);
+  background: transparent;
+  color: var(--btn-line-ink);
   text-align: left;
 }
 
 .cv-wardrobe-switch small {
   display: block;
-  color: var(--muted);
+  margin-top: 0.15rem;
+  color: var(--btn-line-ink);
   font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.3;
 }
 
 .cv-wardrobe-switch.is-on {
-  border-color: var(--accent);
-  background: var(--accent-soft);
+  border-color: var(--btn-fill);
+  background: var(--btn-fill);
+  color: var(--btn-ink);
+}
+
+.cv-wardrobe-switch.is-on small {
+  color: var(--btn-ink);
 }
 
 .cv-wardrobe-switch:focus-visible,
 .cv-wardrobe-card:focus-visible,
 .cv-wardrobe-wear:focus-visible,
+.cv-share-outfit:focus-visible,
 .cv-wardrobe-sheet button:focus-visible,
 .cv-wardrobe-sheet a:focus-visible {
   outline: 2px solid var(--accent);
@@ -116,12 +125,20 @@
   color: var(--muted-strong);
 }
 
+.cv-wardrobe-card-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
 .cv-wardrobe-card {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 0.25rem;
+  width: 100%;
   min-height: 44px;
   padding: 0.4rem 0.25rem 0.55rem;
   border: 1px solid var(--border-quiet);
@@ -276,8 +293,17 @@ html[data-theme="light"] .cv-wardrobe-card.is-locked .cv-wardrobe-card-img {
   pointer-events: none;
 }
 
-.cv-wardrobe-toast a {
+.cv-wardrobe-toast-row {
   pointer-events: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  max-width: 100%;
+}
+
+.cv-wardrobe-toast a {
   display: inline-flex;
   min-height: 44px;
   align-items: center;
@@ -288,6 +314,39 @@ html[data-theme="light"] .cv-wardrobe-card.is-locked .cv-wardrobe-card-img {
   box-shadow: var(--shadow-card);
   font-size: 0.875rem;
   font-weight: 700;
+}
+
+.cv-share-outfit-wrap {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+}
+
+.cv-share-outfit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-width: 44px;
+  min-height: var(--control-h);
+  padding: 0.35rem 0.5rem;
+  font-size: 0.75rem;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.cv-share-outfit:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.cv-wardrobe-toast .cv-share-outfit-wrap {
+  width: auto;
+}
+
+.cv-wardrobe-toast .cv-share-outfit {
+  width: auto;
+  padding: 0.35rem 0.85rem;
 }
 
 @media (prefers-reduced-motion: reduce) {

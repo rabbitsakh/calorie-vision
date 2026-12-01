@@ -4,11 +4,14 @@
  */
 
 import type { WardrobeEquipped } from "@/lib/mascot-outfits";
+import { isMascotOutfitId } from "@/lib/mascot-skin";
 import { withBasePath } from "@/lib/paths";
 import type { WardrobeView } from "@/lib/wardrobe-eligibility";
 import { parseEquipped } from "@/lib/wardrobe-store";
 
 export const WARDROBE_EQUIPPED_KEY = "cv.wardrobe.equipped";
+/** Только показ: какие наряды уже получены. На сервер не пишется. */
+export const WARDROBE_OWNED_KEY = "cv.wardrobe.owned";
 export const WARDROBE_PENDING_KEY = "cv.wardrobe.pending";
 export const WARDROBE_CHECKED_KEY = "cv.wardrobe.checkedAt";
 export const WARDROBE_TOAST_DAY_KEY = "cv.wardrobe.toastDay";
@@ -29,11 +32,49 @@ export function readCachedEquipped(): WardrobeEquipped {
   return parseEquipped(raw);
 }
 
-export function publishEquipped(value: WardrobeEquipped): void {
-  storage()?.setItem(WARDROBE_EQUIPPED_KEY, value);
+export function parseOwnedIds(raw: string | null | undefined): string[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    const ids: string[] = [];
+    for (const item of parsed) {
+      if (typeof item === "string" && isMascotOutfitId(item) && !ids.includes(item)) ids.push(item);
+    }
+    return ids;
+  } catch {
+    return [];
+  }
+}
+
+export function readCachedOwned(): string[] {
+  return parseOwnedIds(storage()?.getItem(WARDROBE_OWNED_KEY));
+}
+
+function notifyWardrobe(): void {
   if (typeof window !== "undefined") {
     window.dispatchEvent(new Event(WARDROBE_SYNC_EVENT));
   }
+}
+
+export function publishEquipped(value: WardrobeEquipped): void {
+  storage()?.setItem(WARDROBE_EQUIPPED_KEY, value);
+  notifyWardrobe();
+}
+
+/** Кэш показа. equipped не меняет и PUT не вызывает. */
+export function publishOwned(ids: readonly string[]): void {
+  storage()?.setItem(WARDROBE_OWNED_KEY, JSON.stringify(parseOwnedIds(JSON.stringify(ids))));
+  notifyWardrobe();
+}
+
+function rememberView(view: WardrobeView): void {
+  const box = storage();
+  box?.setItem(WARDROBE_EQUIPPED_KEY, parseEquipped(view.equipped));
+  const owned = view.items.filter((item) => item.owned).map((item) => item.id);
+  box?.setItem(WARDROBE_OWNED_KEY, JSON.stringify(parseOwnedIds(JSON.stringify(owned))));
+  markWardrobeChecked();
+  notifyWardrobe();
 }
 
 export function hasPendingWardrobeEquip(): boolean {
@@ -90,8 +131,7 @@ export async function fetchWardrobe(): Promise<
     return { ok: false, status: response.status, error: await readError(response, "Не удалось открыть гардероб") };
   }
   const view = (await response.json()) as WardrobeView;
-  publishEquipped(parseEquipped(view.equipped));
-  markWardrobeChecked();
+  rememberView(view);
   return { ok: true, view };
 }
 
@@ -118,8 +158,7 @@ export async function saveEquipped(
     }
     const view = (await response.json()) as WardrobeView;
     writePending(null);
-    publishEquipped(parseEquipped(view.equipped));
-    markWardrobeChecked();
+    rememberView(view);
     return { ok: true, view };
   } catch {
     return { ok: true, view: null, offline: true };
@@ -140,6 +179,7 @@ export async function syncWardrobe(): Promise<{ view: WardrobeView | null; unaut
     if (loaded.status === 401) {
       writePending(null);
       publishEquipped("auto");
+      publishOwned([]);
       return { view: null, unauthorized: true };
     }
     return { view: null, unauthorized: false };
