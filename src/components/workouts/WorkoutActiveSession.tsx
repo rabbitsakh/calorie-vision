@@ -10,6 +10,7 @@ import { incompleteSetIds } from "@/lib/workouts/repeat-plan";
 import { WorkoutRestTimerBanner } from "@/components/workouts/WorkoutRestTimer";
 import { SessionSheet } from "@/components/workouts/SessionSheet";
 import { SetTable, type SetTableFields } from "@/components/workouts/SetTable";
+import { exerciseUsesBarbell } from "@/lib/workouts/plates";
 import { WorkoutSessionSummary } from "@/components/workouts/WorkoutSessionSummary";
 import { toTimeInputValue } from "@/lib/dates";
 import { sessionBillableElapsedSec, wallClockSessionInstants } from "@/lib/day-facts";
@@ -1094,6 +1095,7 @@ export function WorkoutActiveSession({
             >
               <SetTable
                 kind={ex.kind}
+                barbell={exerciseUsesBarbell({ catalogId: ex.catalogId, name: ex.name })}
                 rows={rows}
                 busy={busy}
                 addLabel={addLabel}

@@ -25,8 +25,11 @@ import { formatWaterDelta, formatWaterLiters, formatWaterOf } from "@/lib/water-
 import { showWaterUndo } from "@/components/WaterUndoHost";
 import { useWaterPresets } from "@/components/useWaterPresets";
 import { WATER_PRESET_MAX_ML, WATER_PRESET_MIN_ML } from "@/lib/water-presets";
+import { requestOpenFoodText } from "@/lib/open-food-camera";
+import { waterDrinkLabel, type WaterDrink } from "@/lib/water-drink";
+import { WaterDrinkMark, WaterDrinkPicker } from "@/components/WaterDrinkPicker";
 
-type WaterGlass = { id: string; ml: number; createdAt: string };
+type WaterGlass = { id: string; ml: number; createdAt: string; drink?: string | null };
 
 type WaterResponse = {
   totalMl: number;
@@ -58,6 +61,7 @@ export function WaterQuickSheet() {
   const [editing, setEditing] = useState(false);
   const [draftAmounts, setDraftAmounts] = useState<string[]>(["", "", ""]);
   const [editError, setEditError] = useState<string | null>(null);
+  const [drink, setDrink] = useState<WaterDrink>("water");
 
   const dateKey = toDateKeyTz(new Date(), timezone);
 
@@ -111,7 +115,12 @@ export function WaterQuickSheet() {
       const resp = await fetch(withBasePath("/api/water"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ date: dateKey, ml, clientRequestId }),
+        body: JSON.stringify({
+          date: dateKey,
+          ml,
+          clientRequestId,
+          ...(drink === "tea" || drink === "coffee" ? { drink } : {}),
+        }),
       });
       if (resp.ok) {
         const data = (await resp.json()) as WaterResponse;
@@ -123,14 +132,17 @@ export function WaterQuickSheet() {
         rememberUsed(ml);
         if (data.entry?.id) {
           showWaterUndo({ ml, date: dateKey, serverId: data.entry.id });
-          setEntries((prev) => [...prev, { id: data.entry!.id, ml, createdAt: new Date().toISOString() }]);
+          setEntries((prev) => [
+            ...prev,
+            { id: data.entry!.id, ml, createdAt: new Date().toISOString(), drink: drink === "water" ? null : drink },
+          ]);
         }
         setDoneMsg(formatWaterDelta(ml));
         announce(addedWaterMessage(ml));
         triggerHaptic();
         return;
       }
-      const draftId = enqueueWaterDraft(dateKey, ml, clientRequestId);
+      const draftId = enqueueWaterDraft(dateKey, ml, clientRequestId, drink === "water" ? null : drink);
       setTotalMl((value) => value + ml);
       trackWaterLoggedGoal();
       notifyWaterLogged();
@@ -140,7 +152,7 @@ export function WaterQuickSheet() {
       announce(saveErrorMessage("Нет сети — вода в офлайн-очереди"));
       triggerHaptic();
     } catch {
-      const draftId = enqueueWaterDraft(dateKey, ml, clientRequestId);
+      const draftId = enqueueWaterDraft(dateKey, ml, clientRequestId, drink === "water" ? null : drink);
       setTotalMl((value) => value + ml);
       trackWaterLoggedGoal();
       notifyWaterLogged();
@@ -227,6 +239,8 @@ export function WaterQuickSheet() {
             <WaterScale totalMl={totalMl} targetMl={target} />
           </div>
 
+          <WaterDrinkPicker value={drink} onChange={setDrink} />
+
           <div className="grid grid-cols-2 gap-2">
             {amounts.map((ml) => (
               <button
@@ -281,14 +295,26 @@ export function WaterQuickSheet() {
             </button>
           )}
 
+          <button
+            type="button"
+            className="min-h-11 text-left text-sm font-semibold text-[var(--accent-ink)]"
+            onClick={() => {
+              close();
+              requestOpenFoodText();
+            }}
+          >
+            Это с калориями
+          </button>
+
           {doneMsg ? <p className="text-sm text-[var(--accent-ink)]">{doneMsg}</p> : null}
 
           {glasses.length > 0 || drafts.length > 0 ? (
             <ul className="flex flex-col gap-1">
               {drafts.map((item) => (
                 <li key={item.id} className="flex items-center justify-between gap-2 rounded-xl px-1">
-                  <span className="text-sm tabular-nums text-[var(--muted-strong)]">
-                    В очереди · {item.ml} мл
+                  <span className="inline-flex min-w-0 items-center gap-2 text-sm tabular-nums text-[var(--muted-strong)]">
+                    <WaterDrinkMark drink={item.drink} />
+                    В очереди · {waterDrinkLabel(item.drink)} · {item.ml} мл
                   </span>
                   <button type="button" className="min-h-11 min-w-11 text-sm font-semibold text-[var(--accent-ink)]" onClick={() => removeDraft(item)}>
                     Удалить
@@ -297,8 +323,9 @@ export function WaterQuickSheet() {
               ))}
               {glasses.map((entry) => (
                 <li key={entry.id} className="flex items-center justify-between gap-2 rounded-xl px-1">
-                  <span className="text-sm tabular-nums text-[var(--foreground)]">
-                    {glassTime(entry.createdAt)} · {entry.ml} мл
+                  <span className="inline-flex min-w-0 items-center gap-2 text-sm tabular-nums text-[var(--foreground)]">
+                    <WaterDrinkMark drink={entry.drink} />
+                    {glassTime(entry.createdAt)} · {waterDrinkLabel(entry.drink)} · {entry.ml} мл
                   </span>
                   <button type="button" className="min-h-11 min-w-11 text-sm font-semibold text-[var(--accent-ink)]" onClick={() => void removeServer(entry.id)}>
                     Удалить

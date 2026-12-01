@@ -11,6 +11,8 @@ export type WaterDraftItem = {
   selectedDate: string;
   ml: number;
   clientRequestId?: string;
+  /** tea | coffee. Нет поля — вода, как у старых черновиков. */
+  drink?: "tea" | "coffee" | null;
 };
 
 type Listener = () => void;
@@ -66,6 +68,7 @@ export function enqueueWaterDraft(
   selectedDate: string,
   ml: number,
   clientRequestId?: string | null,
+  drink?: "tea" | "coffee" | null,
 ): string {
   const id =
     typeof crypto !== "undefined" && "randomUUID" in crypto
@@ -79,6 +82,7 @@ export function enqueueWaterDraft(
     selectedDate,
     ml,
     clientRequestId: normalizeClientRequestId(clientRequestId) ?? newClientRequestId(),
+    ...(drink === "tea" || drink === "coffee" ? { drink } : {}),
   });
   writeQueue(items);
   // Wave S — keep ration-day cache in sync for offline reloads.

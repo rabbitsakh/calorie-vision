@@ -8,7 +8,6 @@ import { DayEventRow } from "@/components/DayEventRow";
 import { FoodAddModePicker } from "@/components/FoodAddModePicker";
 import { MomentHeroView } from "@/components/MomentHeroCard";
 import { NavIcon } from "@/components/NavIcons";
-import { WorkoutLiveStage, type LiveExercise } from "@/components/workouts/WorkoutLiveStage";
 import { draftFromRecognition } from "@/lib/confirm-dish-merge";
 import { gymSessionEvent, weightEvent } from "@/lib/day-feed-events";
 import { setMetrikaConsent } from "@/lib/metrika-consent";
@@ -36,33 +35,6 @@ type ShotId = (typeof SHOT_IDS)[number];
 function isShotId(value: string): value is ShotId {
   return (SHOT_IDS as readonly string[]).includes(value);
 }
-
-const EXERCISES: LiveExercise[] = [
-  {
-    id: "e1",
-    name: "Жим лёжа",
-    kind: "strength",
-    sets: [
-      { id: "s1", weightKg: 60, reps: 8, setType: "working", completed: true, rpe: null },
-      { id: "s2", weightKg: 60, reps: 8, setType: "working", completed: true, rpe: null },
-      { id: "s3", weightKg: 62.5, reps: 8, setType: "working", completed: false, rpe: null },
-      { id: "s4", weightKg: 62.5, reps: 8, setType: "working", completed: false, rpe: null },
-    ],
-  },
-  {
-    id: "e2",
-    name: "Брусья",
-    kind: "strength",
-    sets: [1, 2, 3].map((n) => ({
-      id: `b${n}`,
-      weightKg: null,
-      reps: 10,
-      setType: "working" as const,
-      completed: false,
-      rpe: null,
-    })),
-  },
-];
 
 function PhoneChrome({
   title,
@@ -334,52 +306,6 @@ function ShotGym() {
         </p>
       </div>
     </PhoneChrome>
-  );
-}
-
-function ShotGymLive() {
-  const [kg, setKg] = useState("62.5");
-  const [reps, setReps] = useState("8");
-  return (
-    <div data-rustore-shot className="h-[1920px] w-[1080px] overflow-hidden bg-[var(--background)]">
-      <WorkoutLiveStage
-        elapsedLabel="23:41"
-        clockStatus="running"
-        exercises={EXERCISES}
-        focusExerciseId="e1"
-        restEndsAt={null}
-        restLeft={0}
-        advice={null}
-        suggestedKg={62.5}
-        draftKg={kg}
-        draftReps={reps}
-        draftKm=""
-        draftTime=""
-        draftSetType="working"
-        draftRpe=""
-        circuitRound={1}
-        prToast={null}
-        onDraftKg={setKg}
-        onDraftReps={setReps}
-        onDraftKm={() => {}}
-        onDraftTime={() => {}}
-        onDraftRpe={() => {}}
-        onCycleSetType={() => {}}
-        onBumpKg={(d) => setKg(String(Number(kg) + d))}
-        onApplySuggested={() => {}}
-        onCompleteCurrent={() => {}}
-        onAddAndComplete={() => {}}
-        onSkipRest={() => {}}
-        onPrev={() => {}}
-        onNext={() => {}}
-        onPause={() => {}}
-        onResume={() => {}}
-        onFinish={() => {}}
-        onExitStage={() => {}}
-        onRestPause={() => {}}
-        onRememberRest={() => {}}
-      />
-    </div>
   );
 }
 

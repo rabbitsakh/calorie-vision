@@ -295,6 +295,8 @@ model WaterEntry {
   ml        Int
   /** Повтор того же стакана. NULL у старых строк и старых клиентов. */
   clientRequestId String? @db.VarChar(64)
+  /** tea или coffee. NULL — вода, в том числе у старых клиентов и старых строк. */
+  drink           String?  @db.VarChar(16)
   createdAt DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)

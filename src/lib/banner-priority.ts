@@ -15,3 +15,8 @@ export function pickBanner(active: Partial<Record<BannerId, boolean>>): BannerId
   }
   return null;
 }
+
+/** Офлайн и чужой часовой пояс важнее утренней карточки. */
+export function isUrgentBanner(id: BannerId | null | undefined): boolean {
+  return id === "offline" || id === "timezone";
+}

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { pickBanner } from "./banner-priority.ts";
+import { isUrgentBanner, pickBanner } from "./banner-priority.ts";
 
 test("показывается один баннер, очередь ждёт по приоритету", () => {
   assert.equal(
@@ -19,4 +19,8 @@ test("показывается один баннер, очередь ждёт п
   assert.equal(pickBanner({ profile: true }), "profile");
   assert.equal(pickBanner({ offline: false, profile: true }), "profile");
   assert.equal(pickBanner({}), null);
+  assert.equal(isUrgentBanner("offline"), true);
+  assert.equal(isUrgentBanner("timezone"), true);
+  assert.equal(isUrgentBanner("profile"), false);
+  assert.equal(isUrgentBanner(null), false);
 });

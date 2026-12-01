@@ -16,6 +16,7 @@ import {
   type SetTableRowModel,
 } from "@/lib/workouts/active-set-table";
 import { fieldsForKind, type ExerciseKind } from "@/lib/workouts/exercise-kind";
+import { formatPlateSide, layoutPlates } from "@/lib/workouts/plates";
 import { planHintLabel } from "@/lib/workouts/repeat-plan";
 import { SET_TYPE_LABELS, type SetType } from "@/lib/workouts/set-meta";
 
@@ -30,6 +31,8 @@ type FieldKey = keyof SetTableFields;
 
 type Props = {
   kind: ExerciseKind;
+  /** Штанга по справочнику: подсказка блинов сразу. Иначе — кнопка «Блины». */
+  barbell?: boolean;
   rows: SetTableRowModel[];
   busy?: boolean;
   addLabel: string;
@@ -103,6 +106,7 @@ function summaryOf(kind: ExerciseKind, fields: SetTableFields): string {
 
 export function SetTable({
   kind,
+  barbell = false,
   rows,
   busy,
   addLabel,
@@ -128,6 +132,7 @@ export function SetTable({
           <SetTableRow
             key={row.key}
             kind={kind}
+            barbell={barbell}
             row={row}
             busy={busy}
             editor={row.key === editorKey}
@@ -172,6 +177,7 @@ export function SetTable({
 
 function SetTableRow({
   kind,
+  barbell = false,
   row,
   busy,
   editor,
@@ -184,6 +190,7 @@ function SetTableRow({
   onOpenMenu,
 }: {
   kind: ExerciseKind;
+  barbell?: boolean;
   row: SetTableRowModel;
   busy?: boolean;
   editor: boolean;
@@ -435,6 +442,7 @@ function SetTableRow({
               </button>
             </div>
             {typeError?.key === item.key ? <p className="gym-set-error">{typeError.text}</p> : null}
+            {item.key === "kg" ? <PlateHint kg={fields.kg} barbell={barbell} /> : null}
           </div>
         );
       })}
@@ -460,6 +468,27 @@ function SetTableRow({
 }
 
 /** Держит поле в видимой части окна, а не у низа длинной страницы, когда клавиатура сжимает экран. */
+function PlateHint({ kg, barbell }: { kg: string; barbell: boolean }) {
+  const [open, setOpen] = useState(barbell);
+  const value = parseTableNumber(kg);
+  const layout = value != null && value > 0 ? layoutPlates(value) : null;
+  return (
+    <div className="gym-plate">
+      {layout && (barbell || open) ? <p className="gym-plate-hint">{formatPlateSide(layout)}</p> : null}
+      {barbell ? null : (
+        <button
+          type="button"
+          className="gym-plate-toggle"
+          aria-pressed={open}
+          onClick={() => setOpen((current) => !current)}
+        >
+          Блины
+        </button>
+      )}
+    </div>
+  );
+}
+
 function keepFieldVisible(field: HTMLElement): () => void {
   const place = () => {
     const viewport = window.visualViewport;

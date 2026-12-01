@@ -3,6 +3,7 @@
  * Seasonal items are not required to finish a set and never become dust.
  */
 
+import { activeSeason } from "@/lib/collection-seasons";
 import type { LeafRarity } from "@/lib/leaf-chest";
 
 export type CollectionRarity = "common" | "rare" | "epic" | "legendary";
@@ -29,13 +30,6 @@ export const DUST_BY_RARITY: Record<CollectionRarity, number> = {
 };
 
 export const DUST_EXCHANGE_COST = 10;
-
-export const WINTER_SEASON = {
-  id: "winter-2026",
-  title: "Зима",
-  start: "2026-12-01",
-  end: "2027-02-28",
-};
 
 export const COLLECTION_SETS: { key: SetKey; title: string; completionKey: string }[] = [
   { key: "fruits", title: "Фрукты", completionKey: "cheer_fruit_set" },
@@ -122,7 +116,7 @@ export function tierToRarity(tier: LeafRarity): CollectionRarity {
 }
 
 export function isWinterSeason(dateKey: string): boolean {
-  return dateKey >= WINTER_SEASON.start && dateKey <= WINTER_SEASON.end;
+  return activeSeason(dateKey)?.key === "winter";
 }
 
 export function wardrobeKeys(ownedKeys: Iterable<string>): string[] {

@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { CollectionBoard, type CollectionModel, type CollectionCell } from "@/components/CollectionBoard";
-import { COLLECTION_ITEMS, COLLECTION_SETS, WINTER_SEASON, baseItems, publicRarity } from "@/lib/collection-sets";
+import { describeSeason, seasonStateOn } from "@/lib/collection-seasons";
+import { COLLECTION_ITEMS, COLLECTION_SETS, baseItems, publicRarity } from "@/lib/collection-sets";
 import "../today-hero-preview/preview.css";
 
 function cell(key: string, owned: boolean, unseen = false, equipped = false): CollectionCell {
@@ -34,16 +35,29 @@ function model(mode: string): CollectionModel {
   }
   if (mode === "new") owned.add("sakh_star");
   const dust = mode === "dust" ? 12 : mode === "prize" ? 0 : 4;
+  const winter = seasonStateOn(mode === "season" ? "2026-12-15" : "2026-11-01");
+  const seasonal = COLLECTION_ITEMS.filter((item) => item.seasonal);
   return {
     odds: "Обычный день: 70% обычный, 18% редкий, 7% эпический, 5% легендарный. Еда и зал в один день: 55% редкий, 25% эпический, 20% легендарный.",
     dustCost: 10,
-    season: {
-      title: WINTER_SEASON.title,
-      start: WINTER_SEASON.start,
-      end: WINTER_SEASON.end,
-      active: false,
-      items: COLLECTION_ITEMS.filter((item) => item.seasonal).map((item) => cell(item.key, mode === "season" && item.key === "winter_snow")),
-    },
+    season: winter
+      ? {
+          key: winter.season.key,
+          title: winter.season.title,
+          start: winter.start,
+          end: winter.end,
+          active: winter.active,
+          daysLeft: winter.daysLeft,
+          summary: describeSeason(
+            winter,
+            seasonal.map((item) => item.title),
+          ),
+          items: seasonal.map((item) => ({
+            ...cell(item.key, mode === "season" && item.key === "winter_snow"),
+            previewTitle: item.title,
+          })),
+        }
+      : null,
     sets: COLLECTION_SETS.map((set) => ({
       key: set.key,
       title: set.title,
