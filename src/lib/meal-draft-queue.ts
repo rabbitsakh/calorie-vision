@@ -1,6 +1,7 @@
 import type { RecognitionResponse } from "@/types";
 import type { NutritionValues } from "@/lib/nutrition";
 import type { SaveMealInput } from "@/lib/save-meal";
+import { readLegacy, writeLegacy } from "@/lib/outbox/legacy";
 import { clientRequestIdsOf, withClientRequestIdsOnBody } from "@/lib/meal-request-id";
 import { deleteOfflinePhoto, loadOfflinePhoto, saveOfflinePhoto } from "@/lib/offline-photo-store";
 import {
@@ -110,41 +111,26 @@ function notifyMealDraftQueue(): void {
   }
 }
 
+function isMealDraftItem(item: unknown): item is MealDraftItem {
+  if (item == null || typeof item !== "object") return false;
+  const kind = (item as MealDraftItem).kind;
+  return (
+    typeof (item as MealDraftItem).id === "string" &&
+    (kind === "pending-confirm" ||
+      kind === "pending-recognition" ||
+      kind === "failed-save" ||
+      kind === "failed-patch" ||
+      kind === "failed-delete")
+  );
+}
+
 function readQueue(): MealDraftItem[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = localStorage.getItem(MEAL_DRAFT_QUEUE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw) as unknown;
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (item): item is MealDraftItem =>
-        item != null &&
-        typeof item === "object" &&
-        typeof (item as MealDraftItem).id === "string" &&
-        ((item as MealDraftItem).kind === "pending-confirm" ||
-          (item as MealDraftItem).kind === "pending-recognition" ||
-          (item as MealDraftItem).kind === "failed-save" ||
-          (item as MealDraftItem).kind === "failed-patch" ||
-          (item as MealDraftItem).kind === "failed-delete"),
-    );
-  } catch {
-    return [];
-  }
+  return readLegacy("meal", MEAL_DRAFT_QUEUE_KEY, isMealDraftItem);
 }
 
 function writeQueue(items: MealDraftItem[]): void {
-  if (typeof window === "undefined") return;
-  try {
-    if (items.length === 0) {
-      localStorage.removeItem(MEAL_DRAFT_QUEUE_KEY);
-    } else {
-      localStorage.setItem(MEAL_DRAFT_QUEUE_KEY, JSON.stringify(items.slice(-40)));
-    }
-    notifyMealDraftQueue();
-  } catch {
-    // quota / private mode
-  }
+  writeLegacy("meal", MEAL_DRAFT_QUEUE_KEY, items, 40);
+  notifyMealDraftQueue();
 }
 
 export function listMealDrafts(): MealDraftItem[] {

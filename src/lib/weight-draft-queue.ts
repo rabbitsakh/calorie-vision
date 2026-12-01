@@ -1,4 +1,5 @@
 import { applyOptimisticWeight } from "@/lib/ration-day-cache-optimistic";
+import { readLegacy, writeLegacy } from "@/lib/outbox/legacy";
 import { newClientRequestId, normalizeClientRequestId } from "@/lib/meal-request-id";
 
 export const WEIGHT_DRAFT_QUEUE_KEY = "cv-weight-draft-queue-v1";
@@ -39,40 +40,25 @@ function notify(): void {
   }
 }
 
+function isWeightDraft(item: unknown): item is WeightDraftItem {
+  if (item == null || typeof item !== "object") return false;
+  const row = item as WeightDraftItem;
+  return (
+    typeof row.id === "string" &&
+    row.kind === "failed-weight" &&
+    typeof row.date === "string" &&
+    typeof row.weightKg === "number" &&
+    typeof row.measuredAt === "string"
+  );
+}
+
 function readQueue(): WeightDraftItem[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = localStorage.getItem(WEIGHT_DRAFT_QUEUE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw) as unknown;
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (item): item is WeightDraftItem =>
-        item != null &&
-        typeof item === "object" &&
-        typeof (item as WeightDraftItem).id === "string" &&
-        (item as WeightDraftItem).kind === "failed-weight" &&
-        typeof (item as WeightDraftItem).date === "string" &&
-        typeof (item as WeightDraftItem).weightKg === "number" &&
-        typeof (item as WeightDraftItem).measuredAt === "string",
-    );
-  } catch {
-    return [];
-  }
+  return readLegacy("weight", WEIGHT_DRAFT_QUEUE_KEY, isWeightDraft);
 }
 
 function writeQueue(items: WeightDraftItem[]): void {
-  if (typeof window === "undefined") return;
-  try {
-    if (items.length === 0) {
-      localStorage.removeItem(WEIGHT_DRAFT_QUEUE_KEY);
-    } else {
-      localStorage.setItem(WEIGHT_DRAFT_QUEUE_KEY, JSON.stringify(items.slice(-40)));
-    }
-    notify();
-  } catch {
-    // quota / private mode
-  }
+  writeLegacy("weight", WEIGHT_DRAFT_QUEUE_KEY, items, 40);
+  notify();
 }
 
 export function listWeightDrafts(): WeightDraftItem[] {
