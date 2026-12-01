@@ -8,6 +8,7 @@ import { StreakGlyph } from "@/components/StreakIcon";
 import { ShoppingListPanel } from "@/components/ShoppingListPanel";
 import { StatsBarChart } from "@/components/StatsBarChart";
 import { WeeklyPlan } from "@/components/WeeklyPlan";
+import { RainbowWeekCard } from "@/components/RainbowWeekCard";
 import { WeeklyReportCard } from "@/components/WeeklyReportCard";
 import { WeightForecastCard } from "@/components/WeightForecastCard";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
@@ -977,6 +978,7 @@ export function StatsView({ endDate }: StatsViewProps) {
               →
             </button>
           </div>
+          <RainbowWeekCard endDate={reportEnd} />
           <WeeklyReportCard endDate={reportEnd} today={today} />
         </section>
       ) : null}
