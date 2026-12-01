@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useOptionalRationDay } from "@/components/RationDayProvider";
+import { useCalmPrefs } from "@/components/use-calm-prefs";
+import { energyAria, energyBand } from "@/lib/energy-display";
 import { shownWaterMl, shownWaterTargetMl } from "@/lib/day-facts";
 import {
   buildMomentHero,
@@ -112,6 +114,35 @@ function MomentMascotArt({ pose }: { pose: MomentMascot }) {
  * «Сейчас главное» — the one card under the day ring. Replaces the morning brief
  * and the next-step bar so there is a single «what now» per moment.
  */
+function RingCaption({
+  title,
+  eaten,
+  target,
+  hideNumbers,
+  onShow,
+}: {
+  title: string;
+  eaten: number | null;
+  target: number | null;
+  hideNumbers: boolean;
+  onShow: () => void;
+}) {
+  if (!hideNumbers || eaten == null) {
+    return <p className="moment-hero-title moment-hero-title--sm">{title}</p>;
+  }
+  const band = energyBand({ eaten, target });
+  return (
+    <button
+      type="button"
+      className="moment-hero-title moment-hero-title--sm min-h-11 border-0 bg-transparent p-0 text-left text-inherit"
+      aria-label={energyAria(eaten, band.word)}
+      onClick={onShow}
+    >
+      {band.word}
+    </button>
+  );
+}
+
 export function MomentHeroCard({ selectedDate, today, part = "full" }: Props) {
   const day = useOptionalRationDay();
   const timezone = useTimezone();
@@ -569,6 +600,8 @@ export function MomentHeroView({
   onAddIdea?: (idea: MealIdea, index: number) => void;
   slice?: "full" | "action" | "extras";
 }) {
+  const { hideNumbers } = useCalmPrefs();
+  const [showRingNumber, setShowRingNumber] = useState(false);
   const dark = moment.tone === "dark";
   const chipCoversCta =
     moment.phase === "day" &&
@@ -734,7 +767,13 @@ export function MomentHeroView({
                     <Ring pct={moment.ringPct} />
                   </span>
                   <div className="min-w-0">
-                    <p className="moment-hero-title moment-hero-title--sm">{moment.title}</p>
+                    <RingCaption
+                      title={moment.title}
+                      eaten={moment.kcal?.eaten ?? null}
+                      target={moment.kcal?.target ?? null}
+                      hideNumbers={hideNumbers && !showRingNumber}
+                      onShow={() => setShowRingNumber(true)}
+                    />
                     {moment.normSplit ? <p className="moment-hero-split">{moment.normSplit}</p> : null}
                     {moment.line ? <p className="moment-hero-line">{moment.line}</p> : null}
                   </div>

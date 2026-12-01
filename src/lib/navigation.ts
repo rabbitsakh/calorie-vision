@@ -48,3 +48,16 @@ export function isFoodAddPath(pathname: string): boolean {
 export function navKeepsDate(href: string): boolean {
   return href === "/ration" || href === "/stats" || href === "/plan" || href === "/workouts";
 }
+
+/**
+ * Вкладка «Зал» видна, пока раскрытие неизвестно или зал уже открыт.
+ * Четыре вкладки APP_NAV не меняются: скрытие — только фильтр.
+ */
+export function gymTabVisible(revealGym: boolean | null | undefined): boolean {
+  return revealGym !== false;
+}
+
+export function appNavForReveal(revealGym: boolean | null | undefined): AppNavItem[] {
+  if (gymTabVisible(revealGym)) return APP_NAV;
+  return APP_NAV.filter((item) => item.href !== "/workouts");
+}

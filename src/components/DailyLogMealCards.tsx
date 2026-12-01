@@ -8,6 +8,7 @@ import { getImageUrl, withBasePath } from "@/lib/paths";
 import { decodeHtmlEntities } from "@/lib/html-text";
 import type { MealListGroup, MealListItem } from "@/lib/meal-groups";
 import { MealEntryMarks } from "@/components/MealPlateMark";
+import { QuietKcal } from "@/components/QuietKcal";
 import { MealPhotoPicker } from "@/components/MealPhotoPicker";
 import { AllergenHint } from "@/components/AllergenHint";
 import type { AllergenId } from "@/lib/allergens";
@@ -325,7 +326,7 @@ function GroupedMealCard({
                 · {group.entries.length}
               </span>
             </h3>
-            <span className="ds-number-lg d3-meal-kcal">{group.totalCalories}</span>
+            <QuietKcal kcal={group.totalCalories} mode="meal" visible={String(group.totalCalories)} className="ds-number-lg d3-meal-kcal" />
           </div>
           <p className="meal-card-meta">
             {[formatTimeShort(group.createdAt, timezone), macros].filter(Boolean).join(" · ")}
@@ -430,7 +431,7 @@ function GroupedMealCard({
                 <div className="min-w-0 flex-1">
                   <div className="d3-meal-kicker">
                     <h4 className="meal-card-title">{dish}</h4>
-                    <span className="ds-number-lg d3-meal-kcal">{entry.calories}</span>
+                    <QuietKcal kcal={entry.calories} mode="meal" visible={String(entry.calories)} className="ds-number-lg d3-meal-kcal" />
                   </div>
                   {(() => {
                     const lookupHint = mealLookupSubtitle(entry);
@@ -578,9 +579,12 @@ export function MealSectionHeader({
         ) : null}
       </h3>
       {calories != null ? (
-        <span className="shrink-0 tabular-nums text-[var(--muted)]">
-          {Math.round(calories).toLocaleString("ru-RU")} ккал
-        </span>
+        <QuietKcal
+          kcal={calories}
+          mode="meal"
+          visible={`${Math.round(calories).toLocaleString("ru-RU")} ккал`}
+          className="shrink-0 tabular-nums text-[var(--muted)]"
+        />
       ) : null}
       {onToggle ? (
         <span className="shrink-0 text-[0.65rem] font-medium text-[var(--muted)]" aria-hidden>
@@ -707,7 +711,7 @@ function SingleMealCard({
       <div className="min-w-0 flex-1">
         <div className="d3-meal-kicker">
           <h3 className="meal-card-title">{dish}</h3>
-          <span className="ds-number-lg d3-meal-kcal">{entry.calories}</span>
+          <QuietKcal kcal={entry.calories} mode="meal" visible={String(entry.calories)} className="ds-number-lg d3-meal-kcal" />
         </div>
         {(() => {
           const lookupHint = mealLookupSubtitle(entry);

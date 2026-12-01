@@ -28,6 +28,7 @@ type Props = {
   onPortion: (value: string) => void;
   /** Low-confidence: tap an alternative on the card (not only in expanded fields). */
   onApplyAlternative?: (alt: Alt) => void;
+  hideCalories?: boolean;
 };
 
 /** «Проверь и запиши»: one card per dish — range kcal, S/M/L, confidence, alts. */
@@ -42,6 +43,7 @@ export function ConfirmDishRow({
   onSelect,
   onPortion,
   onApplyAlternative,
+  hideCalories = false,
 }: Props) {
   const drink = looksLikeDrinkName(dish.dishName, dish.original.dishName, dish.original.brand);
   const unit = drink ? "мл" : "г";
@@ -63,7 +65,10 @@ export function ConfirmDishRow({
       : null;
   const per100kcal = dish.original.per100g?.calories;
   const portionEmpty = !(Number.isFinite(grams) && grams > 0);
-  const kcalLabel = portionEmpty && per100kcal && per100kcal > 0
+  const exactKcal = Number.isFinite(kcal) && kcal > 0 ? `${Math.round(kcal)} ккал` : "калории не указаны";
+  const kcalLabel = hideCalories
+    ? "ккал"
+    : portionEmpty && per100kcal && per100kcal > 0
     ? `${Math.round(per100kcal)} ккал / 100 ${unit}`
     : confidence != null && Number.isFinite(kcal) && kcal > 0
       ? formatCalorieEstimate(kcal, confidence)
@@ -93,7 +98,9 @@ export function ConfirmDishRow({
             {allergen ? <span className="confirm-dish-row-flag confirm-dish-row-flag--warn"> ⚠</span> : null}
             {flag ? <span className="confirm-dish-row-flag"> {flag}</span> : null}
           </span>
-          <span className="confirm-dish-row-kcal">{kcalLabel}</span>
+          <span className="confirm-dish-row-kcal" aria-label={hideCalories ? exactKcal : undefined}>
+            {kcalLabel}
+          </span>
         </button>
         {confidence != null && tone ? (
           <span
@@ -170,7 +177,7 @@ export function ConfirmDishRow({
                   onClick={() => onApplyAlternative?.(item)}
                 >
                   {name}
-                  {item.calories > 0
+                  {!hideCalories && item.calories > 0
                     ? ` · ${formatCalorieEstimate(item.calories, Math.min(confidence ?? 0.5, 0.7))}`
                     : ""}
                 </button>

@@ -17,6 +17,7 @@ import {
   type FoodConfirmUnit,
 } from "@/lib/food-confirm";
 import { HungerScale } from "@/components/HungerScale";
+import { useCalmPrefs } from "@/components/use-calm-prefs";
 import { postConfirmedMeals } from "@/lib/food-confirm-save";
 import { enqueueFailedSave } from "@/lib/meal-draft-queue";
 import { MEAL_TYPE_LABELS, type MealType } from "@/types";
@@ -76,6 +77,8 @@ function SimpleFoodConfirm({
   onCancel,
   editorOnly = false,
 }: SimpleFoodConfirmProps) {
+  const { hideNumbers } = useCalmPrefs();
+  const [showCalories, setShowCalories] = useState(false);
   const [local, setLocal] = useState(dishes);
   const [ownSlot, setOwnSlot] = useState<FoodConfirmSlot | null>(mealSlot);
   const [busy, setBusy] = useState(false);
@@ -199,6 +202,15 @@ function SimpleFoodConfirm({
                 className="confirm-family-input w-full font-semibold"
                 onChange={(event) => patch(index, { ...dish, name: event.target.value, unparsed: false })}
               />
+              {hideNumbers && !showCalories ? (
+                <button
+                  type="button"
+                  className="btn btn-secondary mt-2 min-h-11 px-3 text-sm"
+                  onClick={() => setShowCalories(true)}
+                >
+                  Показать калории
+                </button>
+              ) : null}
               <div className="mt-1.5 grid grid-cols-2 gap-1.5 sm:grid-cols-4">
                 <label className="confirm-family-label">
                   Порция
@@ -241,6 +253,7 @@ function SimpleFoodConfirm({
                     ["carbs", "У"],
                   ] as const
                 ).map(([key, label]) => {
+                  if (key === "kcal" && hideNumbers && !showCalories) return null;
                   const shown = foodConfirmVisibleNumber(dish, key);
                   return (
                     <label key={key} className="confirm-family-label">

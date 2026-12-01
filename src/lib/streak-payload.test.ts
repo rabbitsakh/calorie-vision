@@ -30,6 +30,7 @@ const state: {
   freezes: string[];
   gym: string[];
   freezeThisWeek: boolean;
+  uiPrefsJson: unknown;
   mealQuery: unknown;
   freezeQuery: unknown;
   freezeWeekQuery: unknown;
@@ -40,6 +41,7 @@ const state: {
   freezes: [],
   gym: [],
   freezeThisWeek: false,
+  uiPrefsJson: null,
   mealQuery: null,
   freezeQuery: null,
   freezeWeekQuery: null,
@@ -63,7 +65,7 @@ before(async () => {
   disconnect = () => prisma.$disconnect();
   prisma.user.findUnique = (async () => {
     if (state.userMissing) return null;
-    return { timezone: state.timezone };
+    return { timezone: state.timezone, uiPrefsJson: state.uiPrefsJson };
   }) as typeof prisma.user.findUnique;
   prisma.mealEntry.findMany = (async (args: unknown) => {
     state.mealQuery = args;
@@ -114,6 +116,7 @@ function reset(): void {
   state.freezes = [];
   state.gym = [];
   state.freezeThisWeek = false;
+  state.uiPrefsJson = null;
   state.mealQuery = null;
   state.freezeQuery = null;
   state.freezeWeekQuery = null;
@@ -271,6 +274,33 @@ test("день только с залом продлевает серию и н�
   payload = await buildStreakPayload("user-1", "2026-01-14");
   assert.equal(payload.streak, 3);
   assert.ok(payload.streak >= 1);
+});
+
+test("пауза не растит серию, не считает день и не предлагает заморозку", async () => {
+  reset();
+  const meals = Array.from({ length: 10 }, (_, index) => shift("2026-06-01", index));
+  state.meals = [...meals, "2026-06-14"];
+  state.gym = ["2026-06-12"];
+  state.uiPrefsJson = {
+    theme: "dark",
+    streakPauses: [{ start: "2026-06-11", end: "2026-06-13", reason: "vacation", createdAt: "2026-06-11T00:00:00.000Z" }],
+  };
+  let payload = await buildStreakPayload("user-1", "2026-06-14");
+  assert.equal(payload.streak, 11);
+  assert.equal(payload.daysLoggedTotal, 11);
+  assert.equal(payload.canFreezeYesterday, false);
+
+  state.meals = meals;
+  payload = await buildStreakPayload("user-1", "2026-06-12");
+  assert.equal(payload.streak, 10);
+  assert.equal(payload.streakAtRisk, false);
+  assert.equal(payload.canFreezeYesterday, false);
+  const paused = payload as Payload & { pause: { active: boolean; label: string } | null };
+  assert.equal(paused.pause?.active, true);
+  assert.match(paused.pause?.label ?? "", /серия на паузе: 10/);
+
+  payload = await buildStreakPayload("user-1", "2026-06-15");
+  assert.equal(payload.streak, 0);
 });
 
 test("часовой пояс не переписывает дату зала", async () => {

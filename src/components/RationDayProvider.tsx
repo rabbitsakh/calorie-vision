@@ -36,6 +36,17 @@ export type RationDayStreak = {
   daysLoggedThisWeek: number;
   daysInWeekSoFar: number;
   weekNudge: string | null;
+  pause?: {
+    start: string;
+    end: string;
+    reason: "vacation" | "sick";
+    reasonLabel: string;
+    active: boolean;
+    upcoming: boolean;
+    label: string;
+  } | null;
+  pauseDates?: string[];
+  pauseBlocked?: string | null;
 };
 
 export type RationDayPayload = {

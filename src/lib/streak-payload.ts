@@ -1,5 +1,12 @@
 import { gymDatesForStreak, summarizeActiveStreak } from "@/lib/active-day";
 import { prisma } from "@/lib/prisma";
+import {
+  dateInPause,
+  expandPauseDates,
+  pauseMonthBlocked,
+  pauseView,
+  readStreakPauses,
+} from "@/lib/streak-pause";
 import { computeStreakFromSet, shiftDateKeyUtc, weekStartMonday } from "@/lib/streak-utils";
 
 const MILESTONES = [3, 7, 14, 30, 60, 100, 200, 365];
@@ -11,9 +18,11 @@ function nextMilestone(streak: number): number | null {
 export async function buildStreakPayload(userId: string, today: string) {
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { timezone: true },
+    select: { timezone: true, uiPrefsJson: true },
   });
   const timezone = user?.timezone ?? null;
+  const pauses = readStreakPauses(user?.uiPrefsJson);
+  const pauseDates = expandPauseDates(pauses);
   const weekStart = weekStartMonday(today, timezone);
 
   const [entries, freezes, freezeThisWeek, gymSessions] = await Promise.all([
@@ -56,7 +65,7 @@ export async function buildStreakPayload(userId: string, today: string) {
   const mealDates = entries.map((e) => e.date);
   const frozenDates = freezes.map((f) => f.date);
   const gymDates = gymDatesForStreak(gymSessions, new Date());
-  const summary = summarizeActiveStreak({ mealDates, gymDates, frozenDates, today });
+  const summary = summarizeActiveStreak({ mealDates, gymDates, frozenDates, today, pauseDates });
   const dateSet = new Set(summary.activeDates);
   const loggedToday = summary.loggedToday;
   const yesterday = shiftDateKeyUtc(today, -1);
@@ -65,12 +74,16 @@ export async function buildStreakPayload(userId: string, today: string) {
   const streak = summary.streak;
   const longestStreak = summary.longestStreak;
   const next = nextMilestone(streak);
-  const streakAtRisk = !loggedToday && streakBeforeToday >= 1;
+  const todayPaused = dateInPause(today, pauses);
+  const yesterdayPaused = dateInPause(yesterday, pauses);
+  const streakAtRisk = !todayPaused && !loggedToday && streakBeforeToday >= 1;
 
   const freezeAvailable = !freezeThisWeek;
   // Yesterday empty but prior day continues a streak → soft freeze can bridge the gap.
   const streakThroughDayBeforeYesterday = computeStreakFromSet(dateSet, dayBeforeYesterday);
   const canFreezeYesterday =
+    !todayPaused &&
+    !yesterdayPaused &&
     freezeAvailable &&
     !dateSet.has(yesterday) &&
     streakThroughDayBeforeYesterday >= 1 &&
@@ -129,5 +142,8 @@ export async function buildStreakPayload(userId: string, today: string) {
     daysLoggedThisWeek,
     daysInWeekSoFar,
     weekNudge,
+    pause: pauseView(pauses, today, streak),
+    pauseDates,
+    pauseBlocked: pauseMonthBlocked(pauses, today) ? "В этом месяце пауза уже была" : null,
   };
 }

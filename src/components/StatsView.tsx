@@ -12,6 +12,8 @@ import { RainbowWeekCard } from "@/components/RainbowWeekCard";
 import { WeeklyReportCard } from "@/components/WeeklyReportCard";
 import { WeightForecastCard } from "@/components/WeightForecastCard";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCalmPrefs } from "@/components/use-calm-prefs";
+import { energyAria, energyBand } from "@/lib/energy-display";
 import { formatDateShort, getMonthGrid, parseDateInput, shiftDateKey, toDateKeyTz } from "@/lib/dates";
 import type { CorrelationInsight } from "@/lib/correlation-insights";
 import { decodeHtmlEntities } from "@/lib/html-text";
@@ -476,6 +478,23 @@ function TimingChart({ hourlyCalories }: { hourlyCalories: number[] }) {
 
 // ── MonthHeatmap ──────────────────────────────────────────────────────────────
 
+function QuietStatValue({ value, target }: { value: number; target: number | null }) {
+  const { hideNumbers } = useCalmPrefs();
+  const [open, setOpen] = useState(false);
+  if (!hideNumbers || open) return <>{value}</>;
+  const band = energyBand({ eaten: value, target });
+  return (
+    <button
+      type="button"
+      className="min-h-11 font-bold text-[var(--foreground)]"
+      aria-label={energyAria(value, band.word)}
+      onClick={() => setOpen(true)}
+    >
+      {band.word}
+    </button>
+  );
+}
+
 function MonthHeatmap({
   days,
   calorieTarget,
@@ -485,6 +504,7 @@ function MonthHeatmap({
   calorieTarget: number | null;
   endDate: string;
 }) {
+  const { hideNumbers } = useCalmPrefs();
   const end = parseDateInput(endDate);
   const year = end.getFullYear();
   const monthIndex = end.getMonth();
@@ -496,7 +516,11 @@ function MonthHeatmap({
     <section className="stats-chart-block">
       <StatsSectionHeader
         title="Календарь калорий"
-        under={`Дни относительно цели${calorieTarget ? ` (${calorieTarget} ккал)` : ""}. Нажмите день, чтобы открыть рацион.`}
+        under={
+          hideNumbers
+            ? "Дни относительно цели. Нажмите день, чтобы открыть рацион."
+            : `Дни относительно цели${calorieTarget ? ` (${calorieTarget} ккал)` : ""}. Нажмите день, чтобы открыть рацион.`
+        }
       />
       <div className="mt-4 grid grid-cols-7 gap-1 text-center text-[length:var(--type-caption-size)] font-medium uppercase tracking-wide text-[var(--muted)] sm:text-xs">
         {weekdays.map((d) => (
@@ -690,7 +714,7 @@ function StatCard({
   accent,
 }: {
   label: string;
-  value: string;
+  value: ReactNode;
   sub?: string;
   accent?: boolean;
 }) {
@@ -744,6 +768,7 @@ function WorkoutPeriodBlock({
 
 export function StatsView({ endDate }: StatsViewProps) {
   const timezone = useTimezone();
+  const { hideNumbers } = useCalmPrefs();
   const today = toDateKeyTz(new Date(), timezone);
   const [period, setPeriod] = useState<"week" | "month" | "quarter">("week");
   const [weekShift, setWeekShift] = useState(0);
@@ -1036,8 +1061,10 @@ export function StatsView({ endDate }: StatsViewProps) {
             <div className="grid gap-3 sm:grid-cols-3">
               <StatCard
                 label="Среднее ккал/день"
-                value={String(data.summary.avgCalories)}
-                sub={data.calorieTarget ? `цель ${data.calorieTarget} ккал` : undefined}
+                value={
+                  <QuietStatValue value={data.summary.avgCalories} target={data.calorieTarget} />
+                }
+                sub={data.calorieTarget ? "цель дня" : undefined}
                 accent={!!data.calorieTarget && data.summary.avgCalories >= data.calorieTarget * 0.9 && data.summary.avgCalories <= data.calorieTarget * 1.05}
               />
               <StatCard label="Дней с едой" value={`${data.summary.totalMealDays} / ${data.days.length}`} />
@@ -1065,7 +1092,7 @@ export function StatsView({ endDate }: StatsViewProps) {
                       style={{ borderColor: "color-mix(in srgb, var(--muted) 60%, transparent)" }}
                       aria-hidden
                     />
-                    цель {data.calorieTarget} ккал
+                    цель <QuietStatValue value={data.calorieTarget} target={data.calorieTarget} />
                   </span>
                 ) : null
               }
@@ -1113,7 +1140,11 @@ export function StatsView({ endDate }: StatsViewProps) {
                 <div className="rounded-xl bg-[var(--accent-soft)] px-4 py-3">
                   <p className="text-xs font-medium uppercase tracking-wide text-[var(--accent)]">Эта неделя</p>
                   <p className="mt-1 text-2xl font-bold tabular-nums text-[var(--foreground)]">
-                    {wow.thisWeek.daysLogged > 0 ? wow.thisWeek.avgCalories : "—"}
+                    {wow.thisWeek.daysLogged > 0 ? (
+                      <QuietStatValue value={wow.thisWeek.avgCalories} target={data.calorieTarget} />
+                    ) : (
+                      "—"
+                    )}
                   </p>
                   <p className="text-xs text-[var(--muted)]">
                     {wow.thisWeek.daysLogged > 0
@@ -1124,7 +1155,11 @@ export function StatsView({ endDate }: StatsViewProps) {
                 <div className="rounded-xl bg-[var(--surface-mist)] px-4 py-3">
                   <p className="text-xs font-medium uppercase tracking-wide text-[var(--muted)]">Прошлая</p>
                   <p className="mt-1 text-2xl font-bold tabular-nums text-[var(--foreground)]">
-                    {wow.prevWeek.daysLogged > 0 ? wow.prevWeek.avgCalories : "—"}
+                    {wow.prevWeek.daysLogged > 0 ? (
+                      <QuietStatValue value={wow.prevWeek.avgCalories} target={data.calorieTarget} />
+                    ) : (
+                      "—"
+                    )}
                   </p>
                   <p className="text-xs text-[var(--muted)]">
                     {wow.prevWeek.daysLogged > 0
@@ -1147,16 +1182,26 @@ export function StatsView({ endDate }: StatsViewProps) {
                   >
                     {wow.deltaAvgCalories == null
                       ? "—"
-                      : `${wow.deltaAvgCalories > 0 ? "+" : ""}${wow.deltaAvgCalories}`}
+                      : hideNumbers
+                        ? wow.deltaAvgCalories > 0
+                          ? "больше"
+                          : wow.deltaAvgCalories < 0
+                            ? "меньше"
+                            : "так же"
+                        : `${wow.deltaAvgCalories > 0 ? "+" : ""}${wow.deltaAvgCalories}`}
                   </p>
                   <p className="text-xs text-[var(--muted)]">
                     {wow.deltaAvgCalories == null
                       ? "нужны обе недели"
                       : Math.abs(wow.deltaAvgCalories) < 40
                         ? "почти как прошлая"
-                        : wow.deltaAvgCalories < 0
-                          ? `ниже прошлой примерно на ${Math.abs(wow.deltaAvgCalories)} ккал`
-                          : `выше прошлой примерно на ${wow.deltaAvgCalories} ккал`}
+                        : hideNumbers
+                          ? wow.deltaAvgCalories < 0
+                            ? "ниже прошлой"
+                            : "выше прошлой"
+                          : wow.deltaAvgCalories < 0
+                            ? `ниже прошлой примерно на ${Math.abs(wow.deltaAvgCalories)} ккал`
+                            : `выше прошлой примерно на ${wow.deltaAvgCalories} ккал`}
                   </p>
                 </div>
               </div>
@@ -1241,7 +1286,9 @@ export function StatsView({ endDate }: StatsViewProps) {
                   <li key={food.dishName} className="flex items-center justify-between gap-3 py-2.5">
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">{decodeHtmlEntities(food.dishName)}</p>
-                      <p className="text-xs text-[var(--muted)]">~{food.avgCalories} ккал</p>
+                      <p className="text-xs text-[var(--muted)]">
+                        ~<QuietStatValue value={food.avgCalories} target={data.calorieTarget} />
+                      </p>
                     </div>
                     <span className="shrink-0 rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--accent)]">
                       {food.count}×

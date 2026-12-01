@@ -1,0 +1,121 @@
+.quiet-energy-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 999px;
+  background: var(--muted);
+}
+
+.quiet-energy-dot[data-tone="low"] {
+  background: var(--accent-water);
+}
+
+.quiet-energy-dot[data-tone="ok"] {
+  background: var(--accent);
+}
+
+.quiet-energy-dot[data-tone="high"] {
+  background: var(--accent-streak);
+}
+
+.week-stories {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.week-stories__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+}
+
+.week-stories__slide {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 1.5rem;
+}
+
+.week-stories__kicker {
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--accent-ink);
+}
+
+.week-stories__title {
+  font-size: 1.75rem;
+  font-weight: 750;
+  line-height: 1.2;
+}
+
+.week-stories__body {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--foreground);
+  border-left: 4px solid var(--muted);
+  padding-left: 0.75rem;
+}
+
+.week-stories__body[data-tone="low"] {
+  border-left-color: var(--accent-water);
+}
+
+.week-stories__body[data-tone="ok"] {
+  border-left-color: var(--accent);
+}
+
+.week-stories__body[data-tone="high"] {
+  border-left-color: var(--accent-streak);
+}
+
+.week-stories__detail {
+  color: var(--muted-strong);
+}
+
+.week-stories__nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem 1.25rem;
+}
+
+.week-stories__dots {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.week-stories__dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--border-quiet);
+}
+
+.week-stories__dot--on {
+  background: var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .week-stories,
+  .week-stories * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+html.reduce-motion .week-stories,
+html.reduce-motion .week-stories * {
+  transition: none !important;
+  animation: none !important;
+}

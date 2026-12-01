@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { RevealStub } from "@/components/RevealStub";
 import { useOptionalRationDay } from "@/components/RationDayProvider";
+import { saveReveal, useCalmPrefs } from "@/components/use-calm-prefs";
 import { computeDailyQuests } from "@/lib/daily-quests";
 import {
   applyStarterQuest,
@@ -29,6 +31,7 @@ type DailyQuestsStripProps = {
  */
 export function DailyQuestsStrip({ selectedDate, today, refreshKey }: DailyQuestsStripProps) {
   const day = useOptionalRationDay();
+  const { revealQuests } = useCalmPrefs();
   const [gymSessionCount, setGymSessionCount] = useState(0);
 
   useEffect(() => {
@@ -95,6 +98,16 @@ export function DailyQuestsStrip({ selectedDate, today, refreshKey }: DailyQuest
       if (quest.done) trackQuestDoneGoal(today, quest.id);
     }
   }, [selectedDate, today, progress]);
+
+  if (selectedDate === today && revealQuests === false) {
+    return (
+      <RevealStub
+        actionLabel="Показать сейчас"
+        testId="quests-reveal"
+        onShow={() => void saveReveal("quests")}
+      />
+    );
+  }
 
   if (!progress || selectedDate !== today) return null;
 

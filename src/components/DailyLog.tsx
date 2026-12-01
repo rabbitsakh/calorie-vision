@@ -2,6 +2,8 @@
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DayEventRow, FeedTimelineItem, PlannedSlotRow, feedTimeLabel } from "@/components/DayEventRow";
+import { QuietKcal } from "@/components/QuietKcal";
+import { useCalmPrefs } from "@/components/use-calm-prefs";
 import {
   mealItemTimeMs,
   placeDayEvents,
@@ -133,6 +135,8 @@ export function DailyLog({
   plannedSlots,
 }: DailyLogProps) {
   const day = useOptionalRationDay();
+  const { hideNumbers } = useCalmPrefs();
+  const [showDayNumbers, setShowDayNumbers] = useState(false);
   const [entries, setEntries] = useState<MealEntry[]>([]);
   const [totals, setTotals] = useState({ calories: 0, protein: 0, fat: 0, carbs: 0, fiber: 0, sugar: 0 });
   const [userAllergens, setUserAllergens] = useState<AllergenId[]>([]);
@@ -1150,9 +1154,26 @@ export function DailyLog({
           {!compact ? (
             <div className="rounded-2xl bg-[var(--accent)] px-4 py-3 text-white">
               <div className="text-[length:var(--type-caption-size)] uppercase tracking-wide text-[var(--on-ink)]">Итого за день</div>
-              <div className="text-2xl font-bold">{totals.calories} ккал</div>
+              <div className="text-2xl font-bold">
+                <QuietKcal
+                  kcal={totals.calories}
+                  target={daySummary.comparison?.calories.target ?? null}
+                  className="text-[var(--on-ink)]"
+                />
+              </div>
               <div className="text-[length:var(--type-caption-size)] text-[var(--on-ink)]">
-                Б {totals.protein} · Ж {totals.fat} · У {totals.carbs}
+                {hideNumbers && !showDayNumbers ? (
+                  <button
+                    type="button"
+                    className="min-h-11 font-semibold text-[var(--on-ink)]"
+                    aria-label={`Белки ${totals.protein}, жиры ${totals.fat}, углеводы ${totals.carbs}`}
+                    onClick={() => setShowDayNumbers(true)}
+                  >
+                    БЖУ
+                  </button>
+                ) : (
+                  <>Б {totals.protein} · Ж {totals.fat} · У {totals.carbs}</>
+                )}
               </div>
               {(totals.fiber > 0 || totals.sugar > 0) ? (
                 <div className="mt-0.5 text-[length:var(--type-caption-size)] text-[var(--on-ink)]/90">

@@ -13,6 +13,7 @@ import {
   type ThemeChoice,
 } from "@/lib/ui-prefs";
 import { applyUiChrome } from "@/components/ThemeSync";
+import { saveHideNumbers, saveReveal, useCalmPrefs } from "@/components/use-calm-prefs";
 
 const THEMES: { id: ThemeChoice; label: string }[] = [
   { id: "system", label: "Системная" },
@@ -42,6 +43,7 @@ export function UiPreferences() {
   const [haptics, setHaptics] = useState(true);
   const [autoSave, setAutoSave] = useState(false);
   const [ready, setReady] = useState(false);
+  const calm = useCalmPrefs();
 
   useEffect(() => {
     setTheme(readStoredTheme() ?? "system");
@@ -134,6 +136,33 @@ export function UiPreferences() {
           </span>
         </span>
       </label>
+      <label className="mt-2 flex min-h-11 cursor-pointer items-center gap-3">
+        <input
+          type="checkbox"
+          className="h-5 w-5 rounded border-[var(--border-quiet)] text-[var(--accent)]"
+          checked={calm.hideNumbers}
+          disabled={!ready}
+          data-testid="hide-numbers-toggle"
+          onChange={(event) => {
+            void saveHideNumbers(event.target.checked);
+          }}
+        />
+        <span>
+          <span className="block text-sm font-medium text-[var(--foreground)]">Без цифр</span>
+          <span className="mt-0.5 block text-xs text-[var(--muted)]">
+            Вместо калорий — тарелка и мало / норма / много. Точные числа — по тапу.
+          </span>
+        </span>
+      </label>
+      <button
+        type="button"
+        className="btn btn-secondary mt-3 min-h-11 px-4 text-sm"
+        disabled={!ready || calm.revealGym === true && calm.revealQuests === true && calm.revealWardrobe === true}
+        onClick={() => void saveReveal("all")}
+      >
+        Показать всё
+      </button>
+      <p className="mt-1 text-xs text-[var(--muted)]">Открыть зал, квесты и коллекцию, если они ещё спрятаны.</p>
     </section>
   );
 }

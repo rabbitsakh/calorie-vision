@@ -2,6 +2,11 @@ export const THEME_STORAGE_KEY = "cv-theme";
 export const HAPTICS_STORAGE_KEY = "cv-haptics";
 export const REDUCE_MOTION_STORAGE_KEY = "cv-reduce-motion";
 export const AUTO_SAVE_CONFIDENT_KEY = "cv-auto-save-confident";
+export const HIDE_NUMBERS_STORAGE_KEY = "cv-hide-numbers";
+export const REVEAL_ALL_STORAGE_KEY = "cv-reveal-all";
+export const REVEAL_GYM_STORAGE_KEY = "cv-reveal-gym";
+export const REVEAL_QUESTS_STORAGE_KEY = "cv-reveal-quests";
+export const REVEAL_WARDROBE_STORAGE_KEY = "cv-reveal-wardrobe";
 
 export const THEME_COLOR_LIGHT = "#fff7ef";
 export const THEME_COLOR_DARK = "#14110f";
@@ -38,6 +43,24 @@ export function readAutoSaveConfidentFromUiPrefs(json: unknown): boolean {
   return (json as { autoSaveConfident?: unknown }).autoSaveConfident === true;
 }
 
+/** null — ключ ещё не записан, сервер не побеждает. */
+export function readHideNumbersFromUiPrefs(json: unknown): boolean | null {
+  if (!json || typeof json !== "object" || Array.isArray(json)) return null;
+  const value = (json as { hideNumbers?: unknown }).hideNumbers;
+  return typeof value === "boolean" ? value : null;
+}
+
+export function readRevealAllFromUiPrefs(json: unknown): boolean | null {
+  if (!json || typeof json !== "object" || Array.isArray(json)) return null;
+  const value = (json as { revealAll?: unknown }).revealAll;
+  return typeof value === "boolean" ? value : null;
+}
+
+export function readRevealedFlag(json: unknown, key: "revealedGym" | "revealedQuests" | "revealedWardrobe"): boolean {
+  if (!json || typeof json !== "object" || Array.isArray(json)) return false;
+  return (json as Record<string, unknown>)[key] === true;
+}
+
 /** Системная тема смотрит на ОС. Явный выбор её перекрывает. */
 export function resolveTheme(choice: ThemeChoice, systemDark: boolean): ResolvedTheme {
   if (choice === "dark") return "dark";
@@ -58,6 +81,12 @@ export function mergeUiPrefs(
     reduceMotion?: boolean;
     gamificationQuiet?: boolean;
     autoSaveConfident?: boolean;
+    hideNumbers?: boolean;
+    revealAll?: boolean;
+    revealedGym?: boolean;
+    revealedQuests?: boolean;
+    revealedWardrobe?: boolean;
+    streakPauses?: unknown;
   },
 ): Record<string, unknown> {
   const base =
@@ -69,6 +98,12 @@ export function mergeUiPrefs(
   if (typeof patch.reduceMotion === "boolean") base.reduceMotion = patch.reduceMotion;
   if (typeof patch.gamificationQuiet === "boolean") base.gamificationQuiet = patch.gamificationQuiet;
   if (typeof patch.autoSaveConfident === "boolean") base.autoSaveConfident = patch.autoSaveConfident;
+  if (typeof patch.hideNumbers === "boolean") base.hideNumbers = patch.hideNumbers;
+  if (typeof patch.revealAll === "boolean") base.revealAll = patch.revealAll;
+  if (typeof patch.revealedGym === "boolean") base.revealedGym = patch.revealedGym;
+  if (typeof patch.revealedQuests === "boolean") base.revealedQuests = patch.revealedQuests;
+  if (typeof patch.revealedWardrobe === "boolean") base.revealedWardrobe = patch.revealedWardrobe;
+  if (patch.streakPauses !== undefined) base.streakPauses = patch.streakPauses;
   return base;
 }
 
@@ -135,6 +170,36 @@ export function readStoredAutoSaveConfident(): boolean {
 
 export function writeStoredAutoSaveConfident(enabled: boolean): void {
   storage()?.setItem(AUTO_SAVE_CONFIDENT_KEY, enabled ? "1" : "0");
+}
+
+export function readStoredHideNumbers(): boolean | null {
+  const raw = storage()?.getItem(HIDE_NUMBERS_STORAGE_KEY);
+  if (raw === "1") return true;
+  if (raw === "0") return false;
+  return null;
+}
+
+export function writeStoredHideNumbers(enabled: boolean): void {
+  storage()?.setItem(HIDE_NUMBERS_STORAGE_KEY, enabled ? "1" : "0");
+}
+
+export function readStoredRevealAll(): boolean {
+  return storage()?.getItem(REVEAL_ALL_STORAGE_KEY) === "1";
+}
+
+export function writeStoredRevealAll(enabled: boolean): void {
+  storage()?.setItem(REVEAL_ALL_STORAGE_KEY, enabled ? "1" : "0");
+}
+
+export function readStoredRevealFlag(key: string): boolean | null {
+  const raw = storage()?.getItem(key);
+  if (raw === "1") return true;
+  if (raw === "0") return false;
+  return null;
+}
+
+export function writeStoredRevealFlag(key: string, shown: boolean): void {
+  storage()?.setItem(key, shown ? "1" : "0");
 }
 
 /** Блокирующий скрипт в head: тема до первой отрисовки. */

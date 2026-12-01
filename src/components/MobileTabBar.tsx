@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { BottomComposer } from "@/components/BottomComposer";
 import { useFoodAddUi } from "@/components/FoodAddHost";
 import { NavIcon } from "@/components/NavIcons";
+import { saveReveal, useCalmPrefs } from "@/components/use-calm-prefs";
 import { APP_NAV, navKeepsDate, showsComposer } from "@/lib/navigation";
 import { requestOpenFoodCamera } from "@/lib/open-food-camera";
 import { countAllOfflineDrafts } from "@/lib/offline-draft-count";
@@ -85,6 +86,7 @@ export function MobileTabBar({ date, showAdd = true, camera }: MobileTabBarProps
     };
   }, []);
 
+  const { revealGym } = useCalmPrefs();
   const composer = showAdd && (camera ?? showsComposer(pathname));
   const tabsBefore = APP_NAV.slice(0, 2);
   const tabsAfter = APP_NAV.slice(2);
@@ -100,6 +102,7 @@ export function MobileTabBar({ date, showAdd = true, camera }: MobileTabBarProps
             pathname={pathname}
             date={date}
             queueCount={item.href === "/ration" ? queueCount : 0}
+            revealGym={revealGym}
           />
         ))}
         {composer ? (
@@ -127,6 +130,7 @@ export function MobileTabBar({ date, showAdd = true, camera }: MobileTabBarProps
             pathname={pathname}
             date={date}
             queueCount={item.href === "/ration" ? queueCount : 0}
+            revealGym={revealGym}
           />
         ))}
       </div>
@@ -139,12 +143,28 @@ function TabLink({
   pathname,
   date,
   queueCount,
+  revealGym,
 }: {
   item: (typeof APP_NAV)[number];
   pathname: string;
   date?: string;
   queueCount: number;
+  revealGym: boolean | null;
 }) {
+  if (item.href === "/workouts" && revealGym === false) {
+    return (
+      <button
+        type="button"
+        className="mobile-tab-bar__link min-h-11"
+        aria-label="Показать зал"
+        title="Откроется после первой записи"
+        data-testid="show-gym"
+        onClick={() => void saveReveal("gym")}
+      >
+        <span className="truncate">Показать зал</span>
+      </button>
+    );
+  }
   const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
   const href = date && navKeepsDate(item.href) ? withDateQuery(item.href, date) : item.href;
   const showQueueBadge = queueCount > 0;
