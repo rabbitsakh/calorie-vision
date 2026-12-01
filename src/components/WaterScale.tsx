@@ -21,7 +21,7 @@ export function WaterScale({
         role="img"
         aria-label={
           caption ??
-          `Вода ${totalMl} из ${targetMl} мл. День по привычке от ${habitMl} мл.`
+          `Шкала: ${totalMl} из ${targetMl} мл. Привычка с ${habitMl} мл, цель отдельно.`
         }
       >
         <div
