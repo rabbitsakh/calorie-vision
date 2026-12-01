@@ -179,10 +179,10 @@ select {
 
 .btn-icon {
   align-items: center;
-  background: var(--accent-fill);
+  background: var(--btn-fill);
   border: none;
   border-radius: var(--radius-md);
-  color: var(--on-accent);
+  color: var(--btn-ink);
   cursor: pointer;
   display: inline-flex;
   flex-shrink: 0;
@@ -967,8 +967,8 @@ select {
   align-items: center;
   justify-content: center;
   border-radius: 1.25rem;
-  background: var(--accent-fill);
-  color: var(--on-accent);
+  background: var(--btn-fill);
+  color: var(--btn-ink);
   font-size: 1.0625rem;
   font-weight: 800;
 }
@@ -980,8 +980,8 @@ select {
 .quick-save--ghost {
   min-height: 3.25rem;
   background: transparent;
-  border: 1.5px solid rgba(44, 53, 48, 0.14);
-  color: var(--muted-strong);
+  border: 1.5px solid var(--btn-line);
+  color: var(--btn-line-ink);
   font-size: 0.95rem;
 }
 
@@ -1023,7 +1023,8 @@ select {
 }
 
 .chip-active:hover:not(:disabled) {
-  background: var(--accent-hover);
+  background: var(--btn-fill-hover);
+  color: var(--btn-ink);
 }
 
 .chip-row {
@@ -1092,6 +1093,7 @@ select {
 .cv-segment-tabs .chip {
   min-width: 0;
   width: 100%;
+  border-color: transparent;
   justify-content: center;
   min-height: 2.5rem;
   padding: 0.5rem 0.2rem;
@@ -1129,12 +1131,12 @@ select {
 
 .fab-add {
   align-items: center;
-  background: var(--accent-fill);
+  background: var(--btn-fill);
   border: none;
   border-radius: 999px;
   bottom: calc(5.15rem + env(safe-area-inset-bottom, 0px));
   box-shadow: 0 10px 24px rgba(15, 118, 110, 0.35);
-  color: #fff;
+  color: var(--btn-ink);
   cursor: pointer;
   display: inline-flex;
   height: 56px;
@@ -1896,14 +1898,14 @@ select {
 }
 
 .meal-type-chip-idle {
-  background: var(--card);
-  color: var(--muted);
-  box-shadow: inset 0 0 0 1px rgba(13, 115, 119, 0.14);
+  background: var(--chip-bg);
+  color: var(--chip-ink);
+  box-shadow: inset 0 0 0 1.5px var(--btn-line);
 }
 
 .meal-type-chip-active {
-  background: var(--accent-fill);
-  color: var(--on-accent);
+  background: var(--btn-fill);
+  color: var(--btn-ink);
 }
 
 .meal-type-badge {
@@ -4048,8 +4050,8 @@ html[data-theme="dark"] .stats-stat-tile,
   flex-shrink: 0;
   padding: 6px 11px;
   border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: var(--btn-fill);
+  color: var(--btn-ink);
   font-size: 12.5px;
   font-weight: 800;
 }/* Hybrid H1/H4/H5 — «Сейчас главное»: the hero of «Сегодня» */
@@ -4259,8 +4261,8 @@ html[data-theme="dark"] .stats-stat-tile,
   padding: 0.75rem 1.25rem;
   border: 0;
   border-radius: 1rem;
-  background: var(--accent-fill);
-  color: var(--on-accent);
+  background: var(--btn-fill);
+  color: var(--btn-ink);
   font-size: 1rem;
   font-weight: 800;
   line-height: 1.2;
@@ -4287,8 +4289,8 @@ html[data-theme="dark"] .stats-stat-tile,
 }
 
 .moment-cta--white {
-  background: var(--card);
-  color: var(--accent-ink);
+  background: var(--hero-btn-fill);
+  color: var(--hero-btn-ink);
 }
 
 .moment-meal-ideas {
@@ -4414,15 +4416,16 @@ html[data-theme="dark"] .stats-stat-tile,
   flex-shrink: 0;
   padding: 0.4rem 0.7rem;
   border-radius: 999px;
-  background: var(--accent-fill);
-  color: var(--on-accent);
+  background: var(--btn-fill);
+  color: var(--btn-ink);
   font-size: 0.78rem;
   font-weight: 800;
 }
 
 .moment-chip-action--quiet {
-  background: var(--accent-soft);
-  color: var(--accent-ink);
+  background: transparent;
+  border: 1.5px solid var(--btn-line);
+  color: var(--btn-line-ink);
 }
 
 .moment-macros {
@@ -5868,11 +5871,11 @@ html[data-theme="dark"] .stats-stat-tile,
 .gym-today-session__go {
   min-height: var(--chip-h);
   border-radius: var(--radius-control);
-  background: var(--accent-fill);
+  background: var(--btn-fill);
   padding: 0.35rem 0.9rem;
   font-size: 0.875rem;
   font-weight: 700;
-  color: #fff;
+  color: var(--btn-ink);
 }
 
 .gym-today-session__go:disabled {
@@ -6151,11 +6154,11 @@ html[data-theme="dark"] .stats-stat-tile,
 .gym-template__plan {
   margin-right: 0.35rem;
   border-radius: 0.3rem;
-  background: var(--accent-fill);
+  background: var(--btn-fill);
   padding: 0.05rem 0.35rem;
   font-size: 0.65rem;
   font-weight: 750;
-  color: #fff;
+  color: var(--btn-ink);
   vertical-align: 0.05rem;
 }
 

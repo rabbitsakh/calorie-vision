@@ -72,6 +72,23 @@ export function computeWeightChangeKg(
   return Math.round((newest.weightKg - oldest.weightKg) * 10) / 10;
 }
 
+/** Столько разных дней нужно, чтобы обещать тренд, а не шум одного-двух замеров. */
+export const WEIGHT_TREND_MIN_POINTS = 3;
+
+/**
+ * Дельта одной хронологической серии: уже по одному числу на день.
+ * 0–2 точки — null. Вес из профиля и замеры вне этой серии сюда не подмешиваются.
+ */
+export function weightTrendDeltaKg(series: Array<number | null | undefined>): number | null {
+  const points = series.filter(
+    (value): value is number => typeof value === "number" && Number.isFinite(value) && value > 0,
+  );
+  if (points.length < WEIGHT_TREND_MIN_POINTS) return null;
+  const first = points[0]!;
+  const last = points[points.length - 1]!;
+  return Math.round((last - first) * 10) / 10;
+}
+
 /** Median weight per calendar day (for charts / stats by date). */
 export function medianWeightByDate<T extends SortableWeightEntry & { date: string; weightKg: number }>(
   entries: T[],
