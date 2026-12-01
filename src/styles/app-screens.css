@@ -8584,6 +8584,7 @@ html[data-theme="dark"] .text-teal-900,
   color: var(--chip-warm-ink);
   font-weight: 700;
   text-decoration: none;
+}
 
 /* Волна D3 — дневник и прогресс. Без backdrop-filter и цветных теней. */
 .d3-week {
