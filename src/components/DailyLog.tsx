@@ -1184,7 +1184,7 @@ export function DailyLog({
             {compact || sceneFeed ? (
               <button
                 type="button"
-                className="self-start text-sm font-semibold text-[var(--accent)] underline-offset-2 hover:underline"
+                className="link-accent self-start text-sm underline-offset-2 hover:underline"
                 onClick={toggleNormDetails}
               >
                 {showNormDetails ? "Скрыть норму и бюджет" : "Норма и бюджет по приёмам"}

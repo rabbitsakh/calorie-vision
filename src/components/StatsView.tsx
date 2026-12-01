@@ -25,6 +25,7 @@ import {
   threeAxisLabelIndices,
   weightChangeBadge,
 } from "@/lib/juicy-progress";
+import { weightTrendDeltaKg } from "@/lib/weight-entries";
 import { formatWaterOf } from "@/lib/water-display";
 import { formatWorkoutMinutes, summarizeWorkoutPeriod } from "@/lib/workouts/period-summary";
 import { useTimezone } from "@/lib/use-timezone";
@@ -581,7 +582,7 @@ function PrimaryInsightCard({ insight }: { insight: PrimaryStatsInsight }) {
     >
       <div className="day-hero-glow" aria-hidden />
       <div className="relative px-5 py-5 md:px-6 md:py-6">
-        <p className="text-[0.72rem] font-semibold uppercase tracking-[0.22em] text-[var(--accent-ink)]/70">
+        <p className="text-[0.72rem] font-semibold uppercase tracking-[0.22em] text-[var(--foreground)]">
           {insight.title}
         </p>
         <p className="stats-insight-body mt-2">
@@ -594,7 +595,7 @@ function PrimaryInsightCard({ insight }: { insight: PrimaryStatsInsight }) {
           href={assistantWeekLink({
             prefill: `По статистике: ${prefill} Помоги спланировать следующую неделю: рацион + зал.`,
           })}
-          className="mt-3 inline-flex rounded-lg bg-[var(--accent-ink)] px-3 py-2 text-xs font-semibold text-white hover:opacity-90"
+          className="btn btn-primary btn-compact mt-3"
         >
           Разобрать с AI
         </Link>
@@ -608,18 +609,17 @@ function PrimaryInsightCard({ insight }: { insight: PrimaryStatsInsight }) {
 function WeightProgressCard({
   days,
   period,
-  changeKg,
   goalKg,
   animate,
 }: {
   days: StatsDay[];
   period: "week" | "month" | "quarter";
-  changeKg: number | null;
   goalKg: number | null;
   animate: boolean;
 }) {
+  const delta = weightTrendDeltaKg(days.map((day) => day.weightKg));
+  const badge = weightChangeBadge(delta, period);
   const last = [...days].reverse().find((day) => day.weightKg != null && day.weightKg > 0)?.weightKg ?? null;
-  const badge = weightChangeBadge(changeKg, period);
   return (
     <section
       className={`d3-card${animate ? " cv-anim-fade-up" : ""}`}
@@ -628,15 +628,15 @@ function WeightProgressCard({
       data-testid="weight-card"
     >
       <p className="ds-meta">Вес</p>
-      <div className="d3-weight-head mt-1">
-        <p className="d3-weight-value">
-          <span className="ds-number-xl">{last != null ? formatChartValue(last, "weightKg") : "—"}</span>
-          {last != null ? <span className="d3-weight-unit">кг</span> : null}
-        </p>
-        {badge ? (
+      {badge && last != null ? (
+        <div className="d3-weight-head mt-1">
+          <p className="d3-weight-value">
+            <span className="ds-number-xl">{formatChartValue(last, "weightKg")}</span>
+            <span className="d3-weight-unit">кг</span>
+          </p>
           <span className={`d3-weight-badge ${badge.tone === "loss" ? "is-loss" : "is-neutral"}`}>{badge.text}</span>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
       <div className="mt-3">
         <WeightLineChart days={days} period={period} goalKg={goalKg} animate={animate} />
       </div>
@@ -1021,7 +1021,6 @@ export function StatsView({ endDate }: StatsViewProps) {
           <WeightProgressCard
             days={data.days}
             period={period}
-            changeKg={data.summary.weightChangeKg}
             goalKg={goalKg}
             animate={animateCharts}
           />

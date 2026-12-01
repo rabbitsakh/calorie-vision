@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   computeWeightChangeKg,
+  weightTrendDeltaKg,
   groupWeightEntriesByDate,
   latestWeightByDate,
   medianWeightByDate,
@@ -82,6 +83,14 @@ test("returns change from oldest to newest measurement", () => {
   const oldest = { id: "a", weightKg: 138 };
   const newest = { id: "c", weightKg: 140.4 };
   assert.equal(computeWeightChangeKg(oldest, newest), 2.4);
+});
+
+test("тренд веса молчит на 0–2 точках и не берёт чужое число", () => {
+  assert.equal(weightTrendDeltaKg([]), null);
+  assert.equal(weightTrendDeltaKg([82]), null);
+  assert.equal(weightTrendDeltaKg([82, null, 80.5]), null);
+  assert.equal(weightTrendDeltaKg([82, 81, 79.2]), -2.8);
+  assert.equal(weightTrendDeltaKg([90, 0, 88, 86.7]), -3.3);
 });
 
 test("returns null weight change for a single entry", () => {

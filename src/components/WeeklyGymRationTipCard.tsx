@@ -84,7 +84,7 @@ export function WeeklyGymRationTipCard({ endDate, embedded = false }: Props) {
         <div className="min-w-0">
           <p
             className={`text-xs font-semibold uppercase tracking-widest ${
-              embedded ? "text-[var(--accent-ink)]/80" : "text-[var(--accent-ink)]"
+              embedded ? "text-[var(--foreground)]" : "text-[var(--accent-ink)]"
             }`}
           >
             Следующая неделя
@@ -116,14 +116,14 @@ export function WeeklyGymRationTipCard({ endDate, embedded = false }: Props) {
       </ol>
 
       {showTip ? (
-        <p className="mt-2.5 text-xs leading-relaxed text-[var(--accent-ink)]/75">{data.tip}</p>
+        <p className="mt-2.5 text-xs leading-relaxed text-[var(--muted-strong)]">{data.tip}</p>
       ) : null}
 
       <Link
         href={assistantWeekLink({
           prefill: `По итогам недели: ${headline}. Помоги спланировать следующую: рацион + зал.`,
         })}
-        className="mt-3 inline-flex rounded-lg bg-[var(--accent)] px-3 py-2 text-xs font-semibold text-white hover:bg-[var(--accent-hover)]"
+        className="btn btn-primary btn-compact mt-3"
       >
         Разобрать с AI
       </Link>

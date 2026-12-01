@@ -110,7 +110,7 @@ export function StageScreen({
             {primaryAction ? (
               <button
                 type="button"
-                className="rounded-2xl bg-[var(--accent-fill)] py-3.5 text-base font-bold text-[var(--on-accent)]"
+                className="rounded-2xl bg-[var(--btn-fill)] py-3.5 text-base font-bold text-[var(--btn-ink)]"
                 onClick={primaryAction.onClick}
               >
                 {primaryAction.label}
@@ -119,7 +119,7 @@ export function StageScreen({
             {secondaryAction ? (
               <button
                 type="button"
-                className="rounded-2xl border border-white/35 py-3 text-sm font-semibold text-white"
+                className="rounded-2xl border-2 border-[var(--btn-line)] py-3 text-sm font-semibold text-[var(--btn-line-ink)]"
                 onClick={secondaryAction.onClick}
               >
                 {secondaryAction.label}

@@ -6,6 +6,7 @@ import {
 } from "@/lib/diet";
 import { formatDateInput, formatDateShort, parseDateInput, shiftDateKey } from "@/lib/dates";
 import { pluralDays } from "@/lib/russian-text";
+import { weightTrendDeltaKg } from "@/lib/weight-entries";
 
 export type DayCalories = {
   date: string;
@@ -100,16 +101,7 @@ export function buildWeekSummary(
     ).length;
   }
 
-  const withWeight = days.filter(
-    (d): d is DayCalories & { weightKg: number } =>
-      typeof d.weightKg === "number" && d.weightKg > 0,
-  );
-  let weightChangeKg: number | null = null;
-  if (withWeight.length >= 2) {
-    const first = withWeight[0]!.weightKg;
-    const last = withWeight[withWeight.length - 1]!.weightKg;
-    weightChangeKg = Math.round((last - first) * 10) / 10;
-  }
+  const weightChangeKg = weightTrendDeltaKg(days.map((day) => day.weightKg));
 
   let bestDay: WeekSummary["bestDay"] = null;
   if (calorieTarget && calorieTarget > 0) {
