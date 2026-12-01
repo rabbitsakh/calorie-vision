@@ -16,6 +16,7 @@ import {
   type SetTableRowModel,
 } from "@/lib/workouts/active-set-table";
 import { fieldsForKind, type ExerciseKind } from "@/lib/workouts/exercise-kind";
+import { planHintLabel } from "@/lib/workouts/repeat-plan";
 import { SET_TYPE_LABELS, type SetType } from "@/lib/workouts/set-meta";
 
 export type SetTableFields = {
@@ -273,6 +274,11 @@ function SetTableRow({
 
   const summary = summaryOf(kind, fields);
   const label = typeLabel(row.setType);
+  const hint = planHintLabel({
+    completed: row.completed,
+    weightKg: parseTableNumber(fields.kg),
+    reps: parseTableNumber(fields.reps),
+  });
 
   if (!editor) {
     return (
@@ -285,7 +291,7 @@ function SetTableRow({
         >
           <span className="gym-set-line__n">{row.number}</span>
           <span className={chipClass(row.setType)}>{label}</span>
-          <span className="gym-set-line__mid">{summary}</span>
+          <span className={`gym-set-line__mid${hint ? " text-[var(--muted)]" : ""}`}>{hint ?? summary}</span>
         </button>
         {onOpenMenu ? (
           <button

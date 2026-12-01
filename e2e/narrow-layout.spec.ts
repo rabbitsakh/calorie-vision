@@ -169,7 +169,10 @@ test.describe("узкие экраны, тёмная тема", () => {
     test(`Шапка тренировки ${width}px не разъезжается`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
       await page.emulateMedia({ colorScheme: "dark" });
-      await page.goto("/dev/gym-active-preview?theme=dark&rest=0");
+      await page.addInitScript(() => {
+        localStorage.setItem("cv_metrika_consent", "declined");
+      });
+      await page.goto("/dev/gym-active-preview?theme=dark&rest=1");
       const head = page.locator("[data-gym-header]");
       await expect(head).toBeVisible();
       await expect(head.getByText("34:15")).toBeVisible();
@@ -181,7 +184,9 @@ test.describe("узкие экраны, тёмная тема", () => {
       await expect(head.getByText("−6 мин")).toBeVisible();
       await expect(head.getByText("Прогрессия 1 из 2")).toBeVisible();
       await expect(head.getByText("🏆 1")).toBeVisible();
-      await expect(head.getByRole("button", { name: /Отдых 1:30/ })).toBeVisible();
+      await expect(page.getByRole("button", { name: "−15" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "+15" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Пропустить" })).toBeVisible();
       await expect(page.getByText("5,6 т")).toBeVisible();
       const overflow = await head.evaluate((el) => {
         const issues: string[] = [];

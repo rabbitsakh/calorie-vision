@@ -1,5 +1,47 @@
 import type { FoodAddMode } from "@/lib/open-food-camera";
 
+export const LAST_FOOD_ADD_MODE_KEY = "cv-last-food-add-mode";
+
+const FOOD_ADD_MODE_IDS: readonly FoodAddMode[] = ["photo", "text", "barcode"];
+
+export function parseFoodAddMode(raw: unknown): FoodAddMode | null {
+  return FOOD_ADD_MODE_IDS.includes(raw as FoodAddMode) ? (raw as FoodAddMode) : null;
+}
+
+export function readLastFoodAddMode(storage?: Pick<Storage, "getItem"> | null): FoodAddMode | null {
+  try {
+    return parseFoodAddMode(storage?.getItem(LAST_FOOD_ADD_MODE_KEY));
+  } catch {
+    return null;
+  }
+}
+
+export function writeLastFoodAddMode(
+  mode: FoodAddMode,
+  storage?: Pick<Storage, "setItem"> | null,
+): void {
+  try {
+    storage?.setItem(LAST_FOOD_ADD_MODE_KEY, mode);
+  } catch {
+    // приватный режим
+  }
+}
+
+/** Последний способ — первая плитка, остальные сохраняют порядок. */
+export function orderFoodAddModes<T extends { id: FoodAddMode }>(
+  options: readonly T[],
+  last: FoodAddMode | null,
+): T[] {
+  if (!last) return [...options];
+  const picked = options.filter((option) => option.id === last);
+  const rest = options.filter((option) => option.id !== last);
+  return [...picked, ...rest];
+}
+
+export function foodAddModeRecentMark(id: FoodAddMode, last: FoodAddMode | null): string | null {
+  return last != null && id === last ? "недавний" : null;
+}
+
 export const FOOD_ADD_LONG_PRESS_MS = 420;
 
 export type FoodAddModeIcon =

@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   mergeUiPrefs,
   parseThemeChoice,
+  readAutoSaveConfidentFromUiPrefs,
   readHapticsFromUiPrefs,
   readReduceMotionFromUiPrefs,
   readThemeFromUiPrefs,
@@ -35,6 +36,14 @@ test("тема в профиле не стирает пресеты воды", (
   assert.equal(readThemeFromUiPrefs(merged), "dark");
   assert.equal(readHapticsFromUiPrefs(merged), false);
   assert.equal(readReduceMotionFromUiPrefs(mergeUiPrefs(merged, { reduceMotion: true })), true);
+  assert.equal(readAutoSaveConfidentFromUiPrefs(merged), false);
+  const both = mergeUiPrefs(
+    { ...merged, gamificationQuiet: true },
+    { autoSaveConfident: true },
+  );
+  assert.equal(both.gamificationQuiet, true);
+  assert.equal(both.autoSaveConfident, true);
+  assert.equal(readAutoSaveConfidentFromUiPrefs(both), true);
   assert.equal(readThemeFromUiPrefs(null), null);
   assert.equal(readHapticsFromUiPrefs({}), null);
 });

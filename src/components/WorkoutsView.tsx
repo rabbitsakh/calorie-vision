@@ -7,7 +7,6 @@ import {
   mondayOfWeek,
   requireDateKey,
   shiftDateKey,
-  shiftYearMonth,
 } from "@/lib/dates";
 import { triggerHaptic } from "@/lib/haptics";
 import { withBasePath } from "@/lib/paths";
@@ -47,14 +46,10 @@ import {
 import { type MuscleGroupKey } from "@/lib/workouts/muscle-groups";
 import type { MuscleRecoveryMap } from "@/lib/workouts/muscle-volume";
 import { useWorkoutRestTimer } from "@/components/workouts/WorkoutRestTimer";
-import { WorkoutWeekPlan } from "@/components/workouts/WorkoutWeekPlan";
-import { WorkoutLibraryPanel } from "@/components/workouts/WorkoutLibraryPanel";
+import { hubTabForTour, type GymHubTab } from "@/lib/workouts/hub-tabs";
+import { incompleteSetIds } from "@/lib/workouts/repeat-plan";
+import { WorkoutHub } from "@/components/workouts/WorkoutHub";
 import { WorkoutRoutineEditor } from "@/components/workouts/WorkoutRoutineEditor";
-import { WorkoutCreateSessionPanel } from "@/components/workouts/WorkoutCreateSessionPanel";
-import { WorkoutTemplatesPanel } from "@/components/workouts/WorkoutTemplatesPanel";
-import { WorkoutProgramsPanel } from "@/components/workouts/WorkoutProgramsPanel";
-import type { RoutineDraft } from "@/lib/workouts/programs";
-import { WorkoutHistoryHub } from "@/components/workouts/WorkoutHistoryHub";
 import { WorkoutActiveSession } from "@/components/workouts/WorkoutActiveSession";
 import { formatWorkoutLoad } from "@/lib/workouts/format";
 import {
@@ -335,7 +330,7 @@ type RoutineSummary = {
   planLabel?: string | null;
 };
 
-type HubTab = "today" | "history" | "templates" | "library";
+type HubTab = GymHubTab;
 
 type TimelinePoint = {
   date: string;
@@ -998,9 +993,8 @@ export function WorkoutsView({
   }, [searchParams, router, viewDate]);
 
   useEffect(() => {
-    const tour = searchParams.get("tour");
-    if (tour === "programs" || tour === "coach") setHubTab("templates");
-    else if (tour === "muscles") setHubTab("today");
+    const next = hubTabForTour(searchParams.get("tour"));
+    if (next) setHubTab(next);
   }, [searchParams]);
 
   useEffect(() => {
@@ -1121,6 +1115,32 @@ export function WorkoutsView({
     } catch (err) {
       setError(err instanceof Error ? err.message : "Не удалось сохранить время");
     }
+  };
+
+  const purgeIncompleteSets = async () => {
+    if (!detail) return;
+    const ids = incompleteSetIds(detail.exercises);
+    if (ids.length === 0) return;
+    if (isLocalSessionId(detail.id)) {
+      for (const id of ids) {
+        const draftId = draftIdFromLocalSetId(id);
+        if (draftId) removeWorkoutSetDraft(draftId);
+      }
+      return;
+    }
+    let latest = detail;
+    for (const id of ids) {
+      const draftId = draftIdFromLocalSetId(id);
+      if (draftId) {
+        removeWorkoutSetDraft(draftId);
+        continue;
+      }
+      const data = await readJson<{ session: SessionDetail }>(
+        await fetch(withBasePath(`/api/workouts/sets/${id}`), { method: "DELETE", cache: "no-store" }),
+      );
+      latest = data.session;
+    }
+    await refreshDetail(latest);
   };
 
   const patchClock = async (clock: "start" | "pause" | "resume" | "finish") => {
@@ -1416,7 +1436,7 @@ export function WorkoutsView({
         }),
       );
       await loadRoutines();
-      setHubTab("templates");
+      setHubTab("programs");
       setEditingRoutineId(data.routine.id);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Не удалось сохранить шаблон");
@@ -2679,6 +2699,7 @@ export function WorkoutsView({
         setRestSound={setRestSound}
         startRest={startRest}
         extendRest={extendRest}
+        onPurgeIncomplete={purgeIncompleteSets}
         clearRest={clearRest}
         restOptions={REST_OPTIONS}
         liveElapsedLabel={liveElapsedLabel}
@@ -2796,247 +2817,64 @@ export function WorkoutsView({
           }}
         />
       ) : (
-        <>
-      <div className="cv-segment-tabs cv-segment-tabs--3" role="tablist" aria-label="Раздел зала">
-        {(
-          [
-            ["today", "Сегодня"],
-            ["templates", "Шаблоны"],
-            ["history", "История"],
-          ] as const
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            data-tour={id === "today" ? "gym-today" : undefined}
-            aria-selected={hubTab === id || (id === "templates" && hubTab === "library")}
-            onClick={() => {
-              setHubTab(id);
-              if (id === "today") {
-                setFilterPeriod("all");
-                setFilterDate(null);
-              }
-            }}
-            className={`chip min-h-9 ${hubTab === id || (id === "templates" && hubTab === "library") ? "chip-active" : ""}`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-      {hubTab === "templates" || hubTab === "library" ? (
-        <button
-          type="button"
-          className="self-start text-sm font-semibold text-[var(--accent-ink)]"
-          onClick={() => setHubTab(hubTab === "library" ? "templates" : "library")}
-        >
-          {hubTab === "library" ? "К шаблонам" : "Библиотека упражнений"}
-        </button>
-      ) : null}
-
-      {creating ? (
-        <WorkoutCreateSessionPanel
-          formRef={createFormRef}
+        <WorkoutHub
+          hubTab={hubTab}
+          setHubTab={setHubTab}
+          creating={creating}
+          setCreating={setCreating}
           fromPlusMenu={fromPlusMenu}
+          setFromPlusMenu={setFromPlusMenu}
           busy={busy}
           newDate={newDate}
+          setNewDate={setNewDate}
           newGroups={newGroups}
           progressRate={progressRate}
+          setProgressRate={setProgressRate}
           copyExercises={copyExercises}
+          setCopyExercises={setCopyExercises}
           progressLine={progressLine}
-          hasPreviousSession={Boolean(preview?.previousSessionId)}
-          onDateChange={setNewDate}
-          onToggleGroup={toggleGroup}
-          onProgressRateChange={setProgressRate}
-          onCopyExercisesChange={setCopyExercises}
-          onCreate={() => void createSession()}
-          onCancel={() => {
-            setCreating(false);
-            setFromPlusMenu(false);
-          }}
-          onGoRation={() =>
-            router.push(withBasePath(`/ration?date=${viewDate}`))
-          }
-        />
-      ) : null}
-
-      {hubTab === "today" ? (
-        <WorkoutWeekPlan
-          todayKey={viewDate}
-          busy={busy}
-          firstWorkout={sessions.length === 0}
+          preview={preview}
+          viewDate={viewDate}
+          todayKey={todayKey}
+          createFormRef={createFormRef}
+          toggleGroup={toggleGroup}
+          createSession={() => void createSession()}
+          onGoRation={() => router.push(withBasePath(`/ration?date=${viewDate}`))}
+          sessions={sessions}
           lastRepeat={lastRepeat}
           recentRepeats={recentRepeats}
-          routinesFallback={routines}
-          sessions={sessions
-            .filter((s) => s.date === viewDate)
-            .map((s) => ({
-              id: s.id,
-              muscleLabels: s.muscleLabels,
-              exerciseCount: s.exerciseCount,
-              setCount: s.setCount,
-              totalLoad: s.totalLoad,
-              cardioOnly: s.cardioOnly,
-              cardioDistanceKm: s.cardioDistanceKm,
-              cardioDurationSec: s.cardioDurationSec,
-              clockStatus: s.clockStatus,
-              elapsedLabel: s.elapsedLabel,
-              prCount: s.prCount,
-              energyLabel: s.energyLabel,
-            }))}
-          onOpenSession={(id, opts) => {
-            void (async () => {
-              const s = sessions.find((x) => x.id === id);
-              if (s?.clockStatus === "running" || s?.clockStatus === "paused") {
-                await openSession(id);
-                return;
-              }
-              await openSession(id);
-              if (s?.clockStatus === "finished") {
-                // Итог → overlay; Изменить → editor (summary: false).
-                setShowSummary(opts?.summary ?? true);
-              }
-            })();
-          }}
-          onStartBlank={() => {
-            setCopyExercises(COPY_PREVIOUS_SESSION_DEFAULT);
-            setCreating(true);
-            setNewDate(viewDate);
-          }}
-          onRepeatLast={(id) => void repeatSession(id)}
-          onStartRoutine={(id) => void startRoutine(id)}
-          preferWeekOpen={preferWeekOpen}
-          onEditRoutine={(id) => setEditingRoutineId(id)}
-          onCreatePlanDay={(weekday) => {
-            setNewRoutineWeekdays(
-              weekday != null && Number.isFinite(weekday) ? [weekday] : null,
-            );
-            setEditingRoutineId("new");
-          }}
-          onPlanChanged={() => {
-            void loadRoutines();
-          }}
-          onGoTemplates={() => setHubTab("templates")}
-          muscleMap={insights?.muscleMap ?? null}
-        />
-      ) : null}
-
-      {hubTab === "library" ? <WorkoutLibraryPanel /> : null}
-
-      {hubTab === "templates" ? (
-        <>
-        <WorkoutTemplatesPanel
           routines={routines}
-          busy={busy}
-          onCreateNew={() => setEditingRoutineId("new")}
-          onStart={(id) => void startRoutine(id)}
-          onEdit={(id) => setEditingRoutineId(id)}
-          onDelete={(id) => void deleteRoutine(id)}
-        />
-        <WorkoutProgramsPanel
-          existingNames={routines.map((routine) => routine.name)}
-          busy={busy}
-          onStart={(id) => void startRoutine(id)}
-          onSaveDrafts={async (drafts: RoutineDraft[]) => {
-            let saved = 0;
-            let skipped = 0;
-            let firstId: string | null = null;
-            for (const draft of drafts) {
-              const existing = routines.find((routine) => routine.name === draft.name);
-              if (existing) {
-                skipped += 1;
-                firstId ??= existing.id;
-                continue;
-              }
-              const data = await readJson<{ routine: { id: string } }>(
-                await fetch(withBasePath("/api/workouts/routines"), {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({
-                    name: draft.name,
-                    note: draft.note,
-                    muscleGroups: draft.muscleGroups,
-                    exercises: draft.exercises,
-                  }),
-                }),
-              );
-              saved += 1;
-              firstId ??= data.routine.id;
-            }
-            await loadRoutines();
-            return { saved, skipped, firstId };
-          }}
-        />
-        </>
-      ) : null}
-
-      {hubTab === "history" ? (
-        <WorkoutHistoryHub
-          todayKey={todayKey}
-          sessions={sessions}
+          preferWeekOpen={preferWeekOpen}
+          setEditingRoutineId={setEditingRoutineId}
+          setNewRoutineWeekdays={setNewRoutineWeekdays}
+          loadRoutines={loadRoutines}
+          insights={insights}
+          openSession={openSession}
+          setShowSummary={setShowSummary}
+          repeatSession={repeatSession}
+          startRoutine={startRoutine}
+          deleteRoutine={deleteRoutine}
           loading={loading}
           error={error}
-          creating={creating}
-          busy={busy}
           queuedSets={queuedSets}
-          flushSummary={gymFlushSummary}
-          insights={insights}
+          gymFlushSummary={gymFlushSummary}
           filterPeriod={filterPeriod}
+          setFilterPeriod={setFilterPeriod}
           filterDate={filterDate}
+          setFilterDate={setFilterDate}
           filterCardio={filterCardio}
+          setFilterCardio={setFilterCardio}
           filterGroups={filterGroups}
+          setFilterGroups={setFilterGroups}
           calYear={calYear}
+          setCalYear={setCalYear}
           calMonth={calMonth}
+          setCalMonth={setCalMonth}
           calMarked={calMarked}
           monthSummary={monthSummary}
-          onNewSession={(date) => {
-            setCopyExercises(COPY_PREVIOUS_SESSION_DEFAULT);
-            setCreating(true);
-            setNewDate(date);
-          }}
-          onCalPrev={() => {
-            const n = shiftYearMonth(calYear, calMonth, -1);
-            setCalYear(n.year);
-            setCalMonth(n.monthIndex);
-          }}
-          onCalNext={() => {
-            const n = shiftYearMonth(calYear, calMonth, 1);
-            setCalYear(n.year);
-            setCalMonth(n.monthIndex);
-          }}
-          onPickDay={(day) => {
-            setFilterPeriod("day");
-            setFilterDate(day);
-            setCreating(false);
-            setNewDate(day);
-          }}
-          onSetFilterPeriod={(key) => {
-            setFilterPeriod(key);
-            if (key !== "day") setFilterDate(null);
-            else if (!filterDate) setFilterDate(todayKey);
-          }}
-          onToggleCardio={() => setFilterCardio((v) => !v)}
-          onToggleGroup={(key) =>
-            setFilterGroups((prev) =>
-              prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key],
-            )
-          }
-          onFlushQueue={() => void flushQueuedSets()}
-          onOpenSession={(id, opts) => {
-            void (async () => {
-              const s = sessions.find((x) => x.id === id);
-              await openSession(id);
-              if (s?.clockStatus === "finished") {
-                // History row → editor by default; pass summary:true for overlay.
-                setShowSummary(opts?.summary ?? false);
-              }
-            })();
-          }}
-          onRepeat={(id) => void repeatSession(id)}
-          onSaveAsRoutine={(id, name) => void saveAsRoutine(id, name)}
+          flushQueuedSets={flushQueuedSets}
+          saveAsRoutine={saveAsRoutine}
         />
-      ) : null}
-        </>
       )}
     </div>
   );

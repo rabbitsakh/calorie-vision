@@ -17,6 +17,8 @@ import { buildQuickMealLogExtras } from "@/lib/quick-meal-log";
 import { useTimezone } from "@/lib/use-timezone";
 import type { SaveMealInput } from "@/lib/save-meal";
 import { clientRequestIdForAttempt, finishClientRequestAttempt } from "@/lib/meal-request-id";
+import { filterFoodsByName } from "@/lib/my-food";
+import { MEAL_TYPE_LABELS, type MealType } from "@/types";
 
 const PANEL_ID = "favorites";
 const FAVORITES_CACHE_KEY = "cv-favorites-cache-v1";
@@ -38,6 +40,9 @@ type FavoriteFoodsProps = {
   selectedDate: string;
   onSaved: () => void;
   embedded?: boolean;
+  nameQuery?: string;
+  /** Один тап пишет порцию как есть. «…» — приём и граммы. */
+  quickAdd?: boolean;
 };
 
 function TrashIcon() {
@@ -88,7 +93,13 @@ function writeFavoritesCache(foods: CustomFood[]): void {
   }
 }
 
-export function FavoriteFoods({ selectedDate, onSaved, embedded = false }: FavoriteFoodsProps) {
+export function FavoriteFoods({
+  selectedDate,
+  onSaved,
+  embedded = false,
+  nameQuery = "",
+  quickAdd = false,
+}: FavoriteFoodsProps) {
   const timezone = useTimezone();
   const [foods, setFoods] = useState<CustomFood[]>([]);
   const [fromCache, setFromCache] = useState(false);
@@ -131,6 +142,7 @@ export function FavoriteFoods({ selectedDate, onSaved, embedded = false }: Favor
   const [recipeOpen, setRecipeOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [portionFoodId, setPortionFoodId] = useState<string | null>(null);
+  const [optionMeal, setOptionMeal] = useState<MealType | "">("");
   const [portionGramsInput, setPortionGramsInput] = useState("");
 
   const clearForm = () => {
@@ -231,9 +243,15 @@ export function FavoriteFoods({ selectedDate, onSaved, embedded = false }: Favor
     );
   }
 
-  async function logFavoriteFood(food: CustomFood, gramsOverride?: number) {
+  async function logFavoriteFood(
+    food: CustomFood,
+    gramsOverride?: number,
+    mealTypeOverride?: string | null,
+  ) {
     setLogNotice(null);
-    const { mealType, eatenAt } = buildQuickMealLogExtras(selectedDate, timezone);
+    const extras = buildQuickMealLogExtras(selectedDate, timezone);
+    const mealType = mealTypeOverride || extras.mealType;
+    const eatenAt = extras.eatenAt;
 
     let calories = food.calories;
     let protein = food.protein ?? undefined;
@@ -403,13 +421,15 @@ export function FavoriteFoods({ selectedDate, onSaved, embedded = false }: Favor
         >
           {showForm ? "Отмена" : "+ Добавить"}
         </button>
-        <button
-          type="button"
-          className="btn btn-secondary text-sm"
-          onClick={() => setRecipeOpen(!recipeOpen)}
-        >
-          {recipeOpen ? "Скрыть рецепт" : "Рецепт"}
-        </button>
+        {quickAdd ? null : (
+          <button
+            type="button"
+            className="btn btn-secondary text-sm"
+            onClick={() => setRecipeOpen(!recipeOpen)}
+          >
+            {recipeOpen ? "Скрыть рецепт" : "Рецепт"}
+          </button>
+        )}
         <label className="btn btn-secondary text-sm cursor-pointer">
           CSV
           <input
@@ -523,9 +543,13 @@ export function FavoriteFoods({ selectedDate, onSaved, embedded = false }: Favor
         </div>
       ) : null}
 
-      {foods.length > 0 ? (
+      {filterFoodsByName(foods, nameQuery).length === 0 && nameQuery.trim() ? (
+        <p className="mt-3 text-sm text-[var(--muted)]">В избранном ничего не нашлось</p>
+      ) : null}
+
+      {filterFoodsByName(foods, nameQuery).length > 0 ? (
         <ul className="mt-3 divide-y divide-[rgba(13,115,119,0.08)]">
-          {foods.map((food) => {
+          {filterFoodsByName(foods, nameQuery).map((food) => {
             const picking = portionFoodId === food.id;
             return (
               <li key={food.id} className="py-2">
@@ -541,11 +565,26 @@ export function FavoriteFoods({ selectedDate, onSaved, embedded = false }: Favor
                   </div>
                   <button
                     type="button"
-                    className="shrink-0 rounded-lg bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--accent-hover)]"
-                    onClick={() => openPortionPicker(food)}
+                    className="min-h-11 shrink-0 rounded-lg bg-[var(--accent)] px-3 text-xs font-semibold text-white hover:bg-[var(--accent-hover)]"
+                    onClick={() =>
+                      quickAdd ? void logFavoriteFood(food) : openPortionPicker(food)
+                    }
                   >
-                    + В дневник
+                    {quickAdd ? "Добавить" : "+ В дневник"}
                   </button>
+                  {quickAdd ? (
+                    <button
+                      type="button"
+                      className="min-h-11 min-w-11 shrink-0 rounded-lg border border-[var(--border-quiet)] text-lg"
+                      aria-label={`Приём и порция: ${food.name}`}
+                      onClick={() => {
+                        setOptionMeal("");
+                        openPortionPicker(food);
+                      }}
+                    >
+                      …
+                    </button>
+                  ) : null}
                   <button
                     type="button"
                     className="shrink-0 rounded-lg p-1.5 text-[var(--muted)] hover:bg-[var(--accent-soft)] hover:text-[var(--muted-strong)]"
@@ -565,6 +604,24 @@ export function FavoriteFoods({ selectedDate, onSaved, embedded = false }: Favor
                 </div>
                 {picking ? (
                   <div className="mt-2 flex flex-wrap items-end gap-2 rounded-xl bg-[var(--surface-mist)] px-3 py-2">
+                    {quickAdd ? (
+                      <div className="flex w-full flex-wrap gap-1" role="group" aria-label="Приём пищи">
+                        {(Object.keys(MEAL_TYPE_LABELS) as MealType[]).map((type) => (
+                          <button
+                            key={type}
+                            type="button"
+                            className={`min-h-11 rounded-full px-3 text-xs font-semibold ${
+                              optionMeal === type
+                                ? "bg-[var(--accent-fill)] text-[var(--on-accent)]"
+                                : "bg-[var(--card)]"
+                            }`}
+                            onClick={() => setOptionMeal(type)}
+                          >
+                            {MEAL_TYPE_LABELS[type]}
+                          </button>
+                        ))}
+                      </div>
+                    ) : null}
                     <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">
                       Порция, г
                       <input
@@ -585,7 +642,7 @@ export function FavoriteFoods({ selectedDate, onSaved, embedded = false }: Favor
                           setLogNotice("Укажите порцию больше 0 г");
                           return;
                         }
-                        void logFavoriteFood(food, grams);
+                        void logFavoriteFood(food, grams, optionMeal || null);
                       }}
                     >
                       Добавить
@@ -594,7 +651,7 @@ export function FavoriteFoods({ selectedDate, onSaved, embedded = false }: Favor
                       <button
                         type="button"
                         className="rounded-lg px-2 py-1.5 text-xs font-medium text-[var(--accent-ink)]"
-                        onClick={() => void logFavoriteFood(food, food.portionGrams!)}
+                        onClick={() => void logFavoriteFood(food, food.portionGrams!, optionMeal || null)}
                       >
                         Вся порция ({food.portionGrams} г)
                       </button>

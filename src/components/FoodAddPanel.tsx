@@ -41,6 +41,12 @@ import { useTimezone } from "@/lib/use-timezone";
 import type { FoodAddMode } from "@/lib/open-food-camera";
 import { photoKindToContextChip } from "@/lib/photo-kind-context";
 import { withBasePath } from "@/lib/paths";
+import { FoodAddIcon } from "@/components/FoodAddIcons";
+import { writeLastFoodAddMode } from "@/lib/food-add-modes";
+import {
+  readStoredAutoSaveConfident,
+  writeStoredAutoSaveConfident,
+} from "@/lib/ui-prefs";
 import type { PhotoContextChip } from "@/lib/recognition-confidence-ui";
 import {
   createRuSpeechRecognition,
@@ -136,6 +142,32 @@ export function FoodAddPanel({
   const lookupAbortRef = useRef<AbortController | null>(null);
   const photoAbortRef = useRef<PhotoUploaderHandle>(null);
   const speechRef = useRef<SpeechRecognitionLike | null>(null);
+  const [autoSaveConfident, setAutoSaveConfident] = useState(false);
+  const [suspendAutoSave, setSuspendAutoSave] = useState(false);
+  const [supersedeIds, setSupersedeIds] = useState<string[]>([]);
+  const [autoToast, setAutoToast] = useState<{ ids: string[]; result: RecognitionResponse } | null>(null);
+
+  useEffect(() => {
+    setAutoSaveConfident(readStoredAutoSaveConfident());
+    void fetch(withBasePath("/api/ui-prefs"))
+      .then(async (resp) => {
+        if (!resp.ok) return;
+        const data = (await resp.json()) as { autoSaveConfident?: boolean };
+        if (typeof data.autoSaveConfident === "boolean") {
+          setAutoSaveConfident(data.autoSaveConfident);
+          writeStoredAutoSaveConfident(data.autoSaveConfident);
+        }
+      })
+      .catch(() => {
+        // офлайн — остаётся локальный флаг
+      });
+  }, []);
+
+  useEffect(() => {
+    if (!autoToast) return;
+    const id = window.setTimeout(() => setAutoToast(null), 5000);
+    return () => window.clearTimeout(id);
+  }, [autoToast]);
 
   useEffect(() => {
     if (launchKey === 0 && !autoOpenCamera && !autoOpenGallery && !initialTextQuery) return;
@@ -513,14 +545,25 @@ export function FoodAddPanel({
           setSavedToast("Сохранение в очереди — отправим при появлении сети");
           onSaved();
         }}
+        autoSaveConfident={autoSaveConfident && !suspendAutoSave}
+        suspendAutoSave={suspendAutoSave}
+        supersedeIds={supersedeIds}
+        onAutoSaveConfidentChange={(enabled) => {
+          setAutoSaveConfident(enabled);
+          writeStoredAutoSaveConfident(enabled);
+        }}
         onSaved={(meta) => {
           clearPendingConfirmDraft(selectedDate);
           setPendingResult(null);
           setDraftBanner(null);
+          setSuspendAutoSave(false);
+          setSupersedeIds([]);
           setTextQuery("");
           setBarcodeQuery("");
           setError(null);
-          if (meta?.savedCount || meta?.rememberedCorrection || meta?.softSave) {
+          if (meta?.auto && pendingResult) {
+            setAutoToast({ ids: meta.mealIds ?? [], result: pendingResult });
+          } else if (meta?.savedCount || meta?.rememberedCorrection || meta?.softSave) {
             setSavedToast(
               formatSavedMealToast({
                 savedCount: meta.savedCount,
@@ -650,6 +693,7 @@ export function FoodAddPanel({
                   lookupAbortRef.current?.abort();
                   photoAbortRef.current?.abort();
                   stopVoice();
+                  writeLastFoodAddMode(tab.id, window.localStorage);
                   setMode(tab.id);
                   setError(null);
                   setBarcodeFailure(null);
@@ -731,19 +775,35 @@ export function FoodAddPanel({
                   onChange={(event) => setTextQuery(event.target.value)}
                   required
                 />
-                {voiceSupported ? (
-                  <button
-                    type="button"
-                    className={`btn-icon ${listening ? "ring-2 ring-[var(--accent)]" : "bg-[var(--accent-soft)] text-[var(--accent-ink)]"}`}
-                    title={listening ? "Остановить диктовку" : "Сказать название"}
-                    aria-label={listening ? "Остановить диктовку" : "Сказать название голосом"}
-                    aria-pressed={listening}
-                    disabled={disabled || loading}
-                    onClick={() => (listening ? stopVoice() : startVoice())}
-                  >
-                    <MicIcon listening={listening} />
-                  </button>
-                ) : null}
+                <button
+                  type="button"
+                  className={`btn-icon ${listening ? "ring-2 ring-[var(--accent)]" : "bg-[var(--accent-soft)] text-[var(--accent-ink)]"}`}
+                  title={listening ? "Остановить диктовку" : "Сказать название"}
+                  aria-label={listening ? "Остановить диктовку" : "Сказать название голосом"}
+                  aria-pressed={listening}
+                  disabled={disabled || loading || !voiceSupported}
+                  onClick={() => {
+                    writeLastFoodAddMode("text", window.localStorage);
+                    if (listening) stopVoice();
+                    else startVoice();
+                  }}
+                >
+                  <MicIcon listening={listening} />
+                </button>
+                <button
+                  type="button"
+                  className="btn-icon bg-[var(--accent-soft)] text-[var(--accent-ink)]"
+                  aria-label="Штрихкод"
+                  title="Штрихкод"
+                  disabled={disabled || loading}
+                  onClick={() => {
+                    writeLastFoodAddMode("barcode", window.localStorage);
+                    stopVoice();
+                    setMode("barcode");
+                  }}
+                >
+                  <FoodAddIcon name="barcode" className="h-5 w-5" />
+                </button>
               </div>
               {listening ? (
                 <p className="text-xs font-medium text-[var(--accent-ink)]">Слушаю… скажите название блюда</p>
@@ -889,6 +949,36 @@ export function FoodAddPanel({
           </div>
         ) : null}
 
+        {autoToast ? (
+          <div className="undo-toast flex min-h-11 flex-wrap items-center gap-2 rounded-xl bg-[var(--accent-ink)] px-3 py-2 text-sm text-white" role="status">
+            <span className="mr-auto">Сохранено</span>
+            <button
+              type="button"
+              className="min-h-11 rounded-lg bg-white/20 px-3 text-xs font-semibold"
+              onClick={() => {
+                setSuspendAutoSave(true);
+                setSupersedeIds(autoToast.ids);
+                setPendingResult(autoToast.result);
+                setAutoToast(null);
+              }}
+            >
+              Поправить
+            </button>
+            <button
+              type="button"
+              className="min-h-11 rounded-lg bg-white/20 px-3 text-xs font-semibold"
+              onClick={() => {
+                const ids = autoToast.ids;
+                setAutoToast(null);
+                void Promise.all(
+                  ids.map((id) => fetch(withBasePath(`/api/meals/${id}`), { method: "DELETE" })),
+                ).then(() => onSaved());
+              }}
+            >
+              Отменить
+            </button>
+          </div>
+        ) : null}
         {savedToast ? (
           <p className="rounded-xl bg-[var(--accent-ink)] px-4 py-3 text-sm text-white shadow-lg">{savedToast}</p>
         ) : null}

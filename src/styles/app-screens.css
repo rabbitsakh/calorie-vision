@@ -1039,6 +1039,10 @@ select {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+.cv-segment-tabs--4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
 .stats-period-tabs .chip,
 .cv-segment-tabs .chip {
   min-width: 0;

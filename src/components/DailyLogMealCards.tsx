@@ -573,11 +573,13 @@ export function MealSectionHeader({
   collapsed,
   onToggle,
   count,
+  onSaveSet,
 }: {
   section: MealTypeSection;
   collapsed?: boolean;
   onToggle?: () => void;
   count?: number;
+  onSaveSet?: () => void;
 }) {
   const content = (
     <>
@@ -601,21 +603,30 @@ export function MealSectionHeader({
     </>
   );
 
-  if (!onToggle) {
-    return (
-      <div className="meal-section-header flex items-center gap-2 pt-1">{content}</div>
-    );
-  }
-
   return (
-    <button
-      type="button"
-      className="meal-section-header flex w-full items-center gap-2 pt-1 text-left"
-      aria-expanded={!collapsed}
-      onClick={onToggle}
-    >
-      {content}
-    </button>
+    <div className="meal-section-header flex items-center gap-2 pt-1">
+      {onToggle ? (
+        <button
+          type="button"
+          className="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-left"
+          aria-expanded={!collapsed}
+          onClick={onToggle}
+        >
+          {content}
+        </button>
+      ) : (
+        <div className="flex min-w-0 flex-1 items-center gap-2">{content}</div>
+      )}
+      {onSaveSet ? (
+        <button
+          type="button"
+          className="min-h-11 shrink-0 px-2 text-xs font-semibold text-[var(--accent-ink)]"
+          onClick={onSaveSet}
+        >
+          Сохранить как набор
+        </button>
+      ) : null}
+    </div>
   );
 }
 

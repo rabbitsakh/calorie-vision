@@ -5,8 +5,8 @@ import { ExerciseAddSheet } from "@/components/workouts/ExerciseAddSheet";
 import { ExerciseHistorySheet, type ExerciseHistoryBundle } from "@/components/workouts/ExerciseHistorySheet";
 import { ExerciseRow } from "@/components/workouts/ExerciseRow";
 import type { OverflowMenuItem } from "@/components/workouts/OverflowMenu";
-import { RestTimer } from "@/components/workouts/RestTimer";
 import { WorkoutLiveHeader } from "@/components/workouts/WorkoutLiveHeader";
+import { incompleteSetIds } from "@/lib/workouts/repeat-plan";
 import { WorkoutRestTimerBanner } from "@/components/workouts/WorkoutRestTimer";
 import { SessionSheet } from "@/components/workouts/SessionSheet";
 import { SetTable, type SetTableFields } from "@/components/workouts/SetTable";
@@ -267,7 +267,8 @@ export type WorkoutActiveSessionProps = {
   restSound: boolean;
   setRestSound: (v: boolean) => void;
   startRest: (sec?: number) => void;
-  extendRest?: () => void;
+  extendRest?: (extraSec?: number) => void;
+  onPurgeIncomplete?: () => Promise<void>;
   clearRest: () => void;
   restOptions: readonly number[];
   liveElapsedLabel: string;
@@ -361,15 +362,11 @@ export function WorkoutActiveSession({
   busy,
   error,
   restSeconds,
-  setRestSeconds,
   restEndsAt,
   restLeft,
-  restSound,
-  setRestSound,
-  startRest,
   extendRest,
+  onPurgeIncomplete,
   clearRest,
-  restOptions,
   liveElapsedLabel,
   bodyWeightKg,
   focusExerciseId,
@@ -430,6 +427,7 @@ export function WorkoutActiveSession({
 }: WorkoutActiveSessionProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [extras, setExtras] = useState<Record<string, ExtraDraft[]>>({});
+  const [finishAsk, setFinishAsk] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [noteOpen, setNoteOpen] = useState(false);
   const [pasteOpen, setPasteOpen] = useState(false);
@@ -777,8 +775,51 @@ export function WorkoutActiveSession({
         restLeft={restLeft}
         restSeconds={restSeconds}
         onSkip={clearRest}
-        onAdd={extendRest}
+        onAdd={() => extendRest?.(15)}
+        onSubtract={() => extendRest?.(-15)}
       />
+      {finishAsk ? (
+        <div
+          className="fixed inset-0 z-[70] flex items-end justify-center bg-[var(--scrim)] p-3"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="finish-incomplete-title"
+        >
+          <div className="w-full max-w-md rounded-3xl bg-[var(--card)] p-4 shadow-xl">
+            <p id="finish-incomplete-title" className="text-base font-semibold text-[var(--foreground)]">
+              Удалить невыполненные?
+            </p>
+            <p className="mt-1 text-sm text-[var(--muted)]">
+              {incompleteSetIds(detail.exercises).length} подходов ещё не отмечены.
+            </p>
+            <div className="mt-4 flex gap-2">
+              <button
+                type="button"
+                className="min-h-11 flex-1 rounded-xl bg-[var(--accent-fill)] text-sm font-semibold text-[var(--on-accent)]"
+                onClick={() => {
+                  setFinishAsk(false);
+                  void (async () => {
+                    await onPurgeIncomplete?.();
+                    await patchClock("finish");
+                  })();
+                }}
+              >
+                Удалить
+              </button>
+              <button
+                type="button"
+                className="min-h-11 flex-1 rounded-xl border border-[var(--border-quiet)] text-sm font-semibold"
+                onClick={() => {
+                  setFinishAsk(false);
+                  void patchClock("finish");
+                }}
+              >
+                Оставить
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
       {showSummary ? (
         <WorkoutSessionSummary
           date={detail.date}
@@ -826,26 +867,18 @@ export function WorkoutActiveSession({
         onBack={leave}
         finishLabel={clock === "finished" ? "Итог" : "Завершить"}
         onFinish={() => {
-          if (clock === "finished") setShowSummary(true);
-          else void patchClock("finish");
+          if (clock === "finished") {
+            setShowSummary(true);
+            return;
+          }
+          if (incompleteSetIds(detail.exercises).length > 0) {
+            setFinishAsk(true);
+            return;
+          }
+          void patchClock("finish");
         }}
         menu={workoutMenu}
-        rest={
-          !detail.cardioOnly && clock !== "finished" && !restEndsAt ? (
-            <RestTimer
-              compact
-              restSeconds={restSeconds}
-              setRestSeconds={setRestSeconds}
-              restEndsAt={restEndsAt}
-              restLeft={restLeft}
-              restSound={restSound}
-              setRestSound={setRestSound}
-              startRest={startRest}
-              clearRest={clearRest}
-              options={restOptions}
-            />
-          ) : null
-        }
+        rest={null}
       />
 
       {prToast ? (

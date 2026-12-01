@@ -14,6 +14,10 @@ import { NEWBIE_FOODS, emptyDayMode } from "@/lib/empty-day";
 import { requestOpenFoodText } from "@/lib/open-food-camera";
 import { markStarterSignal } from "@/lib/starter-quests";
 import { useOptionalRationDay } from "@/components/RationDayProvider";
+import { MyFoodSheet } from "@/components/MyFoodSheet";
+import { useUndoAction } from "@/lib/undo-action";
+import { removeMealDraft } from "@/lib/meal-draft-queue";
+import { announce } from "@/lib/live-announce";
 
 const QUICK_ADD_CACHE_KEY = "cv-quick-add-cache-v1";
 const FAVORITES_CACHE_KEY = "cv-favorites-cache-v1";
@@ -103,6 +107,8 @@ export function QuickLogStrip({
   const [favorites, setFavorites] = useState<FavoriteFood[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [mineOpen, setMineOpen] = useState(false);
+  const copyUndo = useUndoAction<{ ids: string[]; queueIds: string[] }>();
 
   const load = useCallback(async () => {
     const cachedQa = readQuickAddCache();
@@ -148,11 +154,15 @@ export function QuickLogStrip({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ fromDate: yesterdayDate, toDate: selectedDate }),
       });
-      const payload = (await resp.json()) as { error?: string };
+      const payload = (await resp.json()) as { error?: string; ids?: string[] };
       if (resp.ok) {
         markStarterSignal("repeat_yesterday");
         trackFirstMealSaveGoal();
         trackMealSavedGoal();
+        const ids = Array.isArray(payload.ids) ? payload.ids.filter((id) => typeof id === "string") : [];
+        if (ids.length > 0) {
+          copyUndo.push({ label: "Повторили вчера", payload: { ids, queueIds: [] } });
+        }
         onSaved();
       } else {
         setNotice(payload.error ?? "Не удалось скопировать");
@@ -163,9 +173,15 @@ export function QuickLogStrip({
         if (entries.length === 0) {
           setNotice("Вчерашний день не найден в кэше на устройстве");
         } else {
+          const queueIds: string[] = [];
           for (let i = 0; i < entries.length; i += 20) {
-            enqueueFailedSave(selectedDate, { entries: entries.slice(i, i + 20) });
+            queueIds.push(enqueueFailedSave(selectedDate, { entries: entries.slice(i, i + 20) }));
           }
+          copyUndo.push({
+            label: "Повторили вчера",
+            payload: { ids: [], queueIds: queueIds.filter(Boolean) },
+            offlineQueueIds: queueIds.filter(Boolean),
+          });
           setNotice("Скопировано в очередь на устройстве — отправим при связи");
           onSaved();
         }
@@ -232,16 +248,47 @@ export function QuickLogStrip({
   });
   const showYesterday = mode === "copy-yesterday" && Boolean(yesterdayDate);
   const topFavs = favorites.slice(0, 2);
+
+  async function undoCopy() {
+    const ticket = copyUndo.undo();
+    if (!ticket) return;
+    announce("Отменено");
+    if (ticket.offlineQueueIds.length > 0) {
+      for (const id of ticket.offlineQueueIds) removeMealDraft(id);
+      onSaved();
+      return;
+    }
+    await Promise.all(
+      ticket.payload.ids.map((id) => fetch(withBasePath(`/api/meals/${id}`), { method: "DELETE" })),
+    );
+    onSaved();
+  }
+
   if (!showYesterday && topFavs.length === 0 && mode !== "newbie") return null;
 
   return (
     <div className="quick-log-strip" aria-label="Быстрый лог">
+      {copyUndo.ticket ? (
+        <div className="undo-toast mb-2 flex min-h-11 items-center justify-between gap-2 rounded-2xl bg-[var(--accent-ink)] px-3 py-2 text-sm text-white">
+          <span>{copyUndo.ticket.label}</span>
+          <button type="button" className="min-h-11 rounded-lg bg-white/20 px-3 text-xs font-semibold" onClick={() => void undoCopy()}>
+            Отменить
+          </button>
+        </div>
+      ) : null}
       {notice ? (
         <div className="quick-log-strip__head">
           <p className="quick-log-strip__notice">{notice}</p>
         </div>
       ) : null}
       <div className="quick-log-strip__chips">
+        <button
+          type="button"
+          className="chip quick-log-strip__chip min-h-11 bg-[var(--accent-soft)] text-[0.9375rem] font-semibold text-[var(--accent-ink)]"
+          onClick={() => setMineOpen(true)}
+        >
+          Моё
+        </button>
         {mode === "newbie"
           ? NEWBIE_FOODS.map((food) => (
               <button
@@ -286,6 +333,15 @@ export function QuickLogStrip({
           </button>
         ))}
       </div>
+      <MyFoodSheet
+        open={mineOpen}
+        selectedDate={selectedDate}
+        refreshKey={refreshKey}
+        onClose={() => setMineOpen(false)}
+        onSaved={() => {
+          onSaved();
+        }}
+      />
     </div>
   );
 }

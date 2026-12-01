@@ -3,9 +3,11 @@
 import { useEffect, useState } from "react";
 import { withBasePath } from "@/lib/paths";
 import {
+  readStoredAutoSaveConfident,
   readStoredHaptics,
   readStoredReduceMotion,
   readStoredTheme,
+  writeStoredAutoSaveConfident,
   writeStoredHaptics,
   writeStoredTheme,
   type ThemeChoice,
@@ -18,7 +20,12 @@ const THEMES: { id: ThemeChoice; label: string }[] = [
   { id: "dark", label: "Тёмная" },
 ];
 
-async function pushPrefs(patch: { theme?: ThemeChoice; haptics?: boolean; reduceMotion?: boolean }) {
+async function pushPrefs(patch: {
+  theme?: ThemeChoice;
+  haptics?: boolean;
+  reduceMotion?: boolean;
+  autoSaveConfident?: boolean;
+}) {
   try {
     await fetch(withBasePath("/api/ui-prefs"), {
       method: "PUT",
@@ -33,12 +40,26 @@ async function pushPrefs(patch: { theme?: ThemeChoice; haptics?: boolean; reduce
 export function UiPreferences() {
   const [theme, setTheme] = useState<ThemeChoice>("system");
   const [haptics, setHaptics] = useState(true);
+  const [autoSave, setAutoSave] = useState(false);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
     setTheme(readStoredTheme() ?? "system");
     setHaptics(readStoredHaptics() !== false);
+    setAutoSave(readStoredAutoSaveConfident());
     setReady(true);
+    void fetch(withBasePath("/api/ui-prefs"))
+      .then(async (resp) => {
+        if (!resp.ok) return;
+        const data = (await resp.json()) as { autoSaveConfident?: boolean };
+        if (typeof data.autoSaveConfident === "boolean") {
+          setAutoSave(data.autoSaveConfident);
+          writeStoredAutoSaveConfident(data.autoSaveConfident);
+        }
+      })
+      .catch(() => {
+        // локальный флаг уже на экране
+      });
   }, []);
 
   function chooseTheme(next: ThemeChoice) {
@@ -88,6 +109,28 @@ export function UiPreferences() {
           <span className="block text-sm font-medium text-[var(--foreground)]">Вибрация</span>
           <span className="mt-0.5 block text-xs text-[var(--muted)]">
             Короткий отклик при сохранении. На iPhone в браузере его нет.
+          </span>
+        </span>
+      </label>
+      <label className="mt-2 flex min-h-11 cursor-pointer items-center gap-3">
+        <input
+          type="checkbox"
+          className="h-5 w-5 rounded border-[var(--border-quiet)] text-[var(--accent)]"
+          checked={autoSave}
+          disabled={!ready}
+          onChange={(event) => {
+            const next = event.target.checked;
+            setAutoSave(next);
+            writeStoredAutoSaveConfident(next);
+            void pushPrefs({ autoSaveConfident: next });
+          }}
+        />
+        <span>
+          <span className="block text-sm font-medium text-[var(--foreground)]">
+            Сохранять сразу, если уверенность высокая
+          </span>
+          <span className="mt-0.5 block text-xs text-[var(--muted)]">
+            Одно блюдо на фото, без аллергенов. По умолчанию выключено.
           </span>
         </span>
       </label>
