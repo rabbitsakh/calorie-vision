@@ -7,6 +7,12 @@ import { historySessionLoad } from "./history-card.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "../..");
 
+function readCss(): string {
+  const globalCss = readFileSync(join(root, "app/globals.css"), "utf8");
+  const appCss = readFileSync(join(root, "styles/app-screens.css"), "utf8");
+  return `${globalCss}\n${appCss}`;
+}
+
 test("силовая карточка показывает кг × повторы отдельно от числа", () => {
   assert.deepEqual(
     historySessionLoad({
@@ -42,7 +48,7 @@ test("кардио с дистанцией показывает километр
 
 test("отметка дня в календаре не растягивается правилом rounded-full", () => {
   const hub = readFileSync(join(root, "components/workouts/WorkoutHistoryHub.tsx"), "utf8");
-  const css = readFileSync(join(root, "app/globals.css"), "utf8");
+  const css = readCss();
   const day = hub.slice(hub.indexOf("gym-cal-day"), hub.indexOf("Фильтр списка"));
   assert.match(day, /gym-cal-day__mark/);
   assert.doesNotMatch(day, /rounded-full/);
@@ -52,7 +58,7 @@ test("отметка дня в календаре не растягиваетс�
 
 test("кг, итог, повторить и шаблон стоят одной вертикальной колонкой", () => {
   const hub = readFileSync(join(root, "components/workouts/WorkoutHistoryHub.tsx"), "utf8");
-  const css = readFileSync(join(root, "app/globals.css"), "utf8");
+  const css = readCss();
   const rail = hub.slice(hub.indexOf("gym-session-card__rail"), hub.lastIndexOf("</ul>"));
   const order = ["gym-session-card__load", "Итог", "Повторить", "Шаблон"].map((label) =>
     rail.indexOf(label),

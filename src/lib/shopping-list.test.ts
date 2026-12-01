@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  SHOPPING_LIST_CHANGED_EVENT,
   SHOPPING_LIST_KEY,
   addItemsFromDishNames,
   clearAll,
@@ -131,4 +132,22 @@ test("countUnchecked ignores checked items", () => {
     2,
   );
   assert.equal(countUnchecked([]), 0);
+});
+
+test("saveList сообщает этой вкладке, без опроса раз в 4 секунды", () => {
+  const storage = memoryStorage();
+  const events: string[] = [];
+  const previous = (globalThis as { window?: unknown }).window;
+  (globalThis as { window?: { dispatchEvent: (event: Event) => boolean } }).window = {
+    dispatchEvent(event: Event) {
+      events.push(event.type);
+      return true;
+    },
+  };
+  try {
+    saveList([{ id: "a", name: "Молоко", checked: false }], { storage });
+    assert.deepEqual(events, [SHOPPING_LIST_CHANGED_EVENT]);
+  } finally {
+    (globalThis as { window?: unknown }).window = previous;
+  }
 });

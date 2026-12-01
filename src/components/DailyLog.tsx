@@ -12,6 +12,7 @@ import { DailyLogEmpty } from "@/components/DailyLogEmpty";
 import { DiarySticker } from "@/components/DiarySticker";
 import { DietTargets } from "@/components/DietTargets";
 import { useOptionalRationDay } from "@/components/RationDayProvider";
+import { nextUndoDeadline } from "@/lib/undo-deadline";
 import { FlameIcon } from "@/components/StreakIcon";
 import type { DayMealsResponse, MealEntry } from "@/types";
 import {
@@ -879,19 +880,20 @@ export function DailyLog({
   useEffect(() => {
     if (pendingDeletes.length === 0) return;
 
-    const tick = () => {
-      const now = Date.now();
+    const now = Date.now();
+    for (const slot of pendingDeletesRef.current) {
+      if (slot.expiresAt <= now) void confirmDeleteRef.current(slot.key);
+    }
+    const next = nextUndoDeadline(pendingDeletesRef.current, Date.now());
+    if (next == null) return;
+    const timer = window.setTimeout(() => {
+      const due = Date.now();
       for (const slot of pendingDeletesRef.current) {
-        if (slot.expiresAt <= now) {
-          void confirmDeleteRef.current(slot.key);
-        }
+        if (slot.expiresAt <= due) void confirmDeleteRef.current(slot.key);
       }
-    };
-
-    tick();
-    const intervalId = window.setInterval(tick, 300);
-    return () => window.clearInterval(intervalId);
-  }, [pendingDeletes.length]);
+    }, Math.max(0, next - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [pendingDeletes]);
 
   const normSplit = formatTrainingNormSplit(
     daySummary.trainingDay,

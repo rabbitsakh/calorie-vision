@@ -9,6 +9,15 @@ export type ShoppingListItem = {
 
 export const SHOPPING_LIST_KEY = "cv-shopping-list-v1";
 
+/** Same-tab listeners. `storage` only fires in other tabs. */
+export const SHOPPING_LIST_CHANGED_EVENT = "cv-shopping-list-changed";
+
+export function notifyShoppingListChanged(): void {
+  const target = (globalThis as { window?: { dispatchEvent?: (event: Event) => boolean } }).window;
+  if (!target?.dispatchEvent || typeof Event === "undefined") return;
+  target.dispatchEvent(new Event(SHOPPING_LIST_CHANGED_EVENT));
+}
+
 type StorageLike = {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
@@ -86,6 +95,7 @@ export function saveList(items: ShoppingListItem[], opts?: ShoppingListOpts): vo
     } else {
       store.setItem(key, JSON.stringify(items));
     }
+    notifyShoppingListChanged();
   } catch {
     // quota / private mode
   }
