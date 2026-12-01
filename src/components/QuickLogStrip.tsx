@@ -27,14 +27,6 @@ type QuickAddResponse = {
   yesterdayCount: number;
 };
 
-function intakeWord(n: number): string {
-  const n10 = n % 10;
-  const n100 = n % 100;
-  if (n10 === 1 && n100 !== 11) return "приём";
-  if (n10 >= 2 && n10 <= 4 && (n100 < 12 || n100 > 14)) return "приёма";
-  return "приёмов";
-}
-
 type FavoriteFood = {
   id: string;
   name: string;
@@ -264,8 +256,6 @@ export function QuickLogStrip({
     onSaved();
   }
 
-  if (!showYesterday && topFavs.length === 0 && mode !== "newbie") return null;
-
   return (
     <div className="quick-log-strip" aria-label="Быстрый лог">
       {copyUndo.ticket ? (
@@ -276,48 +266,45 @@ export function QuickLogStrip({
           </button>
         </div>
       ) : null}
-      {notice ? (
-        <div className="quick-log-strip__head">
-          <p className="quick-log-strip__notice">{notice}</p>
-        </div>
-      ) : null}
-      <div className="quick-log-strip__chips">
-        <button
-          type="button"
-          className="chip quick-log-strip__chip min-h-11 bg-[var(--accent-soft)] text-[0.9375rem] font-semibold text-[var(--accent-ink)]"
-          onClick={() => setMineOpen(true)}
-        >
-          Моё
+      <div className="quick-log-strip__head">
+        <h2 className="ds-title">Быстро записать</h2>
+        <button type="button" className="quick-log-strip__all" onClick={() => setMineOpen(true)}>
+          Все
         </button>
+        {notice ? <p className="quick-log-strip__notice">{notice}</p> : null}
+      </div>
+      <div className="quick-log-strip__chips">
+        {showYesterday ? (
+          <button
+            type="button"
+            className="chip quick-log-strip__chip"
+            disabled={busy !== null}
+            onClick={() => void copyYesterday()}
+          >
+            <RepeatIcon />
+            <span className="quick-log-strip__name">
+              {busy === "yesterday" ? "Копируем…" : `Как вчера · ${yesterdayCount}`}
+            </span>
+          </button>
+        ) : null}
         {mode === "newbie"
           ? NEWBIE_FOODS.map((food) => (
               <button
                 key={food.name}
                 type="button"
-                className="chip quick-log-strip__chip min-h-11 bg-[var(--accent-soft)] text-base font-semibold text-[var(--accent-ink)]"
+                className="chip quick-log-strip__chip"
                 onClick={() => requestOpenFoodText(food.query)}
               >
-                {food.name}
+                <PlateIcon />
+                <span className="quick-log-strip__name">{food.name}</span>
               </button>
             ))
           : null}
-        {showYesterday ? (
-          <button
-            type="button"
-            className="chip quick-log-strip__chip min-h-10 bg-[var(--accent-soft)] text-[0.9375rem] font-semibold text-[var(--accent-ink)]"
-            disabled={busy !== null}
-            onClick={() => void copyYesterday()}
-          >
-            <span className="quick-log-strip__name">
-              {busy === "yesterday" ? "Копируем…" : `Повторить вчера · ${yesterdayCount} ${intakeWord(yesterdayCount)}`}
-            </span>
-          </button>
-        ) : null}
         {topFavs.map((food) => (
           <button
             key={food.id}
             type="button"
-            className="chip quick-log-strip__chip min-h-10 text-[0.9375rem]"
+            className="chip quick-log-strip__chip"
             disabled={busy !== null}
             title={`${food.name} · ${food.calories} ккал`}
             onClick={() => void logFavorite(food)}
@@ -326,8 +313,9 @@ export function QuickLogStrip({
               "…"
             ) : (
               <>
+                <PlateIcon />
                 <span className="quick-log-strip__name">{food.name}</span>
-                <span className="quick-log-strip__kcal"> · {food.calories}</span>
+                <span className="quick-log-strip__kcal">{food.calories}</span>
               </>
             )}
           </button>
@@ -343,5 +331,25 @@ export function QuickLogStrip({
         }}
       />
     </div>
+  );
+}
+
+function PlateIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+      <circle cx="12" cy="12" r="7" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  );
+}
+
+function RepeatIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+      <path d="M17 3l4 4-4 4" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M3 11V9a4 4 0 0 1 4-4h14" strokeLinecap="round" />
+      <path d="M7 21l-4-4 4-4" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M21 13v2a4 4 0 0 1-4 4H3" strokeLinecap="round" />
+    </svg>
   );
 }

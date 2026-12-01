@@ -198,8 +198,8 @@ export function MorningCard({
     <section className="morning-card" aria-label="Доброе утро" data-testid="morning-card">
       <div className="morning-card__head">
         <div>
-          <p className="ds-eyebrow">Сейчас</p>
-          <h2>Доброе утро</h2>
+          <p className="ds-meta">Сейчас</p>
+          <h2 className="ds-title">Доброе утро</h2>
         </div>
         <button
           type="button"
@@ -219,17 +219,17 @@ export function MorningCard({
       </div>
       <div className="morning-card__actions">
         {state.weight ? (
-          <button type="button" disabled={busy === "weight"} onClick={() => void logWeight()}>
+          <button type="button" className="chip" disabled={busy === "weight"} onClick={() => void logWeight()}>
             {shownKg != null ? `Вес ${String(shownKg).replace(".", ",")} кг` : "Записать вес"}
           </button>
         ) : null}
         {state.water ? (
-          <button type="button" disabled={busy === "water"} onClick={() => void logWater()}>
+          <button type="button" className="chip" disabled={busy === "water"} onClick={() => void logWater()}>
             {formatWaterDelta(glass)}
           </button>
         ) : null}
         {state.workout && workoutName ? (
-          <Link href={withBasePath("/workouts")} onClick={() => markDone({ workout: true })}>
+          <Link className="chip" href={withBasePath("/workouts")} onClick={() => markDone({ workout: true })}>
             {workoutName}
           </Link>
         ) : null}

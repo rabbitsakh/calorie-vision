@@ -208,14 +208,32 @@ function ChestFrame({ look, children }: { look: ChestLook; children: ReactNode }
 }
 
 function LeafMeter({ slots, large = false }: { slots: LeafPublic["slots"]; large?: boolean }) {
+  const active = slots.filter((slot) => slot.state === "on" || slot.state === "pending").length;
   return (
     <span className={`leaf-meter${large ? " leaf-meter--large" : ""}`} aria-hidden="true">
-      {slots.map((slot, index) => (
-        <span key={`${slot.state}-${index}`} className={`leaf-meter-slot leaf-meter-slot--${slot.state}`}>
-          <LeafMark filled={slot.state === "on" || slot.state === "pending"} pale={slot.state === "pending"} />
-        </span>
-      ))}
+      {slots.map((slot, index) => {
+        const lastLeaf = index === slots.length - 1 && active >= slots.length - 1 && slots.length > 1;
+        return (
+          <span
+            key={`${slot.state}-${index}`}
+            className={`leaf-meter-slot leaf-meter-slot--${slot.state}${lastLeaf ? " cv-anim-wobble" : ""}`}
+          >
+            <LeafMark filled={slot.state === "on" || slot.state === "pending"} pale={slot.state === "pending"} />
+          </span>
+        );
+      })}
     </span>
+  );
+}
+
+function GiftIcon() {
+  return (
+    <svg className="leaf-gift" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M12 7.2c.6-1.6 2-2.7 3.5-2.7 1.4 0 2.3 1 2.3 2.2 0 1.8-2 2.9-5.8 3.3V7.2zm0 0c-.6-1.6-2-2.7-3.5-2.7C7 4.5 6.1 5.5 6.1 6.7c0 1.8 2 2.9 5.9 3.3V7.2zM4.5 11.2h15v2.1h-15zm1.2 3.2h12.6V20c0 .7-.5 1.2-1.2 1.2H6.9c-.7 0-1.2-.5-1.2-1.2v-5.6z"
+      />
+    </svg>
   );
 }
 
@@ -620,7 +638,10 @@ export function LeafChestStrip({
         </ChestFrame>
         <span className="leaf-strip-copy">
           <span className="leaf-strip-head">
-            <span className="leaf-strip-title">Сундук</span>
+            <span className="leaf-strip-title">
+              <GiftIcon />
+              Сундук
+            </span>
             <span className="leaf-strip-count">{view.filled} из 3</span>
           </span>
           <LeafMeter slots={view.slots} />

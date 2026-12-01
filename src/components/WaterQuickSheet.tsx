@@ -28,6 +28,7 @@ import { WATER_PRESET_MAX_ML, WATER_PRESET_MIN_ML } from "@/lib/water-presets";
 import { requestOpenFoodText } from "@/lib/open-food-camera";
 import { waterDrinkLabel, type WaterDrink } from "@/lib/water-drink";
 import { WaterDrinkMark, WaterDrinkPicker } from "@/components/WaterDrinkPicker";
+import { flushOutbox } from "@/lib/outbox/flush";
 
 type WaterGlass = { id: string; ml: number; createdAt: string; drink?: string | null };
 
@@ -111,6 +112,36 @@ export function WaterQuickSheet() {
     setLoading(true);
     setDoneMsg(null);
     const clientRequestId = newClientRequestId();
+    const chosen = drink === "tea" || drink === "coffee" ? drink : null;
+    if (chosen) {
+      const draftId = enqueueWaterDraft(dateKey, ml, clientRequestId, chosen);
+      setTotalMl((value) => value + ml);
+      trackWaterLoggedGoal();
+      notifyWaterLogged();
+      rememberUsed(ml);
+      setEntries((prev) => [
+        ...prev,
+        { id: draftId, ml, createdAt: new Date().toISOString(), drink: chosen },
+      ]);
+      try {
+        await flushOutbox();
+      } catch {
+        // черновик остаётся в outbox
+      }
+      const queued = listWaterDrafts().some((item) => item.id === draftId);
+      if (queued) {
+        showWaterUndo({ ml, date: dateKey, draftId });
+        setDoneMsg("Нет сети — напиток в очереди");
+        announce(saveErrorMessage("Нет сети — напиток в очереди"));
+      } else {
+        await load();
+        setDoneMsg(formatWaterDelta(ml));
+        announce(addedWaterMessage(ml));
+      }
+      triggerHaptic();
+      setLoading(false);
+      return;
+    }
     try {
       const resp = await fetch(withBasePath("/api/water"), {
         method: "POST",

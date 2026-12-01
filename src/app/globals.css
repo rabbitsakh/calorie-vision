@@ -29,6 +29,10 @@
   /* #b4530a чуть темнее макета #b5560a: метка серии на --accent-streak-soft иначе 4.38:1. */
   --accent-streak: #b4530a;
   --accent-streak-soft: #fff0e3;
+  /* Дуга кольца при переборе. Светлее серии: лежит на зелёном герое, не на креме. */
+  --accent-streak-tone: #ffe08a;
+  /* Заливка кнопки «+» воды: белая иконка держит AA. Тёмный --accent-water-fill для этого светлый. */
+  --accent-water-button: #0b72b5;
   --accent-summary: #0b7a72;
   --accent-summary-soft: #e3f6f0;
   /* Буквы Б/Ж/У — текстовые оттенки. Полоски берут --accent-*-fill. */
@@ -4573,6 +4577,11 @@ html[data-theme="dark"] .gym-session-scene .bg-white,
 
 .cv-anim-wobble {
   animation: cv-wobble var(--motion-slow) var(--motion-ease) infinite;
+  animation-play-state: paused;
+}
+
+.cv-anim-wobble.cv-infinite-inview {
+  animation-play-state: running;
 }
 
 /* Волна бесконечная и только пока элемент в кадре (.cv-infinite-inview). */
@@ -4753,6 +4762,8 @@ html[data-theme="dark"] .gym-session-scene .bg-white,
     --accent-water-soft: #17303f;
     --accent-streak: #ffb067;
     --accent-streak-soft: #33251a;
+    --accent-streak-tone: #ffe08a;
+    --accent-water-button: #0b72b5;
     --accent-summary: #3fd0b8;
     --accent-summary-soft: #163a35;
     --accent-protein: #ff9478;
@@ -5015,6 +5026,8 @@ html[data-theme="dark"] {
     --accent-water-soft: #17303f;
     --accent-streak: #ffb067;
     --accent-streak-soft: #33251a;
+    --accent-streak-tone: #ffe08a;
+    --accent-water-button: #0b72b5;
     --accent-summary: #3fd0b8;
     --accent-summary-soft: #163a35;
     --accent-protein: #ff9478;

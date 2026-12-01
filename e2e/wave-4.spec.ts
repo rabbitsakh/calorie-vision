@@ -120,7 +120,7 @@ test("высокая уверенность сохраняется без кно
 
 test("повторить вчера можно отменить", async ({ page }) => {
   await page.goto("/e2e/wave-4?screen=yesterday");
-  await page.getByRole("button", { name: /Повторить вчера/ }).click();
+  await page.getByRole("button", { name: /Как вчера/ }).click();
   await page.getByRole("button", { name: "Отменить" }).click();
   await expect(page.getByTestId("day-refresh")).toBeVisible();
 });

@@ -9,6 +9,9 @@ import { DateNavBar } from "@/components/DateNavBar";
 import { DailyLog } from "@/components/DailyLog";
 import { DayCard } from "@/components/DayCard";
 import { DayProgressCard } from "@/components/DayProgressCard";
+import { HomeMasthead } from "@/components/HomeMasthead";
+import { LeafChestStrip } from "@/components/LeafChestStrip";
+import { WaterTracker } from "@/components/WaterTracker";
 import { RationDayProvider, useRationDay } from "@/components/RationDayProvider";
 import { MotivationQueue } from "@/components/MotivationQueue";
 import { CelebrationOrchestrator } from "@/components/CelebrationOrchestrator";
@@ -49,6 +52,7 @@ import {
 import { useSelectedDate } from "@/lib/use-selected-date";
 import { useTimezone } from "@/lib/use-timezone";
 import { plannedDaySlots } from "@/lib/day-feed-events";
+import { intakeCountLabel } from "@/lib/home-screen";
 import { hourInTimezone } from "@/lib/meal-type";
 
 const PushSubscriptionResync = dynamic(
@@ -252,6 +256,7 @@ function RationBody({
           className="ration-day-scene flex flex-col gap-0"
         >
           <section className="day-zone" aria-label="Сейчас" data-testid="zone-now">
+            <HomeMasthead date={date} />
             <div className="ration-day-band">
               <DateNavBar
                 date={date}
@@ -266,6 +271,10 @@ function RationBody({
               action={date === today ? <MomentHeroCard selectedDate={date} today={today} part="action" /> : null}
             />
             {date === today ? <MorningCard today={today} /> : null}
+            <div className="home-pair">
+              <WaterTracker selectedDate={date} compact />
+              <LeafChestStrip selectedDate={date} today={today} refreshKey={refreshKey} />
+            </div>
             <div className="ration-day-ops">
               <PendingConfirmBanner selectedDate={date} compact />
               {day.error ? (
@@ -323,7 +332,11 @@ function RationBody({
               mealCount={mealCount}
               onSaved={bump}
             />
-            <div className="ration-day-feed ration-meal-feed">
+            <div className="ration-day-feed ration-meal-feed home-has-feed-head">
+              <div className="home-feed-head">
+                <h2 className="ds-title">Лента дня</h2>
+                <p className="ds-meta">{intakeCountLabel(mealCount)}</p>
+              </div>
               <DailyLog
                 selectedDate={date}
                 refreshKey={refreshKey}

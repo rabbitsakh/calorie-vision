@@ -1,11 +1,17 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useOptionalRationDay } from "@/components/RationDayProvider";
 import { buildDayCardCopy, resolveDayCalorieGoal, formatKcalCount } from "@/lib/day-card";
 import { formatDateWords } from "@/lib/dates";
 import { isHolidayBufferOn } from "@/lib/holiday-buffer";
-import { formatWaterOf } from "@/lib/water-display";
+import {
+  CALORIE_RING_RADIUS,
+  CALORIE_RING_STROKE,
+  calorieRing,
+  calorieRingDash,
+  nutrientFillRatio,
+} from "@/lib/home-screen";
 import "@/styles/day-card.css";
 
 export type DayCardFacts = {
@@ -32,8 +38,14 @@ type Props = {
 function macroText(value: number, target: number | null): string {
   const shown = formatKcalCount(value);
   if (target == null || target <= 0) return `${shown} г`;
-  return `${shown}/${formatKcalCount(target)} г`;
+  return `${shown} / ${formatKcalCount(target)} г`;
 }
+
+const MACROS = [
+  { key: "protein", label: "Белки" },
+  { key: "fat", label: "Жиры" },
+  { key: "carbs", label: "Углеводы" },
+] as const;
 
 export function DayCard({ selectedDate, today, facts, action }: Props) {
   const day = useOptionalRationDay();
@@ -63,43 +75,96 @@ export function DayCard({ selectedDate, today, facts, action }: Props) {
     dateLabel: formatDateWords(selectedDate),
   });
   const waiting = !facts && !meals && Boolean(day?.loading);
+  const ring = calorieRing(waiting ? 0 : resolved.calories, waiting ? null : resolved.calorieTarget);
+  const dash = calorieRingDash(ring.ratio);
+  const prevOffset = useRef<number | null>(null);
+  const [motion, setMotion] = useState<{ from: number; to: number; key: number } | null>(null);
+
+  useEffect(() => {
+    const next = dash.offset;
+    const prev = prevOffset.current;
+    prevOffset.current = next;
+    if (prev == null || prev === next) return;
+    setMotion((current) => ({ from: prev, to: next, key: (current?.key ?? 0) + 1 }));
+  }, [dash.offset]);
+
+  const macros = [
+    { ...MACROS[0], value: resolved.protein, target: resolved.proteinTarget },
+    { ...MACROS[1], value: resolved.fat, target: resolved.fatTarget },
+    { ...MACROS[2], value: resolved.carbs, target: resolved.carbsTarget },
+  ];
 
   return (
     <section className="day-card" data-testid="day-card" aria-label={copy.eyebrow} aria-busy={waiting}>
-      <p className="day-card__eyebrow">{copy.eyebrow}</p>
-      <p className="day-card__kcal">
-        <span className="day-card__eaten" data-testid="day-card-eaten">
-          {waiting ? "—" : copy.eatenText}
-        </span>
-        <span className="day-card__slash">/</span>
-        <span className="day-card__goal" data-testid="day-card-goal">
-          {waiting ? "—" : copy.goalText}
-        </span>
-        <span className="day-card__unit">ккал</span>
-      </p>
-      <p className="day-card__accent" data-variant={copy.variant}>
-        {waiting ? "Считаем день" : copy.accent}
-      </p>
-      <div className="day-card__macros">
-        <p className="day-card__macro">
-          <b style={{ color: "var(--accent-protein)" }}>Б</b>
-          <span>{waiting ? "—" : macroText(resolved.protein, resolved.proteinTarget)}</span>
-        </p>
-        <p className="day-card__macro">
-          <b style={{ color: "var(--accent-fat)" }}>Ж</b>
-          <span>{waiting ? "—" : macroText(resolved.fat, resolved.fatTarget)}</span>
-        </p>
-        <p className="day-card__macro">
-          <b style={{ color: "var(--accent-carbs)" }}>У</b>
-          <span>{waiting ? "—" : macroText(resolved.carbs, resolved.carbsTarget)}</span>
-        </p>
+      <span className="day-card__glow" aria-hidden />
+      <div className="day-card__top">
+        <div
+          className="day-card__ring"
+          role="img"
+          aria-label={waiting ? "Считаем день" : ring.ariaLabel}
+        >
+          <svg viewBox="0 0 140 140" aria-hidden>
+            <circle
+              cx="70"
+              cy="70"
+              r={CALORIE_RING_RADIUS}
+              fill="none"
+              stroke="rgba(255,255,255,0.22)"
+              strokeWidth={CALORIE_RING_STROKE}
+            />
+            <circle
+              key={motion?.key ?? "still"}
+              className={motion ? "cv-anim-ring" : undefined}
+              cx="70"
+              cy="70"
+              r={CALORIE_RING_RADIUS}
+              fill="none"
+              stroke={ring.over ? "var(--accent-streak-tone)" : "var(--on-hero)"}
+              strokeWidth={CALORIE_RING_STROKE}
+              strokeLinecap="round"
+              style={{
+                strokeDasharray: dash.circumference,
+                strokeDashoffset: dash.offset,
+                ["--ring-from" as string]: motion?.from ?? dash.offset,
+                ["--ring-to" as string]: motion?.to ?? dash.offset,
+              }}
+              onAnimationEnd={() => setMotion(null)}
+            />
+          </svg>
+          <span className="day-card__ring-copy">
+            <span className="day-card__ring-caption">{waiting ? "ккал" : ring.caption}</span>
+            <span className="ds-number-xl day-card__ring-value">{waiting ? "—" : ring.value}</span>
+          </span>
+        </div>
+        <div className="day-card__side">
+          <p className="day-card__kcal">
+            <span className="day-card__eaten-label">Съедено</span>
+            <span className="day-card__eaten" data-testid="day-card-eaten">
+              {waiting ? "—" : copy.eatenText}
+            </span>
+            <span className="day-card__slash">/</span>
+            <span className="day-card__goal-label">из</span>
+            <span className="day-card__goal" data-testid="day-card-goal">
+              {waiting ? "—" : copy.goalText}
+            </span>
+            <span className="day-card__unit">ккал</span>
+          </p>
+          <p className="day-card__accent" data-variant={copy.variant}>
+            {waiting ? "Считаем день" : copy.accent}
+          </p>
+        </div>
       </div>
-      <p className="day-card__water">
-        Вода{" "}
-        {waiting || resolved.waterTarget <= 0
-          ? "—"
-          : formatWaterOf(resolved.waterMl, resolved.waterTarget)}
-      </p>
+      <div className="day-card__macros">
+        {macros.map((macro) => (
+          <p key={macro.key} className="day-card__macro">
+            <b>{macro.label}</b>
+            <span className="day-card__bar" aria-hidden>
+              <i style={{ transform: `scaleX(${waiting ? 0 : nutrientFillRatio(macro.value, macro.target)})` }} />
+            </span>
+            <span>{waiting ? "—" : macroText(macro.value, macro.target)}</span>
+          </p>
+        ))}
+      </div>
       <div className="day-card__action">{copy.showAction ? action : null}</div>
     </section>
   );
