@@ -34,11 +34,13 @@ type WeeklyReportCardProps = {
   today?: string;
   /** D4: flat inside plan-week fold (no teal card shell). */
   embedded?: boolean;
+  /** Готовые числа для превью. Сеть не дергается. */
+  preview?: WeeklyReportData;
 };
 
-export function WeeklyReportCard({ endDate, today, embedded = false }: WeeklyReportCardProps) {
+export function WeeklyReportCard({ endDate, today, embedded = false, preview }: WeeklyReportCardProps) {
   const timezone = useTimezone();
-  const [data, setData] = useState<WeeklyReportData | null>(null);
+  const [data, setData] = useState<WeeklyReportData | null>(preview ?? null);
   const [hidden, setHidden] = useState(false);
 
   useEffect(() => {
@@ -46,6 +48,10 @@ export function WeeklyReportCard({ endDate, today, embedded = false }: WeeklyRep
   }, [endDate]);
 
   useEffect(() => {
+    if (preview) {
+      setData(preview);
+      return;
+    }
     void (async () => {
       try {
         const resp = await fetch(withBasePath(`/api/weekly-report?end=${endDate}`));
@@ -55,7 +61,7 @@ export function WeeklyReportCard({ endDate, today, embedded = false }: WeeklyRep
         // non-critical
       }
     })();
-  }, [endDate]);
+  }, [endDate, preview]);
 
   const ritual = useMemo(() => {
     if (!data || data.daysLogged === 0) return null;
@@ -87,6 +93,7 @@ export function WeeklyReportCard({ endDate, today, embedded = false }: WeeklyRep
 
   return (
     <div
+      data-testid="weekly-report"
       className={
         embedded
           ? "px-1 py-1"

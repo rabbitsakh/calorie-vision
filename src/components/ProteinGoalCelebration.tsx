@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { useOptionalRationDay } from "@/components/RationDayProvider";
-import { SoftCelebration } from "@/components/SoftCelebration";
+import { queueDayGoal } from "@/lib/day-goal-bus";
 import { isWeightGoal, type WeightGoal } from "@/lib/diet";
 import { withBasePath } from "@/lib/paths";
 import { hasFreshPostWorkoutNudge } from "@/lib/post-workout-nudge";
@@ -34,10 +34,7 @@ export function ProteinGoalCelebration({
   refreshKey,
 }: ProteinGoalCelebrationProps) {
   const day = useOptionalRationDay();
-  const [open, setOpen] = useState(false);
-  const [subtitle, setSubtitle] = useState("");
   const prevHit = useRef<boolean | null>(null);
-  const close = useCallback(() => setOpen(false), []);
 
   useEffect(() => {
     if (selectedDate !== today) return;
@@ -65,8 +62,7 @@ export function ProteinGoalCelebration({
           return;
         }
         markSoftCelebrationSeen("protein-goal", today);
-        setSubtitle(`${actual} / ${target} г белка — цель по макросам близко.`);
-        setOpen(true);
+        queueDayGoal({ kind: "protein", title: "Белок в норме", at: Date.now() });
       }
 
       prevHit.current = hit;
@@ -94,14 +90,5 @@ export function ProteinGoalCelebration({
     })();
   }, [today, selectedDate, refreshKey, day]);
 
-  return (
-    <SoftCelebration
-      muteDate={today}
-      open={open}
-      title="Белок в норме"
-      subtitle={subtitle}
-      pose="goal"
-      onClose={close}
-    />
-  );
+  return null;
 }

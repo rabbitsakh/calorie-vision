@@ -11,7 +11,8 @@ export type AppNavItem = {
  * Primary app chrome (hybrid shell): Сегодня · Зал · Прогресс · Я.
  * Routes keep their old paths (push / APK deep links); /today, /progress, /me redirect.
  * Food add + AI live in the composer above the tabs on «Сегодня».
- * Food week plan stays at /plan, weight at /weight — not tabs.
+ * План недели и коллекция не вкладки: план — раздел «Прогресса», коллекция — из полоски сундука и «Моего пути».
+ * /plan остаётся рабочим адресом. Weight stays at /weight.
  */
 export const APP_NAV: AppNavItem[] = [
   { href: "/ration", label: "Сегодня", shortLabel: "Сегодня", icon: "ration" },

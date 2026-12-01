@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CelebrationBurst } from "@/components/CelebrationBurst";
+import { SoftCelebration } from "@/components/SoftCelebration";
 import { ChestOpenStage } from "@/components/ChestOpenStage";
 import { useCelebrationGate } from "@/components/CelebrationOrchestrator";
 import { MascotRenderer } from "@/components/MascotRenderer";
@@ -44,6 +45,7 @@ type FullscreenCelebrationProps = {
   open: boolean;
   title: string;
   subtitle?: string;
+  lines?: string[];
   badge?: string;
   variant?: CelebrationVariant;
   pose?: MascotPose;
@@ -130,6 +132,7 @@ export function FullscreenCelebration({
   open,
   title,
   subtitle,
+  lines,
   badge,
   variant = "cheer",
   pose,
@@ -144,6 +147,7 @@ export function FullscreenCelebration({
   onClose,
 }: FullscreenCelebrationProps) {
   const [mounted, setMounted] = useState(false);
+  const [demoted, setDemoted] = useState(false);
   const [portalHost, setPortalHost] = useState<HTMLElement | null>(null);
   const [chestRevealed, setChestRevealed] = useState(false);
   const [lootEquipped, setLootEquipped] = useState(false);
@@ -265,18 +269,23 @@ export function FullscreenCelebration({
   const releaseCelebration = gate?.releaseCelebration;
 
   useEffect(() => {
+    if (!open) {
+      setDemoted(false);
+      return;
+    }
     if (!requestCelebration || !releaseCelebration) return;
-    if (open && !quiet) {
-      const accepted = requestCelebration(celebrationId, { skipDailyCap });
-      if (!accepted) {
-        onClose();
-        return;
-      }
-    } else {
-      releaseCelebration(celebrationId);
+    if (quiet) {
+      onClose();
+      return;
+    }
+    if (demoted) return;
+    const accepted = requestCelebration(celebrationId, { skipDailyCap });
+    if (!accepted) {
+      setDemoted(true);
+      return;
     }
     return () => releaseCelebration(celebrationId);
-  }, [open, quiet, celebrationId, requestCelebration, releaseCelebration, onClose, skipDailyCap]);
+  }, [open, quiet, demoted, celebrationId, requestCelebration, releaseCelebration, onClose, skipDailyCap]);
 
   useEffect(() => {
     if (!show || !autoClose) return;
@@ -297,6 +306,20 @@ export function FullscreenCelebration({
       document.body.style.overflow = prevOverflow;
     };
   }, [show, onClose]);
+
+  if (demoted && open && !quiet) {
+    return (
+      <SoftCelebration
+        open
+        title={title}
+        subtitle={subtitle}
+        lines={lines}
+        pose={resolvedPose}
+        variant={variant}
+        onClose={onClose}
+      />
+    );
+  }
 
   if (!show || !mounted || !portalHost) return null;
 
@@ -372,7 +395,13 @@ export function FullscreenCelebration({
                 >
                   {title}
                 </h2>
-                {subtitle ? (
+                {lines && lines.length > 0 ? (
+                  <ul className="fs-celeb-subtitle mt-3 max-w-xs text-base text-white/90 sm:text-lg">
+                    {lines.map((line) => (
+                      <li key={line}>{line}</li>
+                    ))}
+                  </ul>
+                ) : subtitle ? (
                   <p className="fs-celeb-subtitle mt-3 max-w-xs text-base text-white/90 sm:text-lg">
                     {subtitle}
                   </p>

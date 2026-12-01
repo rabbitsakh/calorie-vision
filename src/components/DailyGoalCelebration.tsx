@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { useOptionalRationDay } from "@/components/RationDayProvider";
-import { SoftCelebration } from "@/components/SoftCelebration";
+import { queueDayGoal } from "@/lib/day-goal-bus";
 import {
   dailyGoalCelebrationCopy,
   isCalorieGoalCorridor,
@@ -40,11 +40,7 @@ export function DailyGoalCelebration({
   refreshKey,
 }: DailyGoalCelebrationProps) {
   const day = useOptionalRationDay();
-  const [open, setOpen] = useState(false);
-  const [copy, setCopy] = useState(() => dailyGoalCelebrationCopy(null));
   const prevInCorridor = useRef<boolean | null>(null);
-
-  const close = useCallback(() => setOpen(false), []);
 
   useEffect(() => {
     if (selectedDate !== today) return;
@@ -76,8 +72,8 @@ export function DailyGoalCelebration({
           return;
         }
         markSoftCelebrationSeen("daily-goal", today);
-        setCopy(dailyGoalCelebrationCopy(goal, actual, target));
-        setOpen(true);
+        const copy = dailyGoalCelebrationCopy(goal, actual, target);
+        queueDayGoal({ kind: "calories", title: copy.title, at: Date.now() });
       }
 
       prevInCorridor.current = inCorridor;
@@ -105,15 +101,5 @@ export function DailyGoalCelebration({
     })();
   }, [today, selectedDate, refreshKey, day]);
 
-  return (
-    <SoftCelebration
-      muteDate={today}
-      open={open}
-      title={copy.title}
-      subtitle={copy.subtitle}
-      pose="goal"
-      variant="goal"
-      onClose={close}
-    />
-  );
+  return null;
 }

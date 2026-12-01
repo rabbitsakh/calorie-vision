@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Sheet } from "@/components/ds/ui";
+import { WaterScale } from "@/components/WaterScale";
 import { triggerHaptic } from "@/lib/haptics";
 import { addedWaterMessage, announce, saveErrorMessage } from "@/lib/live-announce";
 import { toDateKeyTz } from "@/lib/dates";
@@ -223,6 +224,7 @@ export function WaterQuickSheet() {
             <p className="mt-0.5 text-xs text-[var(--muted-strong)]">
               {done ? "Норма выполнена" : remaining > 0 ? `Осталось ${formatWaterLiters(remaining)} л` : "Быстрые кнопки"}
             </p>
+            <WaterScale totalMl={totalMl} targetMl={target} />
           </div>
 
           <div className="grid grid-cols-2 gap-2">

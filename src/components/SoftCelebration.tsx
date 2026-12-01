@@ -19,6 +19,8 @@ type SoftCelebrationProps = {
   open: boolean;
   title: string;
   subtitle?: string;
+  /** Список пунктов одной сцены, например цели дня. */
+  lines?: string[];
   pose?: MascotPose;
   /** Kept for API compat with former fullscreen wrapper; drives ring accent. */
   variant?: CelebrationVariant;
@@ -49,6 +51,7 @@ export function SoftCelebration({
   open,
   title,
   subtitle,
+  lines,
   pose = "cheer",
   variant,
   badge,
@@ -123,7 +126,15 @@ export function SoftCelebration({
           ) : null}
         </div>
         <p className="text-base font-semibold text-[var(--foreground)]">{title}</p>
-        {subtitle ? <p className="mt-1 text-sm text-[var(--muted-strong)]">{subtitle}</p> : null}
+        {lines && lines.length > 0 ? (
+          <ul className="mt-2 text-sm text-[var(--muted-strong)]">
+            {lines.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        ) : subtitle ? (
+          <p className="mt-1 text-sm text-[var(--muted-strong)]">{subtitle}</p>
+        ) : null}
         <button type="button" className="btn-quiet mt-3 text-sm text-[var(--accent-ink)]" onClick={onClose}>
           {ctaLabel}
         </button>

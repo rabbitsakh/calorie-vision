@@ -4,7 +4,7 @@ import {
   type GoalPace,
   type WeightGoal,
 } from "@/lib/diet";
-import { formatDateInput, formatDateShort, parseDateInput } from "@/lib/dates";
+import { formatDateInput, formatDateShort, parseDateInput, shiftDateKey } from "@/lib/dates";
 import { pluralDays } from "@/lib/russian-text";
 
 export type DayCalories = {
@@ -425,4 +425,60 @@ function pluralWeeks(count: number): string {
   if (mod10 === 1) return "неделя";
   if (mod10 >= 2 && mod10 <= 4) return "недели";
   return "недель";
+}
+
+export type WeightGoalRange = {
+  optimisticDate: string;
+  cautiousDate: string;
+  weeksObserved: number;
+  message: string;
+};
+
+/**
+ * Диапазон даты цели по фактическим взвешиваниям.
+ * Меньше трёх записей за последние 3 недели — прячем карточку.
+ * Оптимистичная дата ближе: темп чуть быстрее наблюдаемого, осторожная — медленнее.
+ */
+export function weightGoalDateRange(input: {
+  weighIns: readonly { date: string; kg: number }[];
+  targetKg: number;
+  goal: WeightGoal;
+  today: string;
+}): WeightGoalRange | null {
+  if (input.goal === "MAINTAIN") return null;
+  if (!(input.targetKg > 0)) return null;
+  const windowStart = shiftDateKey(input.today, -20);
+  const byDate = new Map<string, number>();
+  for (const row of input.weighIns) {
+    if (row.date < windowStart || row.date > input.today) continue;
+    if (!(row.kg > 0)) continue;
+    byDate.set(row.date, row.kg);
+  }
+  const dates = [...byDate.keys()].sort();
+  if (dates.length < 3) return null;
+  const firstDate = dates[0]!;
+  const lastDate = dates[dates.length - 1]!;
+  const spanDays = Math.round(
+    (Date.parse(`${lastDate}T12:00:00Z`) - Date.parse(`${firstDate}T12:00:00Z`)) / 86_400_000,
+  );
+  if (spanDays < 7) return null;
+  const first = byDate.get(firstDate)!;
+  const current = byDate.get(lastDate)!;
+  const kgPerWeek = ((current - first) / spanDays) * 7;
+  const remaining = input.targetKg - current;
+  const toward =
+    (input.goal === "LOSE" && kgPerWeek < -0.05 && remaining < -0.05) ||
+    (input.goal === "GAIN" && kgPerWeek > 0.05 && remaining > 0.05);
+  if (!toward) return null;
+  const absRate = Math.abs(kgPerWeek);
+  const fastWeeks = Math.max(1, Math.ceil(Math.abs(remaining) / (absRate * 1.25)));
+  const slowWeeks = Math.max(1, Math.ceil(Math.abs(remaining) / (absRate * 0.75)));
+  if (slowWeeks > 104) return null;
+  const weeksObserved = Math.max(1, Math.round(spanDays / 7));
+  return {
+    optimisticDate: shiftDateKey(input.today, fastWeeks * 7),
+    cautiousDate: shiftDateKey(input.today, slowWeeks * 7),
+    weeksObserved,
+    message: `по темпу за последние ${weeksObserved} ${pluralWeeks(weeksObserved)}`,
+  };
 }
