@@ -21,6 +21,7 @@ import { TimezoneConflictBanner } from "@/components/TimezoneConflictBanner";
 import { ReferralCapture } from "@/components/ReferralCapture";
 import { FastingWindowBanner } from "@/components/FastingWindowBanner";
 import { DaySwipeRegion } from "@/components/DaySwipeRegion";
+import { MorningCard } from "@/components/MorningCard";
 import { MomentHeroCard } from "@/components/MomentHeroCard";
 import { QuickLogStrip } from "@/components/QuickLogStrip";
 import { WhenVisible } from "@/components/WhenVisible";
@@ -269,6 +270,7 @@ function RationBody({
               today={today}
               action={date === today ? <MomentHeroCard selectedDate={date} today={today} part="action" /> : null}
             />
+            {date === today ? <MorningCard today={today} /> : null}
             <div className="home-pair">
               <WaterTracker selectedDate={date} compact />
               <LeafChestStrip selectedDate={date} today={today} refreshKey={refreshKey} />

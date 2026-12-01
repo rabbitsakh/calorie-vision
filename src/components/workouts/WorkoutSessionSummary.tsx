@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { StageScreen, type StageMetric } from "@/components/StageScreen";
 import {
   buildSessionSummary,
@@ -36,6 +36,8 @@ import {
 } from "@/lib/workouts/lever-session-apply";
 import { GymCollectionWear } from "@/components/workouts/GymCollectionWear";
 import { assistantGymLink } from "@/lib/push-deeplink";
+import { buildWorkoutShareCard } from "@/lib/workouts/share-card";
+import { renderWorkoutSharePng } from "@/lib/workouts/share-card-draw";
 
 type Props = {
   date: string;
@@ -326,6 +328,54 @@ export function WorkoutSessionSummary({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- snapshot from targets + chosen
   }, [targetsKey, chosenKey]);
 
+  const [shareHint, setShareHint] = useState<string | null>(null);
+  const [shareBusy, setShareBusy] = useState(false);
+  const share = useCallback(async () => {
+    setShareBusy(true);
+    setShareHint(null);
+    try {
+      const shareCard = buildWorkoutShareCard({
+        date,
+        elapsedSec,
+        totalLoad,
+        completedSets: card.completedSets,
+        totalSets: card.totalSets,
+        cardioOnly,
+        cardioDistanceKm,
+        cardioDurationSec,
+        recordLines,
+      });
+      const blob = await renderWorkoutSharePng(shareCard);
+      const file = new File([blob], `workout-${date}.png`, { type: "image/png" });
+      if (typeof navigator !== "undefined" && navigator.share && navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: "Тренировка", text: `Тренировка ${date}` });
+        setShareHint("Отправлено");
+      } else {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = file.name;
+        a.click();
+        URL.revokeObjectURL(url);
+        setShareHint("Картинка скачана");
+      }
+    } catch {
+      setShareHint("Не удалось поделиться");
+    } finally {
+      setShareBusy(false);
+    }
+  }, [
+    cardioDistanceKm,
+    cardioDurationSec,
+    cardioOnly,
+    card.completedSets,
+    card.totalSets,
+    date,
+    elapsedSec,
+    recordLines,
+    totalLoad,
+  ]);
+
   const metrics: StageMetric[] = [
     {
       key: "time",
@@ -448,16 +498,27 @@ export function WorkoutSessionSummary({
         </p>
       ) : null}
       {tip ? <p className="mt-2 text-sm leading-snug text-white/70">{tip}</p> : null}
-      <Link
-        href={assistantGymLink({
-          prefill: tip
-            ? `После тренировки ${date}. ${tip} Подскажи план на следующий раз.`
-            : `После тренировки ${date}. Помоги с планом на следующий раз.`,
-        })}
-        className="mb-2 mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-white"
-      >
-        Разобрать с AI
-      </Link>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          className="inline-flex min-h-11 items-center rounded-xl bg-white/15 px-4 text-sm font-semibold text-white"
+          disabled={shareBusy}
+          onClick={() => void share()}
+        >
+          {shareBusy ? "Готовим…" : "Поделиться"}
+        </button>
+        {shareHint ? <span className="text-sm text-white/80">{shareHint}</span> : null}
+        <Link
+          href={assistantGymLink({
+            prefill: tip
+              ? `После тренировки ${date}. ${tip} Подскажи план на следующий раз.`
+              : `После тренировки ${date}. Помоги с планом на следующий раз.`,
+          })}
+          className="inline-flex min-h-11 items-center text-sm font-semibold text-white"
+        >
+          Разобрать с AI
+        </Link>
+      </div>
     </StageScreen>
   );
 }

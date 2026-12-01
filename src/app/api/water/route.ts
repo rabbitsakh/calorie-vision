@@ -6,6 +6,7 @@ import { sumWaterMl } from "@/lib/day-facts";
 import { loadDisplayedWaterTargetMl } from "@/lib/day-norm-load";
 import { normalizeClientRequestId } from "@/lib/meal-request-id";
 import { saveRowOnce } from "@/lib/meal-idempotency";
+import { parseWaterDrink } from "@/lib/water-drink";
 
 export const dynamic = "force-dynamic";
 
@@ -44,7 +45,12 @@ export async function POST(request: NextRequest) {
     const { session, response } = await requireSession();
     if (response) return response;
 
-    const body = (await request.json()) as { date: string; ml: number; clientRequestId?: unknown };
+    const body = (await request.json()) as {
+      date: string;
+      ml: number;
+      clientRequestId?: unknown;
+      drink?: unknown;
+    };
     const date = requireDateKey(body.date);
     if (!date) return NextResponse.json({ error: "Укажите корректную дату" }, { status: 400 });
 
@@ -52,6 +58,9 @@ export async function POST(request: NextRequest) {
     if (!Number.isFinite(ml) || ml <= 0 || ml > 5000) {
       return NextResponse.json({ error: "Укажите объём от 1 до 5000 мл" }, { status: 400 });
     }
+
+    const drink = parseWaterDrink(body.drink);
+    if (!drink.ok) return NextResponse.json({ error: drink.error }, { status: 400 });
 
     const clientRequestId = normalizeClientRequestId(body.clientRequestId);
     const userId = session.user.id;
@@ -66,6 +75,7 @@ export async function POST(request: NextRequest) {
             date,
             ml,
             ...(clientRequestId ? { clientRequestId } : {}),
+            ...(drink.drink ? { drink: drink.drink } : {}),
           },
         }),
     });

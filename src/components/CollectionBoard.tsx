@@ -8,6 +8,7 @@ import { withBasePath } from "@/lib/paths";
 export type CollectionCell = {
   key: string;
   title: string | null;
+  previewTitle?: string | null;
   rarity: "common" | "rare" | "epic" | "legendary";
   owned: boolean;
   unseen: boolean;
@@ -28,12 +29,15 @@ export type CollectionModel = {
   odds: string;
   dustCost: number;
   season: {
+    key?: string;
     title: string;
     start: string;
     end: string;
     active: boolean;
+    daysLeft?: number | null;
+    summary?: string;
     items: CollectionCell[];
-  };
+  } | null;
   sets: CollectionSetView[];
   wardrobe: CollectionCell[];
 };
@@ -108,20 +112,25 @@ export function CollectionBoard({
             : `Нужно ${leavesCount(model.dustCost)} набора «${current.title}»`}
         </button>
       ) : null}
-      <section className="collection-season">
-        <h2>
-          {model.season.title} · {model.season.start} — {model.season.end}
-        </h2>
-        <p>{model.season.active ? "Сезон идёт. Эти вещи могут выпасть." : "Сезон ещё не начался. Вещи не обязательны для набора."}</p>
-        <div className="collection-grid">
-          {model.season.items.map((cell) => (
-            <article key={cell.key} className={`collection-cell collection-cell--${cell.rarity}${cell.owned ? " is-owned" : ""}`}>
-              {cell.owned ? <Glyph itemKey={cell.key} /> : <span className="collection-silhouette" />}
-              <b>{cell.owned ? cell.title : RARITY_NAME[cell.rarity]}</b>
-            </article>
-          ))}
-        </div>
-      </section>
+      {model.season ? (
+        <section className="collection-season" data-testid="collection-season">
+          <h2>{model.season.title}</h2>
+          <p>
+            {model.season.summary ??
+              (model.season.active
+                ? "Сезон идёт. Эти вещи могут выпасть."
+                : "Сезон ещё не начался. Вещи не обязательны для набора.")}
+          </p>
+          <div className="collection-grid">
+            {model.season.items.map((cell) => (
+              <article key={cell.key} className={`collection-cell collection-cell--${cell.rarity}${cell.owned ? " is-owned" : ""}`}>
+                {cell.owned ? <Glyph itemKey={cell.key} /> : <span className="collection-silhouette" />}
+                <b>{cell.owned ? cell.title : cell.previewTitle ?? RARITY_NAME[cell.rarity]}</b>
+              </article>
+            ))}
+          </div>
+        </section>
+      ) : null}
       {model.wardrobe.length > 0 ? (
         <section>
           <h2 className="collection-prize">Уже было</h2>

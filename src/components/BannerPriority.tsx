@@ -22,6 +22,11 @@ export function BannerPriorityProvider({ children }: { children: ReactNode }) {
   return <BannerQueueContext.Provider value={value}>{children}</BannerQueueContext.Provider>;
 }
 
+export function useBannerWinner(): BannerId | null {
+  const queue = useContext(BannerQueueContext);
+  return queue?.winner ?? null;
+}
+
 /** Баннер рисуется, только если он первый среди тех, кому есть что сказать. */
 export function useBannerSlot(id: BannerId, active: boolean): boolean {
   const queue = useContext(BannerQueueContext);
