@@ -16,6 +16,7 @@ import {
   type FoodConfirmSource,
   type FoodConfirmUnit,
 } from "@/lib/food-confirm";
+import { HungerScale } from "@/components/HungerScale";
 import { postConfirmedMeals } from "@/lib/food-confirm-save";
 import { enqueueFailedSave } from "@/lib/meal-draft-queue";
 import { MEAL_TYPE_LABELS, type MealType } from "@/types";
@@ -78,6 +79,8 @@ function SimpleFoodConfirm({
   const [local, setLocal] = useState(dishes);
   const [ownSlot, setOwnSlot] = useState<FoodConfirmSlot | null>(mealSlot);
   const [busy, setBusy] = useState(false);
+  const [hungerBefore, setHungerBefore] = useState<number | null>(null);
+  const [hungerAfter, setHungerAfter] = useState<number | null>(null);
   const requestIdsRef = useRef<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [warnings, setWarnings] = useState<string[]>([]);
@@ -129,6 +132,8 @@ function SimpleFoodConfirm({
     const inputs = foodConfirmToSaveInputs(prepared.ready, date, eatenAt).map((input, index) => ({
       ...input,
       clientRequestId: requestIdsRef.current[index],
+      ...(hungerBefore != null ? { hungerBefore } : {}),
+      ...(hungerAfter != null ? { hungerAfter } : {}),
     }));
     if (!online) {
       enqueueFailedSave(date, inputs.length > 1 ? { entries: inputs } : inputs[0]!);
@@ -304,6 +309,13 @@ function SimpleFoodConfirm({
       {warningsLive.length && !warnings.length ? (
         <p className="mt-1.5 text-[length:var(--type-caption-size)] font-semibold text-amber-800">{warningsLive[0]}</p>
       ) : null}
+      <HungerScale
+        before={hungerBefore}
+        after={hungerAfter}
+        onBefore={setHungerBefore}
+        onAfter={setHungerAfter}
+        disabled={disabled || busy}
+      />
       {warnings.map((line) => (
         <p key={line} className="mt-1 text-[length:var(--type-caption-size)] font-semibold text-amber-800">
           {line}

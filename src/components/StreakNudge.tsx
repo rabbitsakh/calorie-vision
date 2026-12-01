@@ -174,7 +174,7 @@ export function StreakNudge({
     return (
       <button
         type="button"
-        className="flex w-full items-center justify-between gap-2 rounded-2xl border border-dashed border-orange-200 px-4 py-2.5 text-sm text-orange-600 hover:border-orange-300"
+        className="flex w-full items-center justify-between gap-2 rounded-2xl border border-dashed border-[var(--accent-streak)] px-4 py-2.5 text-sm text-[var(--accent-streak)] hover:border-[var(--accent-streak)]"
         onClick={() => {
           showPanelToday(PANEL_ID, selectedDate);
           setHidden(false);
@@ -203,7 +203,7 @@ export function StreakNudge({
         <>
           <button
             type="button"
-            className="btn btn-on-tint text-sm text-orange-800"
+            className="btn btn-primary btn-compact text-sm"
             onClick={() => onAddFood()}
           >
             Добавить еду
@@ -211,7 +211,7 @@ export function StreakNudge({
           {showFreeze ? (
             <button
               type="button"
-              className="btn-quiet text-sm text-[var(--accent-ink)]"
+              className="btn btn-secondary btn-compact text-sm"
               disabled={freezing}
               onClick={() => void applyFreeze()}
             >
@@ -221,7 +221,7 @@ export function StreakNudge({
         </>
       }
     >
-      <p className="text-orange-700">{body}</p>
+      <p>{body}</p>
     </MascotCompanionCard>
   );
 }

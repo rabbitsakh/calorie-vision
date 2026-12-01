@@ -3,12 +3,22 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { QuickLogSheet } from "@/components/QuickLogSheet";
-import { subscribeConnectivity } from "@/lib/connectivity";
+import { UsualMealChip } from "@/components/UsualMealChip";
+import { shouldQueueMealSave, subscribeConnectivity } from "@/lib/connectivity";
+import { enqueueFailedSave } from "@/lib/meal-draft-queue";
+import { clientRequestIdForAttempt, finishClientRequestAttempt } from "@/lib/meal-request-id";
+import { trackFirstMealSaveGoal, trackMealSavedGoal } from "@/lib/metrika-funnel";
 import {
+  FOOD_SAVED_EVENT,
   requestOpenFoodAddPicker,
   requestOpenFoodCamera,
   requestOpenFoodText,
 } from "@/lib/open-food-camera";
+import { withBasePath } from "@/lib/paths";
+import { buildQuickMealLogExtras } from "@/lib/quick-meal-log";
+import type { SaveMealInput } from "@/lib/save-meal";
+import { useTimezone } from "@/lib/use-timezone";
+import { usualMealRepeatInput, type UsualMealSuggestion } from "@/lib/usual-meal";
 import { withDateQuery } from "@/lib/use-selected-date";
 
 type Props = {
@@ -16,6 +26,8 @@ type Props = {
   disabled?: boolean;
   /** Камера живёт в центре таб-бара. В композере остаётся текст и «+». */
   hideCamera?: boolean;
+  /** Превью и e2e: не ходить в сеть. null — чипа нет. */
+  previewUsual?: UsualMealSuggestion | null;
 };
 
 const ICON = {
@@ -34,12 +46,69 @@ const ICON = {
  * Hybrid H1/H2 — camera-first dock above the tabs (thumb zone on the right).
  * Sparkle → full AI chat; text → «проверь и запиши»; barcode / + / voice beside.
  */
-export function BottomComposer({ date, disabled = false, hideCamera = false }: Props) {
+export function BottomComposer({ date, disabled = false, hideCamera = false, previewUsual }: Props) {
+  const timezone = useTimezone();
   const [text, setText] = useState("");
   const [online, setOnline] = useState(true);
   const [sheetText, setSheetText] = useState<string | null>(null);
+  const [usual, setUsual] = useState<UsualMealSuggestion | null>(previewUsual ?? null);
+  const [usualBusy, setUsualBusy] = useState(false);
 
   useEffect(() => subscribeConnectivity(setOnline), []);
+
+  useEffect(() => {
+    if (previewUsual !== undefined) {
+      setUsual(previewUsual);
+      return;
+    }
+    if (disabled) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const response = await fetch(withBasePath("/api/meals/usual"));
+        if (!response.ok) return;
+        const data = (await response.json()) as { suggestion?: UsualMealSuggestion | null };
+        if (!cancelled) setUsual(data.suggestion ?? null);
+      } catch {
+        if (!cancelled) setUsual(null);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [disabled, previewUsual]);
+
+  const repeatUsual = useCallback(async () => {
+    if (!usual || !date || usualBusy || disabled) return;
+    setUsualBusy(true);
+    const extras = buildQuickMealLogExtras(date, timezone);
+    const attempt = `usual:${date}:${usual.name}:${usual.hour}`;
+    const body: SaveMealInput = usualMealRepeatInput(usual, {
+      date,
+      eatenAt: extras.eatenAt,
+      mealType: extras.mealType,
+      clientRequestId: clientRequestIdForAttempt(attempt),
+    });
+    try {
+      const response = await fetch(withBasePath("/api/meals"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      if (response.ok) {
+        finishClientRequestAttempt(attempt);
+        trackFirstMealSaveGoal();
+        trackMealSavedGoal();
+        window.dispatchEvent(new Event(FOOD_SAVED_EVENT));
+        return;
+      }
+      if (shouldQueueMealSave(response.status, null)) enqueueFailedSave(date, body);
+    } catch (error) {
+      if (shouldQueueMealSave(null, error)) enqueueFailedSave(date, body);
+    } finally {
+      setUsualBusy(false);
+    }
+  }, [date, disabled, timezone, usual, usualBusy]);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -126,6 +195,9 @@ export function BottomComposer({ date, disabled = false, hideCamera = false }: P
           </>
         )}
       </form>
+      {usual && !hasText && !disabled ? (
+        <UsualMealChip suggestion={usual} busy={usualBusy} onRepeat={() => void repeatUsual()} />
+      ) : null}
       {sheetText ? <QuickLogSheet text={sheetText} date={date} onClose={closeSheet} /> : null}
     </>
   );

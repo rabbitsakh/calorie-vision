@@ -83,6 +83,11 @@ function pairs(theme: Record<string, string>, mode: Theme): Pair[] {
     list.push(text(`${name}/background`, `--${name}`, "--background"));
     list.push(text(`${name}/card`, `--${name}`, "--card"));
   }
+  for (const surface of ["--background", "--card", "--surface-warm", "--surface-mist", "--accent-streak-soft"]) {
+    list.push(text(`link/${surface}`, "--link", surface));
+    list.push(text(`quiet/${surface}`, "--quiet", surface));
+    list.push(text(`btn-line-ink/${surface}`, "--btn-line-ink", surface));
+  }
   list.push(
     text("accent-streak/accent-streak-soft", "--accent-streak", "--accent-streak-soft"),
     text("warn-ink/warn-soft", "--warn-ink", "--warn-soft"),
@@ -112,6 +117,20 @@ function pairs(theme: Record<string, string>, mode: Theme): Pair[] {
     graphic("accent-streak-tone/hero-to", "--accent-streak-tone", "--hero-to"),
     graphic("accent-streak-tone/hero-from", "--accent-streak-tone", "--hero-from"),
     text("on-accent/accent-water-button", "--on-accent", "--accent-water-button"),
+    text("btn-ink/btn-fill", "--btn-ink", "--btn-fill"),
+    text("btn-ink/btn-fill-hover", "--btn-ink", "--btn-fill-hover"),
+    text("chip-ink/chip-bg", "--chip-ink", "--chip-bg"),
+    text("cream-ink/cream-bg", "--cream-ink", "--cream-bg"),
+    text("cream-title/cream-bg", "--cream-title", "--cream-bg"),
+    text("cream-quiet/cream-bg", "--cream-quiet", "--cream-bg"),
+    text("cream-btn-ink/cream-btn-fill", "--cream-btn-ink", "--cream-btn-fill"),
+    text("hero-btn-ink/hero-btn-fill", "--hero-btn-ink", "--hero-btn-fill"),
+    graphic("cream-btn-fill/cream-bg", "--cream-btn-fill", "--cream-bg", 3),
+    graphic("btn-fill/background", "--btn-fill", "--background", 3),
+    graphic("btn-fill/card", "--btn-fill", "--card", 3),
+    graphic("btn-fill/surface-mist", "--btn-fill", "--surface-mist", 3),
+    graphic("btn-line/background", "--btn-line", "--background", 3),
+    graphic("btn-line/card", "--btn-line", "--card", 3),
     {
       name: "on-hero/macro-tile",
       fg: token(theme, "--on-hero"),

@@ -65,6 +65,7 @@ import {
   removeMealDraft,
 } from "@/lib/meal-draft-queue";
 import { buildMealTemplatePayload } from "@/lib/meal-template";
+import { newestHungerPromptId } from "@/lib/hunger-scale";
 import { undoTargetsQueue, useUndoAction } from "@/lib/undo-action";
 import { MEAL_TYPE_LABELS, type MealType } from "@/types";
 import {
@@ -157,6 +158,7 @@ export function DailyLog({
     | { kind: "copy"; ids: string[] }
   >();
   const [statusNote, setStatusNote] = useState<string | null>(null);
+  const [hungerNow, setHungerNow] = useState<number | null>(null);
   const [streakDays, setStreakDays] = useState<number>(0);
   const [showNormDetails, setShowNormDetails] = useState(() => {
     // Wave 1: scene feed keeps first fold = meals only; norm stays collapsed.
@@ -181,6 +183,16 @@ export function DailyLog({
   const dayLoading = day?.loading ?? false;
   const dayDate = day?.date;
   const hasProvider = day != null;
+  const hungerPromptId = useMemo(
+    () => (hungerNow == null ? null : newestHungerPromptId(entries, hungerNow)),
+    [entries, hungerNow],
+  );
+
+  useEffect(() => {
+    setHungerNow(Date.now());
+    const timer = window.setTimeout(() => setHungerNow(Date.now()), 8500);
+    return () => window.clearTimeout(timer);
+  }, [entries]);
 
   useEffect(() => {
     let cancelled = false;
@@ -1172,7 +1184,7 @@ export function DailyLog({
             {compact || sceneFeed ? (
               <button
                 type="button"
-                className="self-start text-sm font-semibold text-[var(--accent)] underline-offset-2 hover:underline"
+                className="link-accent self-start text-sm underline-offset-2 hover:underline"
                 onClick={toggleNormDetails}
               >
                 {showNormDetails ? "Скрыть норму и бюджет" : "Норма и бюджет по приёмам"}
@@ -1449,6 +1461,7 @@ export function DailyLog({
                   <MealListRow
                     item={item}
                     timezone={timezone}
+                    hungerPromptId={hungerPromptId}
                     userAllergens={userAllergens}
                     onDelete={(id) => {
                       const label = item.kind === "single"

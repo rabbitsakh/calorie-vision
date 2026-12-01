@@ -501,7 +501,7 @@ export function WorkoutSessionSummary({
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <button
           type="button"
-          className="inline-flex min-h-11 items-center rounded-xl bg-white/15 px-4 text-sm font-semibold text-white"
+          className="btn btn-secondary btn-compact"
           disabled={shareBusy}
           onClick={() => void share()}
         >
@@ -514,7 +514,7 @@ export function WorkoutSessionSummary({
               ? `После тренировки ${date}. ${tip} Подскажи план на следующий раз.`
               : `После тренировки ${date}. Помоги с планом на следующий раз.`,
           })}
-          className="inline-flex min-h-11 items-center text-sm font-semibold text-white"
+          className="btn btn-primary btn-compact"
         >
           Разобрать с AI
         </Link>

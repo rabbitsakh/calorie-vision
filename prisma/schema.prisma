@@ -238,6 +238,10 @@ model MealEntry {
   eatenAt            DateTime?
   /** Повтор того же сохранения (сеть, офлайн-очередь). NULL у старых строк. */
   clientRequestId    String?   @db.VarChar(64)
+  /** Голод до еды, 1–5. NULL — человек не отметил. */
+  hungerBefore       Int?      @db.TinyInt
+  /** Голод после еды, 1–5. NULL — не отметил. */
+  hungerAfter        Int?      @db.TinyInt
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
 

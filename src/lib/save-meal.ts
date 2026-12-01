@@ -4,6 +4,7 @@ import { decodeHtmlEntities } from "@/lib/html-text";
 import { rememberFoodCorrection } from "@/lib/food-corrections-store";
 import { shouldRememberFoodCorrectionFromFields } from "@/lib/confirm-correction";
 import { requireDateKey } from "@/lib/dates";
+import { readHunger } from "@/lib/hunger-scale";
 import { normalizeClientRequestId } from "@/lib/meal-request-id";
 
 export type SaveMealInput = {
@@ -37,6 +38,9 @@ export type SaveMealInput = {
   eatenAt?: string;
   /** Повтор того же сохранения. Пусто — как раньше, новая строка. */
   clientRequestId?: string;
+  /** 1–5 или пусто. Мусор отсекает validateSaveMealInput. */
+  hungerBefore?: unknown;
+  hungerAfter?: unknown;
 };
 
 function mealTypeValue(value: string | undefined): "BREAKFAST" | "LUNCH" | "DINNER" | "SNACK" | null {
@@ -53,6 +57,10 @@ export function validateSaveMealInput(body: SaveMealInput): { date: string; erro
   if (body.eatenAt !== undefined && parseEatenAt(body.eatenAt) === undefined) {
     return { date: "", error: "Некорректное время приёма пищи" };
   }
+  const hungerBefore = readHunger(body.hungerBefore, "до еды");
+  if (!hungerBefore.ok) return { date: "", error: hungerBefore.error };
+  const hungerAfter = readHunger(body.hungerAfter, "после еды");
+  if (!hungerAfter.ok) return { date: "", error: hungerAfter.error };
   return { date };
 }
 
@@ -62,6 +70,8 @@ export function buildMealCreateData(
   date: string,
 ): Prisma.MealEntryCreateInput {
   const eatenAt = body.eatenAt !== undefined ? parseEatenAt(body.eatenAt) : undefined;
+  const hungerBefore = readHunger(body.hungerBefore, "до еды");
+  const hungerAfter = readHunger(body.hungerAfter, "после еды");
 
   return {
     user: { connect: { id: userId } },
@@ -88,6 +98,8 @@ export function buildMealCreateData(
     lookupMode: body.lookupMode?.trim().slice(0, 16) || null,
     clientRequestId: normalizeClientRequestId(body.clientRequestId),
     ...(eatenAt !== undefined && eatenAt !== null ? { eatenAt } : {}),
+    ...(hungerBefore.ok && hungerBefore.value != null ? { hungerBefore: hungerBefore.value } : {}),
+    ...(hungerAfter.ok && hungerAfter.value != null ? { hungerAfter: hungerAfter.value } : {}),
   };
 }
 
