@@ -63,25 +63,30 @@
 .cv-wardrobe-switch {
   min-height: 44px;
   padding: 0.5rem 0.75rem;
-  border: 1px solid var(--border-quiet);
+  border: 1.5px solid var(--btn-line);
   border-radius: var(--radius-control, 0.75rem);
-  background: var(--card);
-  color: var(--foreground);
+  background: transparent;
+  color: var(--btn-line-ink);
   text-align: left;
 }
 
 .cv-wardrobe-switch small {
   display: block;
   margin-top: 0.15rem;
-  color: var(--muted-strong);
+  color: var(--btn-line-ink);
   font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.3;
 }
 
 .cv-wardrobe-switch.is-on {
-  border-color: var(--accent);
-  background: var(--accent-soft);
+  border-color: var(--btn-fill);
+  background: var(--btn-fill);
+  color: var(--btn-ink);
+}
+
+.cv-wardrobe-switch.is-on small {
+  color: var(--btn-ink);
 }
 
 .cv-wardrobe-switch:focus-visible,
