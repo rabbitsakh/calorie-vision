@@ -1,7 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { AppVersion } from "@/components/AppVersion";
-import { PageFallback } from "@/components/AppShell";
+import { InfiniteMotionGate } from "@/components/InfiniteMotionGate";
+import { PageFallback } from "@/components/PageFallback";
 import { CookieConsentBanner } from "@/components/CookieConsentBanner";
 import { ServiceWorkerRegistrar } from "@/components/ServiceWorkerRegistrar";
 import { StaleServerActionReload } from "@/components/StaleServerActionReload";
@@ -116,6 +117,7 @@ export default function RootLayout({
       </head>
       <body className={bodyFont.className}>
         <Providers>
+          <InfiniteMotionGate />
           <Suspense fallback={<PageFallback />}>{children}</Suspense>
         </Providers>
         {metrikaId ? <YandexMetrikaGate counterId={metrikaId} /> : null}

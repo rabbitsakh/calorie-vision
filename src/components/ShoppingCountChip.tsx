@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { toDateKey } from "@/lib/dates";
-import { countUnchecked, loadList } from "@/lib/shopping-list";
+import { countUnchecked, loadList, SHOPPING_LIST_CHANGED_EVENT } from "@/lib/shopping-list";
 import { withBasePath } from "@/lib/paths";
 
 type ShoppingCountChipProps = {
@@ -45,12 +45,15 @@ export function ShoppingCountChip({ date }: ShoppingCountChipProps) {
     function onStorage(event: StorageEvent) {
       if (event.key?.includes("cv-shopping-list")) fromLocal();
     }
+    function onChanged() {
+      fromLocal();
+    }
     window.addEventListener("storage", onStorage);
-    const interval = window.setInterval(fromLocal, 4000);
+    window.addEventListener(SHOPPING_LIST_CHANGED_EVENT, onChanged);
     return () => {
       cancelled = true;
       window.removeEventListener("storage", onStorage);
-      window.clearInterval(interval);
+      window.removeEventListener(SHOPPING_LIST_CHANGED_EVENT, onChanged);
     };
   }, [userId]);
 

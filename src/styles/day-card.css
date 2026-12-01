@@ -1,0 +1,237 @@
+.day-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: var(--space-2) var(--space-3) var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border-quiet);
+  border-radius: var(--radius-card);
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+  color: var(--foreground);
+}
+
+.day-card__eyebrow {
+  margin: 0;
+  min-height: 1rem;
+  font-size: var(--type-eyebrow-size);
+  font-weight: var(--type-eyebrow-weight);
+  letter-spacing: var(--type-eyebrow-tracking);
+  text-transform: uppercase;
+  color: var(--accent-ink);
+}
+
+.day-card__kcal {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  margin: 0;
+  min-height: 2.6rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.day-card__eaten {
+  font-family: var(--font-display);
+  font-size: 2.5rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.day-card__slash,
+.day-card__goal,
+.day-card__unit {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.day-card__accent {
+  margin: 0;
+  min-height: 1.4rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent-ink);
+}
+
+.day-card__accent[data-variant="past"],
+.day-card__accent[data-variant="ahead"] {
+  color: var(--muted-strong);
+}
+
+.day-card__macros {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  min-height: 2.75rem;
+}
+
+.day-card__macro {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.day-card__macro b {
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.day-card__macro span {
+  font-size: 0.8rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-strong);
+}
+
+.day-card__water {
+  margin: 0;
+  min-height: 1.25rem;
+  font-size: 0.9rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.day-card__action {
+  min-height: 44px;
+}
+
+.day-card__action .moment-cta,
+.day-card__action .btn {
+  min-height: 44px;
+  width: 100%;
+}
+
+.day-zone {
+  display: flex;
+  flex-direction: column;
+}
+
+.day-progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: var(--space-3) var(--space-1) 0;
+}
+
+.day-progress__open {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-quiet);
+  border-radius: var(--radius-card);
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+  color: var(--foreground);
+  text-align: left;
+}
+
+.day-progress__title {
+  font-size: var(--type-eyebrow-size);
+  font-weight: var(--type-eyebrow-weight);
+  letter-spacing: var(--type-eyebrow-tracking);
+  text-transform: uppercase;
+  color: var(--accent-ink);
+}
+
+.day-progress__line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.75rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.day-progress-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: var(--scrim);
+}
+
+.day-progress-sheet__panel {
+  display: flex;
+  width: min(32rem, 100%);
+  max-height: min(88dvh, 88vh);
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: var(--shadow-sheet);
+  touch-action: pan-y;
+}
+
+.day-progress-sheet__handle {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+}
+
+.day-progress-sheet__grip {
+  width: 2.5rem;
+  height: 0.28rem;
+  border-radius: var(--radius-pill);
+  background: var(--border-quiet);
+}
+
+.day-progress-sheet__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 0 var(--space-4) var(--space-3);
+}
+
+.day-progress-sheet__head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 650;
+}
+
+.day-progress-sheet__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  overflow: auto;
+  padding: 0 var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));
+}
+
+.day-progress-section h3 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--type-eyebrow-size);
+  font-weight: var(--type-eyebrow-weight);
+  letter-spacing: var(--type-eyebrow-tracking);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.day-below {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .day-progress-sheet__panel {
+    transition: none;
+  }
+}

@@ -1,5 +1,6 @@
 "use client";
 
+import "@/styles/app-screens.css";
 import { AuthPanel } from "@/components/AuthPanel";
 import { BrandMark } from "@/components/BrandMark";
 import { FoodAddHost, useFoodAddUi } from "@/components/FoodAddHost";
@@ -10,7 +11,6 @@ import { MetaChestCelebration } from "@/components/MetaChestCelebration";
 import { ReferralChestToast } from "@/components/ReferralChestToast";
 import { MobileTabBar } from "@/components/MobileTabBar";
 import { NavIcon } from "@/components/NavIcons";
-import { SceneSkeleton } from "@/components/SceneSkeleton";
 import { WeightQuickSheet } from "@/components/WeightQuickSheet";
 import { RuStoreReviewPrompt } from "@/components/RuStoreReviewPrompt";
 import { WaterQuickSheet } from "@/components/WaterQuickSheet";
@@ -216,14 +216,4 @@ export function AppShell({
   );
 }
 
-export function PageFallback() {
-  return (
-    <main className="app-shell mx-auto flex min-h-screen w-full max-w-6xl flex-col gap-3 px-3 py-3 md:gap-6 md:px-4 md:py-8">
-      <header className="app-chrome">
-        <div className="skeleton-line w-40" />
-        <div className="mt-3 skeleton-line w-24" />
-      </header>
-      <SceneSkeleton label="Загрузка экрана…" />
-    </main>
-  );
-}
+export { PageFallback } from "@/components/PageFallback";

@@ -1,4 +1,4 @@
-import { PageFallback } from "@/components/AppShell";
+import { PageFallback } from "@/components/PageFallback";
 
 export default function Loading() {
   return <PageFallback />;

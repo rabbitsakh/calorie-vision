@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { shouldHidePreviewPage } from "@/lib/preview-gate";
+import "@/styles/app-screens.css";
 
 /**
  * Запасной notFound(), если запрос к /dev или /e2e дошёл до рендера.

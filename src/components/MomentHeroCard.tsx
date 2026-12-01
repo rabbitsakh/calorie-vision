@@ -54,6 +54,8 @@ import { MEAL_TYPE_LABELS } from "@/types";
 type Props = {
   selectedDate: string;
   today: string;
+  /** full — превью и старая карточка; action — одна кнопка; extras — идеи и чек-лист в листе. */
+  part?: "full" | "action" | "extras";
 };
 
 type PlanExercise = {
@@ -93,7 +95,7 @@ type MealIdea = {
  * «Сейчас главное» — the one card under the day ring. Replaces the morning brief
  * and the next-step bar so there is a single «what now» per moment.
  */
-export function MomentHeroCard({ selectedDate, today }: Props) {
+export function MomentHeroCard({ selectedDate, today, part = "full" }: Props) {
   const day = useOptionalRationDay();
   const timezone = useTimezone();
   const [routines, setRoutines] = useState<MorningTodayRoutine[]>([]);
@@ -256,6 +258,7 @@ export function MomentHeroCard({ selectedDate, today }: Props) {
 
   // Day moment: lunch ideas under remaining kcal (hybrid mockup).
   useEffect(() => {
+    if (part === "action") return;
     if (selectedDate !== today) {
       setMealIdeas([]);
       setIdeasEmpty(false);
@@ -294,7 +297,7 @@ export function MomentHeroCard({ selectedDate, today }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [selectedDate, today, hour, day?.data?.meals?.totalCalories, day?.data?.meals?.target?.calories]);
+  }, [part, selectedDate, today, hour, day?.data?.meals?.totalCalories, day?.data?.meals?.target?.calories]);
 
   async function addMealIdea(idea: MealIdea, index: number) {
     setAddingIdea(index);
@@ -482,6 +485,7 @@ export function MomentHeroCard({ selectedDate, today }: Props) {
       addingIdea={addingIdea}
       ideaError={ideaError}
       onAddIdea={(idea, index) => void addMealIdea(idea, index)}
+      slice={part}
     />
   );
 }
@@ -535,6 +539,7 @@ export function MomentHeroView({
   addingIdea = null,
   ideaError = null,
   onAddIdea,
+  slice = "full",
 }: {
   moment: MomentHero;
   selectedDate: string;
@@ -545,6 +550,7 @@ export function MomentHeroView({
   addingIdea?: number | null;
   ideaError?: string | null;
   onAddIdea?: (idea: MealIdea, index: number) => void;
+  slice?: "full" | "action" | "extras";
 }) {
   const dark = moment.tone === "dark";
   const chipCoversCta =
@@ -590,6 +596,109 @@ export function MomentHeroView({
       </Link>
     );
   };
+
+  if (slice === "action") {
+    if (moment.cta && !chipCoversCta) {
+      return <div className="day-card__action-slot">{renderCta(moment.cta)}</div>;
+    }
+    const chip = moment.chips?.[0];
+    if (!chip) return null;
+    if (chip.kind === "gym") {
+      return (
+        <div className="day-card__action-slot">
+          <Link href={withDateQuery("/workouts", selectedDate)} className="moment-cta">
+            {chip.actionLabel}
+          </Link>
+        </div>
+      );
+    }
+    return (
+      <div className="day-card__action-slot">
+        <button type="button" className="moment-cta" onClick={() => onAction("water")}>
+          {chip.actionLabel}
+        </button>
+      </div>
+    );
+  }
+
+  if (slice === "extras") {
+    const hasExtras =
+      Boolean(moment.proteinNote) ||
+      Boolean(moment.hint) ||
+      mealIdeas.length > 0 ||
+      ideasEmpty ||
+      Boolean(moment.chips?.length) ||
+      Boolean(moment.checklist);
+    if (!hasExtras) return null;
+    return (
+      <div className="day-progress-extras">
+        {moment.proteinNote ? <p className="moment-protein-note">{moment.proteinNote}</p> : null}
+        {moment.hint ? <p className="moment-hero-hint">{moment.hint}</p> : null}
+        {mealIdeas.length > 0 || ideasEmpty ? (
+          <div className="moment-meal-ideas" aria-label={mealIdeasLabel}>
+            <p className="moment-meal-ideas-label">{mealIdeasLabel}</p>
+            {mealIdeas.length > 0 ? (
+              <div className="moment-meal-ideas-row">
+                {mealIdeas.map((idea, i) => (
+                  <button
+                    key={`${idea.name}-${i}`}
+                    type="button"
+                    className="moment-meal-idea"
+                    disabled={addingIdea != null}
+                    onClick={() => onAddIdea?.(idea, i)}
+                  >
+                    <b>{addingIdea === i ? "…" : idea.name}</b>
+                    <span>{Math.round(idea.calories)} ккал</span>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p className="moment-meal-ideas-empty">На этот приём в остаток ничего не подошло</p>
+            )}
+            {ideaError ? <p className="moment-meal-ideas-error">{ideaError}</p> : null}
+          </div>
+        ) : null}
+        {moment.chips ? (
+          <div className="moment-chips">
+            {moment.chips.map((chip) =>
+              chip.kind === "gym" ? (
+                <Link key={chip.kind} href={withDateQuery("/workouts", selectedDate)} className="moment-chip">
+                  <span className="moment-chip-copy">
+                    <b>{chip.title}</b>
+                    <span>{chip.detail}</span>
+                  </span>
+                  <span className="moment-chip-action moment-chip-action--quiet">{chip.actionLabel}</span>
+                </Link>
+              ) : (
+                <button key={chip.kind} type="button" className="moment-chip" onClick={() => onAction("water")}>
+                  <span className="moment-chip-copy">
+                    <b>{chip.title}</b>
+                    <span>{chip.detail}</span>
+                  </span>
+                  <span className="moment-chip-action">{chip.actionLabel}</span>
+                </button>
+              ),
+            )}
+          </div>
+        ) : null}
+        {moment.checklist ? (
+          <section className="moment-checklist" aria-label="Чек-лист дня">
+            {moment.checklist.map((item) => (
+              <div key={item.label} className="moment-check">
+                <span className={`moment-check-dot${item.done ? "" : " moment-check-dot--no"}`}>
+                  {item.done ? <CheckIcon /> : null}
+                </span>
+                {item.label}
+                <span className="moment-check-value">{item.value}</span>
+              </div>
+            ))}
+            {moment.checklistNote ? <p className="moment-check-note">{moment.checklistNote}</p> : null}
+          </section>
+        ) : null}
+      </div>
+    );
+  }
+
 
   return (
     <>
