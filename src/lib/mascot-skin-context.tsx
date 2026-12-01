@@ -1,10 +1,11 @@
 "use client";
 
 import { createContext, useContext, type ReactNode } from "react";
-import type { MascotRendererMode, MascotSkinId } from "@/lib/mascot-skin";
+import type { MascotLookId, MascotRendererMode } from "@/lib/mascot-skin";
 
 type MascotSkinContextValue = {
-  skinOverride: MascotSkinId | null;
+  /** null — авто по дате. "default" — обычный маскот без сезона. Иначе наряд или явный скин. */
+  skinOverride: MascotLookId | null;
   rendererOverride: MascotRendererMode | null;
 };
 
@@ -18,7 +19,7 @@ export function MascotSkinProvider({
   rendererOverride = null,
   children,
 }: {
-  skinOverride?: MascotSkinId | null;
+  skinOverride?: MascotLookId | null;
   rendererOverride?: MascotRendererMode | null;
   children: ReactNode;
 }) {

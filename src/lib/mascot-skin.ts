@@ -17,7 +17,43 @@ export type MascotSkinId =
   | "victory"
   | "knowledge";
 
+/** Наряды гардероба. Не сезоны и не праздники: своих .riv нет, поз пока только idle. */
+export const MASCOT_OUTFIT_IDS = [
+  "sport",
+  "swimmer",
+  "chef",
+  "scientist",
+  "detective",
+  "hiker",
+  "biker",
+  "pajama",
+  "hero",
+  "gardener",
+  "artist",
+  "fisher",
+  "sailor",
+  "dedmoroz",
+  "skier",
+  "rain",
+] as const;
+
+export type MascotOutfitId = (typeof MASCOT_OUTFIT_IDS)[number];
+
+/** Сезонный скин или надетый наряд. Явный проп по-прежнему важнее провайдера. */
+export type MascotLookId = MascotSkinId | MascotOutfitId;
+
 export type MascotRendererMode = "auto" | "rive" | "art";
+
+const OUTFIT_ID_SET = new Set<string>(MASCOT_OUTFIT_IDS);
+
+export function isMascotOutfitId(value: string | null | undefined): value is MascotOutfitId {
+  return Boolean(value && OUTFIT_ID_SET.has(value));
+}
+
+/** Сейчас у каждого наряда только idle. Нет позы — арт берёт idle этого же наряда. */
+export const MASCOT_OUTFIT_POSES: Record<MascotOutfitId, readonly ["idle"]> = Object.fromEntries(
+  MASCOT_OUTFIT_IDS.map((id) => [id, ["idle"] as const]),
+) as Record<MascotOutfitId, readonly ["idle"]>;
 
 export type MascotSkinMeta = {
   id: MascotSkinId;
@@ -116,6 +152,14 @@ export function parseMascotSkinId(raw: string | null | undefined): MascotSkinId 
   if (!raw) return null;
   const key = raw.trim().toLowerCase() as MascotSkinId;
   return MASCOT_SKIN_IDS.includes(key) ? key : null;
+}
+
+export function parseMascotLookId(raw: string | null | undefined): MascotLookId | null {
+  const skin = parseMascotSkinId(raw);
+  if (skin) return skin;
+  if (!raw) return null;
+  const key = raw.trim().toLowerCase();
+  return isMascotOutfitId(key) ? key : null;
 }
 
 export function resolveMascotSkin(

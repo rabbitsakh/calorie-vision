@@ -9,6 +9,7 @@ import {
   pickSoftStep,
   type MomentCta,
   type MomentHero,
+  type MomentMascot,
   type MomentRoutine,
   type SoftStepAction,
 } from "@/lib/moment-hero";
@@ -35,6 +36,7 @@ import {
 import { requestOpenWaterQuick } from "@/lib/open-water-quick";
 import { requestOpenWeightQuick } from "@/lib/open-weight-quick";
 import { mascotArtUrl } from "@/lib/mascot-art";
+import { useMascotSkinOverrides } from "@/lib/mascot-skin-context";
 import { resolveMascotSkin } from "@/lib/mascot-skin";
 import { withBasePath } from "@/lib/paths";
 import {
@@ -90,6 +92,21 @@ type MealIdea = {
   carbs?: number;
   portionGrams?: number;
 };
+
+/** Наряд из провайдера, иначе сезонный скин как раньше. */
+function MomentMascotArt({ pose }: { pose: MomentMascot }) {
+  const { skinOverride } = useMascotSkinOverrides();
+  const look = skinOverride ?? resolveMascotSkin();
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- статичный кадр из /public
+    <img
+      className="moment-mascot mascot-art-img"
+      src={withBasePath(mascotArtUrl(pose, look))}
+      alt=""
+      aria-hidden
+    />
+  );
+}
 
 /**
  * «Сейчас главное» — the one card under the day ring. Replaces the morning brief
@@ -741,12 +758,7 @@ export function MomentHeroView({
               )}
             </div>
             {/* eslint-disable-next-line @next/next/no-img-element -- static mascot still from /public */}
-            <img
-              className="moment-mascot"
-              src={withBasePath(mascotArtUrl(moment.mascot, resolveMascotSkin()))}
-              alt=""
-              aria-hidden
-            />
+            <MomentMascotArt pose={moment.mascot} />
           </div>
           {moment.ringPct == null && moment.kcal ? (
             <div

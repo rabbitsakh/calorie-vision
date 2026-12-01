@@ -3,13 +3,13 @@
 import { MascotRenderer } from "@/components/MascotRenderer";
 import { mascotMotionClass, type MascotBaseProps, type MascotPose } from "@/lib/mascot-types";
 import { type MascotGesture } from "@/lib/mascot-liveness";
-import { type MascotSkinId } from "@/lib/mascot-skin";
+import { type MascotLookId, type MascotSkinId } from "@/lib/mascot-skin";
 
 export { mascotMotionClass, type MascotPose, type MascotGesture, type MascotSkinId };
 
 export type MascotProps = Omit<MascotBaseProps, "skin"> & {
-  /** Calendar / env skin; auto when omitted. */
-  skin?: MascotSkinId;
+  /** Календарный скин или наряд. Без пропа — провайдер, затем авто по дате. */
+  skin?: MascotLookId;
 };
 
 /**

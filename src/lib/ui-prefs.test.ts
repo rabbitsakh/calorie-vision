@@ -24,8 +24,8 @@ test("выбор темы: только системная, светлая и т
   assert.equal(resolveTheme("light", true), "light");
   assert.equal(resolveTheme("system", true), "dark");
   assert.equal(resolveTheme("system", false), "light");
-  assert.equal(themeColorFor("dark"), "#101816");
-  assert.equal(themeColorFor("light"), "#f5f3ee");
+  assert.equal(themeColorFor("dark"), "#14110f");
+  assert.equal(themeColorFor("light"), "#fff7ef");
 });
 
 test("тема в профиле не стирает пресеты воды", () => {

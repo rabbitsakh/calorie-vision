@@ -13,14 +13,15 @@ import { MascotSaveReaction } from "@/components/MascotSaveReaction";
 import { playCelebrationChime } from "@/lib/celebration-chime";
 import type { MascotGesture } from "@/lib/mascot-liveness";
 import { MascotSkinProvider } from "@/lib/mascot-skin-context";
+import { OUTFIT_DEFS } from "@/lib/mascot-outfits";
 import {
   MASCOT_SKINS,
   MASCOT_SKIN_IDS,
   mascotRivUrl,
-  parseMascotSkinId,
+  parseMascotLookId,
   resolveMascotSkin,
+  type MascotLookId,
   type MascotRendererMode,
-  type MascotSkinId,
 } from "@/lib/mascot-skin";
 
 const POSES: MascotPose[] = ["idle", "cheer", "streak", "goal", "tip", "empty"];
@@ -60,7 +61,7 @@ export default function MascotFuturePreviewPage() {
   const searchParams = useSearchParams();
   const [activeScene, setActiveScene] = useState<(typeof CELEB_SCENES)[number] | null>(null);
   const [gesture, setGesture] = useState<MascotGesture>("none");
-  const [skin, setSkin] = useState<MascotSkinId>(() => resolveMascotSkin());
+  const [skin, setSkin] = useState<MascotLookId>(() => resolveMascotSkin());
   const [renderer, setRenderer] = useState<MascotRendererMode>("auto");
   const [rivePresent, setRivePresent] = useState(false);
 
@@ -72,7 +73,7 @@ export default function MascotFuturePreviewPage() {
   }, [searchParams]);
 
   useEffect(() => {
-    const fromUrl = parseMascotSkinId(searchParams.get("skin"));
+    const fromUrl = parseMascotLookId(searchParams.get("skin"));
     if (fromUrl) setSkin(fromUrl);
   }, [searchParams]);
 
@@ -199,6 +200,28 @@ export default function MascotFuturePreviewPage() {
                   {MASCOT_SKINS[id].label}
                 </span>
               </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="mx-auto max-w-4xl px-4 py-6">
+          <h2 className="text-lg font-bold">Наряды</h2>
+          <p className="mt-1 text-sm text-stone-600">Только idle. Другая поза показывает тот же кадр.</p>
+          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {OUTFIT_DEFS.map((outfit) => (
+              <button
+                key={outfit.id}
+                type="button"
+                className={`flex flex-col items-center rounded-2xl p-3 shadow-sm ${
+                  skin === outfit.id ? "bg-teal-50 ring-2 ring-teal-600" : "bg-white"
+                }`}
+                onClick={() => setSkin(outfit.id)}
+              >
+                <Mascot pose="cheer" skin={outfit.id} size="md" />
+                <span className="mt-2 text-[length:var(--type-caption-size)] font-bold uppercase text-stone-500">
+                  {outfit.title}
+                </span>
+              </button>
             ))}
           </div>
         </section>
