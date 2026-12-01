@@ -130,7 +130,7 @@ export function NearestGoalPlaque({
     <Link
       href={withBasePath(goal.href)}
       data-testid="nearest-goal"
-      className="flex min-h-11 items-center rounded-[var(--radius-lg)] border border-[var(--border-quiet)] bg-[var(--surface-mist)] px-3 py-2 text-sm font-semibold text-[var(--foreground)]"
+      className="flex min-h-11 items-center rounded-[var(--radius-tile)] border border-[var(--border-hairline)] bg-[var(--card)] px-3 py-2 text-sm font-semibold text-[var(--foreground)] shadow-[var(--shadow-card)]"
     >
       {goal.text}
     </Link>

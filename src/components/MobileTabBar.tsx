@@ -7,6 +7,7 @@ import { BottomComposer } from "@/components/BottomComposer";
 import { useFoodAddUi } from "@/components/FoodAddHost";
 import { NavIcon } from "@/components/NavIcons";
 import { APP_NAV, navKeepsDate, showsComposer } from "@/lib/navigation";
+import { requestOpenFoodCamera } from "@/lib/open-food-camera";
 import { countAllOfflineDrafts } from "@/lib/offline-draft-count";
 import { subscribeMealDraftQueue } from "@/lib/meal-draft-queue";
 import { subscribeWaterDraftQueue } from "@/lib/water-draft-queue";
@@ -24,16 +25,38 @@ type MobileTabBarProps = {
   date?: string;
   /** Composer (text · photo · +) on «Сегодня» — off on admin shells. */
   showAdd?: boolean;
+  /** Превью вне /ration: камера всё равно в центре. */
+  camera?: boolean;
 };
 
 /**
  * Bottom tab bar — in-flow flex child of `.cv-app-frame` (not position:fixed).
  * Hybrid: four tabs; on «Сегодня» a composer sits above them (text → AI, photo, «+»).
  */
-export function MobileTabBar({ date, showAdd = true }: MobileTabBarProps) {
+export function MobileTabBar({ date, showAdd = true, camera }: MobileTabBarProps) {
   const pathname = usePathname();
   const { confirmOpen } = useFoodAddUi();
   const [queueCount, setQueueCount] = useState(0);
+  const [pressed, setPressed] = useState(false);
+
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const apply = () => {
+      const overlap = Math.max(0, window.innerHeight - vv.offsetTop - vv.height);
+      // Мелочь от адресной строки не считаем клавиатурой — иначе бар поднимается и наезжает на плашку.
+      const inset = overlap > 80 ? Math.round(overlap) : 0;
+      document.documentElement.style.setProperty("--keyboard-inset", `${inset}px`);
+    };
+    apply();
+    vv.addEventListener("resize", apply);
+    vv.addEventListener("scroll", apply);
+    return () => {
+      vv.removeEventListener("resize", apply);
+      vv.removeEventListener("scroll", apply);
+      document.documentElement.style.removeProperty("--keyboard-inset");
+    };
+  }, []);
 
   useEffect(() => {
     const refresh = () => setQueueCount(countAllOfflineDrafts());
@@ -62,13 +85,42 @@ export function MobileTabBar({ date, showAdd = true }: MobileTabBarProps) {
     };
   }, []);
 
-  const composer = showAdd && showsComposer(pathname);
+  const composer = showAdd && (camera ?? showsComposer(pathname));
+  const tabsBefore = APP_NAV.slice(0, 2);
+  const tabsAfter = APP_NAV.slice(2);
 
   return (
     <nav className="mobile-tab-bar shrink-0 md:hidden" aria-label="Основные разделы">
-      {composer ? <BottomComposer date={date} disabled={confirmOpen} /> : null}
-      <div className="mx-auto flex max-w-lg items-stretch justify-around px-1.5">
-        {APP_NAV.map((item) => (
+      {composer ? <BottomComposer date={date} disabled={confirmOpen} hideCamera /> : null}
+      <div className="mobile-tab-bar__dock">
+        {tabsBefore.map((item) => (
+          <TabLink
+            key={item.href}
+            item={item}
+            pathname={pathname}
+            date={date}
+            queueCount={item.href === "/ration" ? queueCount : 0}
+          />
+        ))}
+        {composer ? (
+          <button
+            type="button"
+            className={`mobile-tab-bar__cam${pressed ? " cv-anim-press" : ""}`}
+            aria-label="Сфоткать еду"
+            disabled={confirmOpen}
+            onClick={() => {
+              setPressed(true);
+              requestOpenFoodCamera();
+            }}
+            onAnimationEnd={() => setPressed(false)}
+          >
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden>
+              <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" strokeLinejoin="round" />
+              <circle cx="12" cy="13" r="3" />
+            </svg>
+          </button>
+        ) : null}
+        {tabsAfter.map((item) => (
           <TabLink
             key={item.href}
             item={item}

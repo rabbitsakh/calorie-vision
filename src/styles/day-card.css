@@ -1,26 +1,87 @@
 .day-card {
+  position: relative;
   display: flex;
   min-width: 0;
   max-width: 100%;
+  flex: 0 0 auto;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-3);
   margin: var(--space-2) var(--space-3) var(--space-3);
   padding: var(--space-4);
-  border: 1px solid var(--border-quiet);
-  border-radius: var(--radius-card);
-  background: var(--card);
-  box-shadow: var(--shadow-card);
-  color: var(--foreground);
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-hero);
+  background: var(--hero-gradient);
+  box-shadow: var(--shadow-hero);
+  color: var(--on-hero);
 }
 
-.day-card__eyebrow {
-  margin: 0;
-  min-height: 1rem;
-  font-size: var(--type-eyebrow-size);
-  font-weight: var(--type-eyebrow-weight);
-  letter-spacing: var(--type-eyebrow-tracking);
-  text-transform: uppercase;
-  color: var(--accent-ink);
+.day-card__glow {
+  position: absolute;
+  top: -2.5rem;
+  right: -2.5rem;
+  width: 8.5rem;
+  height: 8.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--hero-glow);
+  pointer-events: none;
+}
+
+.day-card__top {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.day-card__ring {
+  position: relative;
+  width: 8.75rem;
+  max-width: 46%;
+  flex: 0 0 auto;
+  aspect-ratio: 1;
+}
+
+.day-card__ring svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.day-card__ring-copy {
+  position: absolute;
+  inset: 18%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  border-radius: var(--radius-pill);
+  background: var(--hero-scrim);
+  text-align: center;
+}
+
+.day-card__ring-caption {
+  font-size: var(--type-meta-size);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--on-hero);
+}
+
+.day-card__ring-value {
+  color: var(--on-hero);
+  font-size: clamp(1.25rem, 6vw, var(--type-number-xl-size));
+}
+
+.day-card__side {
+  min-width: 0;
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
 }
 
 .day-card__kcal {
@@ -33,80 +94,104 @@
   min-height: 2.6rem;
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
+  color: var(--on-hero);
 }
 
-.day-card__eaten {
-  font-family: var(--font-display);
-  font-size: clamp(1.75rem, 12vw, 2.5rem);
-  font-weight: 800;
-  letter-spacing: -0.03em;
-}
-
+.day-card__eaten-label,
+.day-card__goal-label,
 .day-card__slash,
-.day-card__goal,
 .day-card__unit {
   font-size: 1rem;
   font-weight: 700;
-  color: var(--muted);
+}
+
+.day-card__eaten,
+.day-card__goal {
+  font-family: var(--font-display), var(--font-body), sans-serif;
+  font-size: var(--type-number-lg-size);
+  font-weight: var(--type-number-weight);
+  letter-spacing: var(--type-number-tracking);
 }
 
 .day-card__accent {
   margin: 0;
   min-height: 1.4rem;
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 0.35rem 0.65rem;
+  border-radius: var(--radius-pill);
+  background: var(--hero-scrim);
   font-size: 0.95rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: var(--accent-ink);
-}
-
-.day-card__accent[data-variant="past"],
-.day-card__accent[data-variant="ahead"] {
-  color: var(--muted-strong);
+  color: var(--on-hero);
 }
 
 .day-card__macros {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-2);
-  min-height: 2.75rem;
 }
 
 .day-card__macro {
   display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
   min-width: 0;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin: 0;
+  padding: 0.45rem 0.5rem;
+  border-radius: var(--radius-md);
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.16)),
+    var(--hero-scrim),
+    var(--hero-scrim);
 }
 
 .day-card__macro b {
   font-size: 0.75rem;
   font-weight: 800;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
+  color: var(--on-hero);
 }
 
-.day-card__macro span {
+.day-card__bar {
+  display: block;
+  height: 0.28rem;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.day-card__bar i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: left center;
+  border-radius: inherit;
+  background: var(--on-hero);
+}
+
+.day-card__macro span:last-child {
   font-size: 0.8rem;
-  font-weight: 650;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: var(--muted-strong);
-}
-
-.day-card__water {
-  margin: 0;
-  min-height: 1.25rem;
-  font-size: 0.9rem;
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
+  color: var(--on-hero);
+  overflow-wrap: anywhere;
 }
 
 .day-card__action {
-  min-height: 44px;
+  position: relative;
+  min-height: 0;
 }
 
 .day-card__action .moment-cta,
 .day-card__action .btn {
   min-height: 44px;
   width: 100%;
+  background: var(--on-hero);
+  color: var(--hero-from);
+  white-space: normal;
 }
 
 .day-zone {
@@ -293,4 +378,215 @@
   .day-progress-sheet__panel {
     transition: none;
   }
+}
+
+.home-mast {
+  display: flex;
+  flex: 0 0 auto;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: var(--space-1) var(--space-3) var(--space-2);
+}
+
+.home-mast__copy {
+  min-width: 0;
+}
+
+.home-mast__copy .ds-display {
+  overflow-wrap: anywhere;
+}
+
+.home-mast__side {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.home-mast__streak {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0 0.75rem;
+  border-radius: var(--radius-pill);
+  background: var(--accent-streak-soft);
+  color: var(--accent-streak);
+  font-family: var(--font-display), var(--font-body), sans-serif;
+  font-size: 1.05rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.home-mast__avatar {
+  display: flex;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: var(--radius-control);
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+}
+
+.home-mast__avatar .mascot,
+.home-mast__avatar img,
+.home-mast__avatar svg {
+  width: 40px;
+  height: 40px;
+}
+
+.home-pair {
+  display: grid;
+  flex: 0 0 auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0 var(--space-3) var(--space-3);
+  min-width: 0;
+}
+
+.home-pair > :only-child {
+  grid-column: 1 / -1;
+}
+
+.water-tile {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 9.5rem;
+  flex-direction: column;
+  gap: 0.35rem;
+  overflow: hidden;
+  margin: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-tile);
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+  color: var(--foreground);
+}
+
+.water-tile__level {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.water-tile__wave {
+  position: absolute;
+  top: -0.4rem;
+  left: 0;
+  width: 200%;
+  height: 0.7rem;
+  background: radial-gradient(circle at 20px 12px, transparent 10px, var(--accent-water-fill) 11px) left top / 40px 16px repeat-x;
+  opacity: 0.85;
+}
+
+.water-tile__fill {
+  position: absolute;
+  inset: 0.55rem 0 0;
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--accent-water-fill) 72%, transparent),
+    color-mix(in srgb, var(--accent-water-fill) 18%, transparent)
+  );
+}
+
+.water-tile__head,
+.water-tile__row {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.water-tile__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--foreground);
+}
+
+.water-tile__title svg {
+  color: var(--accent-water);
+}
+
+.water-tile__amount {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  color: var(--foreground);
+  overflow-wrap: anywhere;
+}
+
+.water-tile__note {
+  position: relative;
+  z-index: 1;
+  min-height: 1.35em;
+  margin: 0;
+  overflow: hidden;
+  color: var(--muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.water-tile__plus {
+  display: inline-flex;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--accent-water-button);
+  color: var(--on-accent);
+}
+
+.water-tile__chips,
+.water-tile__scale {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.water-tile__scale .flex {
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+}
+
+.water-tile__chips .chip-row-fill {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.water-tile__hide {
+  position: relative;
+  z-index: 1;
+  align-self: flex-start;
+}
+
+.home-feed-head {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+}
+
+.home-has-feed-head .ration-diary-toolbar > div:first-child {
+  display: none;
 }

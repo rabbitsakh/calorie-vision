@@ -109,6 +109,18 @@ function pairs(theme: Record<string, string>, mode: Theme): Pair[] {
     graphic("accent-fat-fill/card", "--accent-fat-fill", "--card"),
     graphic("accent-carbs-fill/card", "--accent-carbs-fill", "--card"),
     graphic("accent-water-fill/card", "--accent-water-fill", "--card"),
+    graphic("accent-streak-tone/hero-to", "--accent-streak-tone", "--hero-to"),
+    graphic("accent-streak-tone/hero-from", "--accent-streak-tone", "--hero-from"),
+    text("on-accent/accent-water-button", "--on-accent", "--accent-water-button"),
+    {
+      name: "on-hero/macro-tile",
+      fg: token(theme, "--on-hero"),
+      bg: compositeOver(
+        compositeOver(compositeOver(token(theme, "--hero-to"), token(theme, "--hero-scrim")), token(theme, "--hero-scrim")),
+        "rgba(255,255,255,0.16)",
+      ),
+      min: 4.5,
+    },
   );
   return list;
 }

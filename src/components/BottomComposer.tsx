@@ -14,6 +14,8 @@ import { withDateQuery } from "@/lib/use-selected-date";
 type Props = {
   date?: string;
   disabled?: boolean;
+  /** Камера живёт в центре таб-бара. В композере остаётся текст и «+». */
+  hideCamera?: boolean;
 };
 
 const ICON = {
@@ -32,7 +34,7 @@ const ICON = {
  * Hybrid H1/H2 — camera-first dock above the tabs (thumb zone on the right).
  * Sparkle → full AI chat; text → «проверь и запиши»; barcode / + / voice beside.
  */
-export function BottomComposer({ date, disabled = false }: Props) {
+export function BottomComposer({ date, disabled = false, hideCamera = false }: Props) {
   const [text, setText] = useState("");
   const [online, setOnline] = useState(true);
   const [sheetText, setSheetText] = useState<string | null>(null);
@@ -107,18 +109,20 @@ export function BottomComposer({ date, disabled = false }: Props) {
                 <path d="M12 5v14M5 12h14" />
               </svg>
             </button>
-            <button
-              type="button"
-              className="bottom-composer-btn bottom-composer-btn--camera"
-              aria-label="Сфоткать еду"
-              disabled={disabled}
-              onClick={() => requestOpenFoodCamera()}
-            >
-              <svg {...ICON} width={22} height={22} strokeWidth={2.2}>
-                <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
-                <circle cx="12" cy="13" r="3" />
-              </svg>
-            </button>
+            {hideCamera ? null : (
+              <button
+                type="button"
+                className="bottom-composer-btn bottom-composer-btn--camera"
+                aria-label="Сфоткать еду"
+                disabled={disabled}
+                onClick={() => requestOpenFoodCamera()}
+              >
+                <svg {...ICON} width={22} height={22} strokeWidth={2.2}>
+                  <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
+                  <circle cx="12" cy="13" r="3" />
+                </svg>
+              </button>
+            )}
           </>
         )}
       </form>
