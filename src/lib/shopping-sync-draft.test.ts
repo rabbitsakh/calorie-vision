@@ -44,7 +44,8 @@ test("shopping sync dirty counts as one draft and notifies", () => {
   markShoppingSyncDirty();
   assert.equal(isShoppingSyncDirty(), true);
   assert.equal(countShoppingSyncDrafts(), 1);
-  assert.equal(map.get(SHOPPING_SYNC_DIRTY_KEY), "1");
+  assert.equal(map.get(SHOPPING_SYNC_DIRTY_KEY) ?? null, null);
+  assert.match(map.get("cv-outbox-v1") ?? "", /shopping-sync/);
   assert.equal(ticks, 1);
   clearShoppingSyncDirty();
   assert.equal(countShoppingSyncDrafts(), 0);

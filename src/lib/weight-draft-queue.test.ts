@@ -37,7 +37,8 @@ test("enqueueWeightDraft and removeWeightDraft", () => {
   });
   assert.equal(countWeightDrafts(), 1);
   assert.equal(listWeightDrafts()[0]?.weightKg, 72.5);
-  assert.ok(localStorage.getItem(WEIGHT_DRAFT_QUEUE_KEY));
+  assert.match(localStorage.getItem("cv-outbox-v1") ?? "", /failed-weight/);
+  assert.equal(localStorage.getItem(WEIGHT_DRAFT_QUEUE_KEY), null);
   removeWeightDraft(id);
   assert.equal(countWeightDrafts(), 0);
 });

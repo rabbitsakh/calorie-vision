@@ -29,14 +29,9 @@ import { buildAssistantDayVoice } from "@/lib/assistant-day-voice";
 import {
   countAssistantApplyQueue,
   enqueueAssistantApply,
-  listAssistantApplyQueue,
-  removeAssistantApply,
   subscribeAssistantApplyQueue,
 } from "@/lib/assistant-apply-queue";
-import {
-  clearOfflineQueueFlushError,
-  markOfflineQueueFlushError,
-} from "@/lib/offline-queue-flush-errors";
+import { flushOutbox } from "@/lib/outbox/flush";
 import {
   userWantsGymEdit,
   userWantsRepeatWorkout,
@@ -1295,44 +1290,14 @@ export function AssistantChat() {
   /** Wave A6 — flush queued photo/meals/routine applies when online. */
   const flushApplyQueue = useCallback(async () => {
     if (!online || flushingApply.current) return;
-    const items = listAssistantApplyQueue();
-    if (items.length === 0) return;
+    const before = countAssistantApplyQueue();
+    if (before === 0) return;
     flushingApply.current = true;
     try {
-      for (const item of items) {
-        try {
-          const resp = await fetch(withBasePath("/api/assistant/apply"), {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(item.body),
-          });
-          if (!resp.ok) {
-            // T8 — surface «Ошибка» in OfflineQueueSheet instead of silent stall.
-            markOfflineQueueFlushError(item.id);
-            continue;
-          }
-          clearOfflineQueueFlushError(item.id);
-          removeAssistantApply(item.id);
-          if (
-            item.kind === "photo" ||
-            item.kind === "meals" ||
-            item.kind === "patchMeals" ||
-            item.kind === "deleteMeals"
-          ) {
-            notifyFoodSaved();
-          }
-          if (item.kind === "water") notifyWaterLogged();
-          showFlash(
-            item.kind === "photo" || item.kind === "meals"
-              ? "Офлайн-очередь: добавил в рацион"
-              : item.kind === "water"
-                ? "Офлайн-очередь: вода записана"
-                : "Офлайн-очередь: план зала",
-          );
-          void refreshSnapshot(date);
-        } catch {
-          // keep item for next online
-        }
+      await flushOutbox({ manual: true });
+      if (countAssistantApplyQueue() < before) {
+        showFlash("Офлайн-очередь отправлена");
+        void refreshSnapshot(date);
       }
     } finally {
       flushingApply.current = false;

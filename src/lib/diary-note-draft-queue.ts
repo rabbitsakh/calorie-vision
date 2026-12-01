@@ -3,6 +3,7 @@
  */
 
 import { applyOptimisticDiaryMood } from "@/lib/ration-day-cache-optimistic";
+import { readLegacy, writeLegacy } from "@/lib/outbox/legacy";
 
 export const DIARY_NOTE_DRAFT_QUEUE_KEY = "cv-diary-note-draft-queue-v1";
 
@@ -36,39 +37,24 @@ function notify(): void {
   }
 }
 
+function isDiaryNoteDraft(item: unknown): item is DiaryNoteDraftItem {
+  if (item == null || typeof item !== "object") return false;
+  const row = item as DiaryNoteDraftItem;
+  return (
+    typeof row.id === "string" &&
+    row.kind === "failed-diary-note" &&
+    typeof row.date === "string" &&
+    typeof row.note === "string"
+  );
+}
+
 function readQueue(): DiaryNoteDraftItem[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = localStorage.getItem(DIARY_NOTE_DRAFT_QUEUE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw) as unknown;
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (item): item is DiaryNoteDraftItem =>
-        item != null &&
-        typeof item === "object" &&
-        typeof (item as DiaryNoteDraftItem).id === "string" &&
-        (item as DiaryNoteDraftItem).kind === "failed-diary-note" &&
-        typeof (item as DiaryNoteDraftItem).date === "string" &&
-        typeof (item as DiaryNoteDraftItem).note === "string",
-    );
-  } catch {
-    return [];
-  }
+  return readLegacy("diary-note", DIARY_NOTE_DRAFT_QUEUE_KEY, isDiaryNoteDraft);
 }
 
 function writeQueue(items: DiaryNoteDraftItem[]): void {
-  if (typeof window === "undefined") return;
-  try {
-    if (items.length === 0) {
-      localStorage.removeItem(DIARY_NOTE_DRAFT_QUEUE_KEY);
-    } else {
-      localStorage.setItem(DIARY_NOTE_DRAFT_QUEUE_KEY, JSON.stringify(items.slice(-20)));
-    }
-    notify();
-  } catch {
-    // quota / private mode
-  }
+  writeLegacy("diary-note", DIARY_NOTE_DRAFT_QUEUE_KEY, items, 20);
+  notify();
 }
 
 export function listDiaryNoteDrafts(): DiaryNoteDraftItem[] {

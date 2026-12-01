@@ -1,4 +1,5 @@
 import { applyOptimisticWater } from "@/lib/ration-day-cache-optimistic";
+import { readLegacy, writeLegacy } from "@/lib/outbox/legacy";
 import { newClientRequestId, normalizeClientRequestId } from "@/lib/meal-request-id";
 
 export const WATER_DRAFT_QUEUE_KEY = "cv-water-draft-queue-v1";
@@ -33,39 +34,24 @@ function notify(): void {
   }
 }
 
+function isWaterDraft(item: unknown): item is WaterDraftItem {
+  if (item == null || typeof item !== "object") return false;
+  const row = item as WaterDraftItem;
+  return (
+    typeof row.id === "string" &&
+    row.kind === "failed-water" &&
+    typeof row.selectedDate === "string" &&
+    typeof row.ml === "number"
+  );
+}
+
 function readQueue(): WaterDraftItem[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = localStorage.getItem(WATER_DRAFT_QUEUE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw) as unknown;
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (item): item is WaterDraftItem =>
-        item != null &&
-        typeof item === "object" &&
-        typeof (item as WaterDraftItem).id === "string" &&
-        (item as WaterDraftItem).kind === "failed-water" &&
-        typeof (item as WaterDraftItem).selectedDate === "string" &&
-        typeof (item as WaterDraftItem).ml === "number",
-    );
-  } catch {
-    return [];
-  }
+  return readLegacy("water", WATER_DRAFT_QUEUE_KEY, isWaterDraft);
 }
 
 function writeQueue(items: WaterDraftItem[]): void {
-  if (typeof window === "undefined") return;
-  try {
-    if (items.length === 0) {
-      localStorage.removeItem(WATER_DRAFT_QUEUE_KEY);
-    } else {
-      localStorage.setItem(WATER_DRAFT_QUEUE_KEY, JSON.stringify(items.slice(-40)));
-    }
-    notify();
-  } catch {
-    // quota / private mode
-  }
+  writeLegacy("water", WATER_DRAFT_QUEUE_KEY, items, 40);
+  notify();
 }
 
 export function listWaterDrafts(): WaterDraftItem[] {

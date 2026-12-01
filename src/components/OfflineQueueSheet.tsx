@@ -65,6 +65,7 @@ import {
   hasOfflineQueueFlushError,
   subscribeOfflineQueueFlushErrors,
 } from "@/lib/offline-queue-flush-errors";
+import { loadOps, subscribeOutbox } from "@/lib/outbox/store";
 import {
   formatWeightKeepCta,
   formatWeightReplaceCta,
@@ -166,7 +167,8 @@ function statusPill(status: QueueRowStatus, flushing: boolean): { label: string;
 }
 
 function rowStatus(id: string, base: "waiting" | "local"): QueueRowStatus {
-  return hasOfflineQueueFlushError(id) ? "error" : base;
+  const terminal = loadOps().some((row) => row.id === id && row.terminal);
+  return hasOfflineQueueFlushError(id) || terminal ? "error" : base;
 }
 
 type Props = {
@@ -398,6 +400,7 @@ export function OfflineQueueSheet({ flushing, onClose, onFlush, onChanged }: Pro
       subscribeAssistantApplyQueue(bump),
       subscribeRewardsDraftQueue(bump),
       subscribeOfflineQueueFlushErrors(bump),
+      subscribeOutbox(bump),
     ];
     return () => {
       for (const u of unsubs) u();
