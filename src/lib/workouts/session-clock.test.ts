@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
+import { OPEN_SESSION_IDLE_GRACE_SEC, sessionBillableElapsedSec } from "../day-facts.ts";
 import {
   applyPause,
   applyResume,
   formatSessionClock,
+  liveWorkoutElapsedLabel,
   normalizeSessionClockTimes,
   sessionClockStatus,
   sessionElapsedSec,
@@ -101,5 +104,66 @@ describe("pause/resume + format", () => {
     );
     const p = applyPause({ startedAt: new Date(), endedAt: null, pausedAt: null, pausedMs: 0 }, now);
     assert.ok(p.pausedAt);
+  });
+});
+
+describe("живые часы на экране", () => {
+  const started = Date.parse("2026-11-30T18:00:00.000Z");
+  const running = {
+    startedAt: new Date(started),
+    endedAt: null,
+    pausedAt: null,
+    pausedMs: 0,
+  };
+
+  it("после 30:00 идёт дальше, расход при старом подходе — нет", () => {
+    const session = {
+      ...running,
+      exercises: [{ sets: [{ completed: true, createdAt: new Date(started) }] }],
+    };
+    let now = started;
+    for (let sec = 0; sec < 30 * 60; sec += 1) now += 1000;
+    assert.equal(liveWorkoutElapsedLabel(running, now), "30:00");
+    now += 1000;
+    assert.equal(liveWorkoutElapsedLabel(running, now), "30:01");
+    now = started + 45 * 60 * 1000;
+    assert.equal(liveWorkoutElapsedLabel(running, now), "45:00");
+    assert.equal(sessionBillableElapsedSec(session, now), OPEN_SESSION_IDLE_GRACE_SEC);
+    assert.equal(formatSessionClock(sessionBillableElapsedSec(session, now)), "30:00");
+  });
+
+  it("пауза вычитается и после получаса", () => {
+    const now = started + 50 * 60 * 1000;
+    assert.equal(
+      liveWorkoutElapsedLabel({ ...running, pausedMs: 5 * 60 * 1000 }, now),
+      "45:00",
+    );
+    assert.equal(
+      liveWorkoutElapsedLabel(
+        { ...running, pausedAt: new Date(started + 12 * 60 * 1000) },
+        now,
+      ),
+      "12:00",
+    );
+  });
+
+  it("фейковые таймеры: прыжок как после блокировки экрана", (t) => {
+    t.mock.timers.enable({ apis: ["Date"], now: started });
+    try {
+      assert.equal(liveWorkoutElapsedLabel(running), "00:00");
+      t.mock.timers.tick(20_000);
+      assert.equal(liveWorkoutElapsedLabel(running), "00:20");
+      // Интервал в фоне не тикал — на экране сразу фактическое время.
+      t.mock.timers.tick(45 * 60 * 1000);
+      assert.equal(liveWorkoutElapsedLabel(running), "45:20");
+    } finally {
+      t.mock.timers.reset();
+    }
+  });
+
+  it("экран тренировки берёт часы от старта, не из расхода", () => {
+    const view = readFileSync(new URL("../../components/WorkoutsView.tsx", import.meta.url), "utf8");
+    assert.match(view, /liveWorkoutElapsedLabel\(/);
+    assert.equal(view.includes("sessionBillableElapsedSec"), false);
   });
 });

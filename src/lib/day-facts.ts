@@ -73,6 +73,7 @@ export function setLoggedAtMs(session: BillableSession | null | undefined): numb
  * Сессия с концом — ровно интервал часов, не дольше суток.
  * Сессия без конца — живые часы, пока подходы свежие.
  * Если последний подход давно, хвост до «сейчас» не добавляем: это и давало тысячи ккал «за зал».
+ * Часы на экране так не считать: там liveWorkoutElapsedLabel, без этого потолка.
  */
 export function billableElapsedSec(
   clock: BillableSession,

@@ -51,6 +51,16 @@ export function formatSessionClock(totalSec: number): string {
   return `${m.toString().padStart(2, "0")}:${sec.toString().padStart(2, "0")}`;
 }
 
+/**
+ * Подпись живых часов на экране тренировки.
+ * Это Date.now() − startedAt минус паузы. Потолок «30 минут после подхода»
+ * сюда не входит: он только у расхода (billableElapsedSec).
+ * `nowMs` по умолчанию Date.now(), в тестах — фейковые часы.
+ */
+export function liveWorkoutElapsedLabel(clock: SessionClock, nowMs = Date.now()): string {
+  return formatSessionClock(sessionElapsedSec(clock, nowMs));
+}
+
 export type ClockStatus = "idle" | "running" | "paused" | "finished";
 
 export function sessionClockStatus(clock: SessionClock): ClockStatus {
