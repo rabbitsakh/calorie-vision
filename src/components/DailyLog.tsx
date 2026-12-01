@@ -12,6 +12,7 @@ import { DailyLogEmpty } from "@/components/DailyLogEmpty";
 import { DiarySticker } from "@/components/DiarySticker";
 import { DietTargets } from "@/components/DietTargets";
 import { useOptionalRationDay } from "@/components/RationDayProvider";
+import { announce, cancelledMessage } from "@/lib/live-announce";
 import { nextUndoDeadline } from "@/lib/undo-deadline";
 import { FlameIcon } from "@/components/StreakIcon";
 import type { DayMealsResponse, MealEntry } from "@/types";
@@ -696,6 +697,7 @@ export function DailyLog({
       return prev.filter((item) => item.key !== slotKey);
     });
     if (!slot) return;
+    announce(cancelledMessage());
     for (const id of slot.ids) {
       tombstoneMealIdsRef.current.delete(id);
     }
@@ -976,13 +978,13 @@ export function DailyLog({
 
           {!compact ? (
             <div className="rounded-2xl bg-[var(--accent)] px-4 py-3 text-white">
-              <div className="text-[10px] uppercase tracking-wide text-[var(--on-ink)]">Итого за день</div>
+              <div className="text-[length:var(--type-caption-size)] uppercase tracking-wide text-[var(--on-ink)]">Итого за день</div>
               <div className="text-2xl font-bold">{totals.calories} ккал</div>
-              <div className="text-[11px] text-[var(--on-ink)]">
+              <div className="text-[length:var(--type-caption-size)] text-[var(--on-ink)]">
                 Б {totals.protein} · Ж {totals.fat} · У {totals.carbs}
               </div>
               {(totals.fiber > 0 || totals.sugar > 0) ? (
-                <div className="mt-0.5 text-[11px] text-[var(--on-ink)]/90">
+                <div className="mt-0.5 text-[length:var(--type-caption-size)] text-[var(--on-ink)]/90">
                   {totals.fiber > 0 ? `Клетч. ${totals.fiber}` : null}
                   {totals.fiber > 0 && totals.sugar > 0 ? " · " : null}
                   {totals.sugar > 0 ? `Сахар ${totals.sugar}` : null}
@@ -1055,7 +1057,7 @@ export function DailyLog({
                           const over = used > alloc;
                           return (
                             <div key={b.label} className="flex flex-col gap-0.5">
-                              <div className="flex justify-between text-[11px]">
+                              <div className="flex justify-between text-[length:var(--type-caption-size)]">
                                 <span className="font-medium text-[var(--muted-strong)]">{b.label}</span>
                                 <span className={over ? "text-rose-600" : "text-[var(--muted)]"}>{used}/{alloc}</span>
                               </div>

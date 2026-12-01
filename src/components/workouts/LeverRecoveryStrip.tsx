@@ -30,7 +30,7 @@ export function LeverRecoveryStrip({ className = "" }: { className?: string }) {
         return (
           <span
             key={`${entry.name}-${entry.recovery}`}
-            className="inline-flex max-w-full items-center gap-1 rounded-lg border border-[var(--border-quiet)] bg-[var(--accent-soft)]/70 px-2 py-1 text-[11px] font-semibold text-[var(--accent-ink)]"
+            className="inline-flex max-w-full items-center gap-1 rounded-lg border border-[var(--border-quiet)] bg-[var(--accent-soft)]/70 px-2 py-1 text-[length:var(--type-caption-size)] font-semibold text-[var(--accent-ink)]"
             title={line}
           >
             <span className="truncate">{line}</span>

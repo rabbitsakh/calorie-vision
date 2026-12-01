@@ -1,0 +1,96 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { withBasePath } from "@/lib/paths";
+import {
+  readStoredHaptics,
+  readStoredReduceMotion,
+  readStoredTheme,
+  writeStoredHaptics,
+  writeStoredTheme,
+  type ThemeChoice,
+} from "@/lib/ui-prefs";
+import { applyUiChrome } from "@/components/ThemeSync";
+
+const THEMES: { id: ThemeChoice; label: string }[] = [
+  { id: "system", label: "Системная" },
+  { id: "light", label: "Светлая" },
+  { id: "dark", label: "Тёмная" },
+];
+
+async function pushPrefs(patch: { theme?: ThemeChoice; haptics?: boolean; reduceMotion?: boolean }) {
+  try {
+    await fetch(withBasePath("/api/ui-prefs"), {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(patch),
+    });
+  } catch {
+    // локально уже применено
+  }
+}
+
+export function UiPreferences() {
+  const [theme, setTheme] = useState<ThemeChoice>("system");
+  const [haptics, setHaptics] = useState(true);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    setTheme(readStoredTheme() ?? "system");
+    setHaptics(readStoredHaptics() !== false);
+    setReady(true);
+  }, []);
+
+  function chooseTheme(next: ThemeChoice) {
+    setTheme(next);
+    writeStoredTheme(next);
+    applyUiChrome(next, readStoredReduceMotion() === true);
+    void pushPrefs({ theme: next });
+  }
+
+  function chooseHaptics(next: boolean) {
+    setHaptics(next);
+    writeStoredHaptics(next);
+    void pushPrefs({ haptics: next });
+  }
+
+  return (
+    <section className="profile-settings__nested p-4 md:p-5">
+      <h2 className="text-base font-semibold text-[var(--foreground)]">Оформление</h2>
+      <p className="mt-1 text-sm text-[var(--muted)]">Тема экрана и короткий отклик на действия.</p>
+      <div className="mt-4 grid grid-cols-3 gap-2" role="group" aria-label="Тема">
+        {THEMES.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            className={`min-h-11 rounded-2xl px-2 text-sm font-semibold ${
+              theme === item.id
+                ? "bg-[var(--accent-fill)] text-[var(--on-accent)]"
+                : "bg-[var(--surface-mist)] text-[var(--foreground)]"
+            }`}
+            aria-pressed={theme === item.id}
+            disabled={!ready}
+            onClick={() => chooseTheme(item.id)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+      <label className="mt-4 flex min-h-11 cursor-pointer items-center gap-3">
+        <input
+          type="checkbox"
+          className="h-5 w-5 rounded border-[var(--border-quiet)] text-[var(--accent)]"
+          checked={haptics}
+          disabled={!ready}
+          onChange={(event) => chooseHaptics(event.target.checked)}
+        />
+        <span>
+          <span className="block text-sm font-medium text-[var(--foreground)]">Вибрация</span>
+          <span className="mt-0.5 block text-xs text-[var(--muted)]">
+            Короткий отклик при сохранении. На iPhone в браузере его нет.
+          </span>
+        </span>
+      </label>
+    </section>
+  );
+}

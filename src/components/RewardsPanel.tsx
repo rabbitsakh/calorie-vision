@@ -236,21 +236,21 @@ export function RewardsPanel() {
           Пока пусто. Закройте день или недельный челлендж — первая награда из сундука появится
           здесь. Без сетки «???» и фильтров, пока нечего надеть.
         </p>
-        <p className="mt-3 text-[10px] font-semibold uppercase tracking-wide text-[var(--accent-ink)]">
+        <p className="mt-3 text-[length:var(--type-caption-size)] font-semibold uppercase tracking-wide text-[var(--accent-ink)]">
           Когда открывается
         </p>
         <ul className="mt-1.5 flex flex-wrap gap-1.5" aria-label="Когда открываются сундуки">
           {CHEST_SOURCE_ORDER.map((source) => (
             <li
               key={source}
-              className="rounded-md bg-white/70 px-2 py-0.5 text-[10px] font-semibold text-[var(--muted-strong)]"
+              className="rounded-md bg-white/70 px-2 py-0.5 text-[length:var(--type-caption-size)] font-semibold text-[var(--muted-strong)]"
             >
               {CHEST_SOURCE_LABELS[source]}
             </li>
           ))}
         </ul>
         <div className="mt-3 rounded-xl border border-[var(--border-quiet)] bg-white/60 px-3 py-2.5">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--accent-ink)]">
+          <p className="text-[length:var(--type-caption-size)] font-semibold uppercase tracking-wide text-[var(--accent-ink)]">
             Сейчас на вас
           </p>
           <p className="mt-1 text-xs text-[var(--muted-strong)]">
@@ -290,7 +290,7 @@ export function RewardsPanel() {
         {CHEST_SOURCE_ORDER.map((source) => (
           <li
             key={source}
-            className="rounded-md bg-[var(--surface-mist)] px-2 py-0.5 text-[10px] font-semibold text-[var(--muted-strong)]"
+            className="rounded-md bg-[var(--surface-mist)] px-2 py-0.5 text-[length:var(--type-caption-size)] font-semibold text-[var(--muted-strong)]"
           >
             {CHEST_SOURCE_LABELS[source]}
           </li>
@@ -299,7 +299,7 @@ export function RewardsPanel() {
 
       {/* R11 — live wear preview */}
       <div className="mb-3 rounded-xl border border-[var(--border-quiet)] bg-[var(--accent-soft)]/50 px-3 py-2.5">
-        <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--accent-ink)]">
+        <p className="text-[length:var(--type-caption-size)] font-semibold uppercase tracking-wide text-[var(--accent-ink)]">
           Сейчас на вас
         </p>
         {hasWear ? (
@@ -429,7 +429,7 @@ export function RewardsPanel() {
                           />
                         </div>
                       ) : null}
-                      <p className="text-[10px] font-semibold uppercase tracking-wide opacity-80">
+                      <p className="text-[length:var(--type-caption-size)] font-semibold uppercase tracking-wide opacity-80">
                         {reward.rarityLabel}
                         {reward.metaOnly ? " · мета" : ""}
                       </p>

@@ -59,7 +59,7 @@ export function ProgressHintsRow({ refreshKey }: ProgressHintsProps) {
           href={withBasePath("/profile#rewards")}
           className="rounded-xl border border-[var(--border-quiet)] bg-[var(--accent-soft)]/40 px-3 py-2 text-left hover:border-[var(--accent)]/30"
         >
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--accent)]">Значок</p>
+          <p className="text-[length:var(--type-caption-size)] font-semibold uppercase tracking-wide text-[var(--accent)]">Значок</p>
           <p className="truncate text-sm font-medium text-[var(--accent-ink)]">{badge.title}</p>
           <p className="mt-0.5 text-xs tabular-nums text-[var(--accent-ink)]">
             {badge.current}/{badge.target}
@@ -71,7 +71,7 @@ export function ProgressHintsRow({ refreshKey }: ProgressHintsProps) {
           href={withBasePath("/profile#rewards")}
           className="rounded-xl border border-amber-100 bg-amber-50/70 px-3 py-2 text-left hover:border-amber-200"
         >
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-amber-800">Мета</p>
+          <p className="text-[length:var(--type-caption-size)] font-semibold uppercase tracking-wide text-amber-800">Мета</p>
           <p className="truncate text-sm font-medium text-amber-950">{meta.label}</p>
           <p className="mt-0.5 text-xs tabular-nums text-amber-900">
             {meta.current}/{meta.target}

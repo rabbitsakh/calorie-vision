@@ -204,7 +204,7 @@ function WeightLineChart({ days, period }: { days: StatsDay[]; period: "week" | 
               <polyline
                 points={svgPoints}
                 fill="none"
-                stroke="#bae6fd"
+                stroke="var(--chart-weight-track)"
                 strokeWidth="1.5"
                 vectorEffect="non-scaling-stroke"
                 strokeLinejoin="round"
@@ -215,7 +215,7 @@ function WeightLineChart({ days, period }: { days: StatsDay[]; period: "week" | 
                 <polyline
                   points={avgPoints.map((p) => `${xPct(p.index)},${yPct(p.avg)}`).join(" ")}
                   fill="none"
-                  stroke="#0284c7"
+                  stroke="var(--chart-weight)"
                   strokeWidth="2.5"
                   vectorEffect="non-scaling-stroke"
                   strokeLinejoin="round"
@@ -243,7 +243,7 @@ function WeightLineChart({ days, period }: { days: StatsDay[]; period: "week" | 
                   />
                   {showLabel ? (
                     <span
-                      className="absolute z-10 whitespace-nowrap rounded bg-white/95 px-0.5 text-center text-[10px] font-semibold leading-none text-[var(--muted-strong)] shadow-sm sm:text-xs"
+                      className="absolute z-10 whitespace-nowrap rounded bg-white/95 px-0.5 text-center text-[length:var(--type-caption-size)] font-semibold leading-none text-[var(--muted-strong)] shadow-sm sm:text-xs"
                       style={{
                         ...(labelBelow
                           ? { top: "14px" }
@@ -273,7 +273,7 @@ function WeightLineChart({ days, period }: { days: StatsDay[]; period: "week" | 
                   className="flex h-4 min-w-0 flex-1 shrink-0 items-center justify-center overflow-hidden"
                 >
                   {show ? (
-                    <span className="block w-full truncate text-center text-[10px] font-medium leading-none text-[var(--muted)] sm:text-xs">
+                    <span className="block w-full truncate text-center text-[length:var(--type-caption-size)] font-medium leading-none text-[var(--muted)] sm:text-xs">
                       {formatAxisDate(day.date, compactAxis && index !== 0 && index !== days.length - 1)}
                     </span>
                   ) : null}
@@ -347,7 +347,7 @@ function MacroChart({
               </div>
               <div className="flex h-4 w-full shrink-0 items-center justify-center">
                 {show ? (
-                  <span className="block w-full truncate text-center text-[10px] font-medium leading-none text-[var(--muted)] sm:text-xs">
+                  <span className="block w-full truncate text-center text-[length:var(--type-caption-size)] font-medium leading-none text-[var(--muted)] sm:text-xs">
                     {formatAxisDate(day.date, compactAxis && index !== 0 && index !== days.length - 1)}
                   </span>
                 ) : null}
@@ -386,7 +386,7 @@ function TimingChart({ hourlyCalories }: { hourlyCalories: number[] }) {
             {/* Fixed label slot so labeled columns don't lift bars (was items-end + uneven label height). */}
             <div className="flex h-4 w-full shrink-0 items-center justify-center">
               {show ? (
-                <span className="truncate text-[10px] font-medium leading-none text-[var(--muted)] sm:text-xs">
+                <span className="truncate text-[length:var(--type-caption-size)] font-medium leading-none text-[var(--muted)] sm:text-xs">
                   {LABELS[Math.floor(hour / 4)]}
                 </span>
               ) : null}
@@ -422,7 +422,7 @@ function MonthHeatmap({
         title="Календарь калорий"
         under={`Дни относительно цели${calorieTarget ? ` (${calorieTarget} ккал)` : ""}. Нажмите день, чтобы открыть рацион.`}
       />
-      <div className="mt-4 grid grid-cols-7 gap-1 text-center text-[10px] font-medium uppercase tracking-wide text-[var(--muted)] sm:text-xs">
+      <div className="mt-4 grid grid-cols-7 gap-1 text-center text-[length:var(--type-caption-size)] font-medium uppercase tracking-wide text-[var(--muted)] sm:text-xs">
         {weekdays.map((d) => (
           <div key={d}>{d}</div>
         ))}
@@ -783,7 +783,7 @@ export function StatsView({ endDate }: StatsViewProps) {
           {gymSignal && gymSignal.sessionCount > 0 ? (
             <section className="stats-chart-block">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--muted)]">
+                <p className="text-[length:var(--type-caption-size)] font-semibold uppercase tracking-wide text-[var(--muted)]">
                   Зал за период
                 </p>
                 <Link

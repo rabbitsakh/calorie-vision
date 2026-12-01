@@ -152,7 +152,7 @@ function RepeatAlternatives({
   if (!items.length) return null;
   return (
     <div className="mt-2 space-y-1">
-      <p className="text-[11px] font-medium text-[var(--muted)]">Или другую:</p>
+      <p className="text-[length:var(--type-caption-size)] font-medium text-[var(--muted)]">Или другую:</p>
       <ul className="flex flex-col gap-1">
         {items.map((r) => (
           <li key={r.id}>
@@ -658,7 +658,7 @@ export function WorkoutWeekPlan({
                             <span className="min-w-0">
                               <span className="gym-today-session__title block">
                                 {r.planLabel ? (
-                                  <span className="mr-1.5 rounded bg-[var(--accent)] px-1.5 py-0.5 text-[10px] text-white">
+                                  <span className="mr-1.5 rounded bg-[var(--accent)] px-1.5 py-0.5 text-[length:var(--type-caption-size)] text-white">
                                     {r.planLabel}
                                   </span>
                                 ) : null}
@@ -719,7 +719,7 @@ export function WorkoutWeekPlan({
                     <p className="gym-today-session__title">
                       {s.muscleLabels.join(" · ") || "Тренировка"}
                       {(s.prCount ?? 0) > 0 ? (
-                        <span className="ml-2 inline-flex rounded-md bg-[var(--accent-soft)] px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--accent-ink)]">
+                        <span className="ml-2 inline-flex rounded-md bg-[var(--accent-soft)] px-1.5 py-0.5 text-[length:var(--type-caption-size)] font-bold uppercase tracking-wide text-[var(--accent-ink)]">
                           {s.prCount === 1 ? "1 рекорд" : `${s.prCount} рекорда`}
                         </span>
                       ) : null}

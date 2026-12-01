@@ -104,10 +104,10 @@ export function GymCollectionWear({
   const phraseClass = stage
     ? size === "lg"
       ? "text-sm font-medium leading-snug text-white/90"
-      : "max-w-[9rem] truncate text-[11px] font-semibold text-white/85"
+      : "max-w-[9rem] truncate text-[length:var(--type-caption-size)] font-semibold text-white/85"
     : size === "lg"
       ? "text-sm font-medium leading-snug text-[var(--accent-ink)]"
-      : "max-w-[9rem] truncate text-[11px] font-semibold text-[var(--accent-ink)]";
+      : "max-w-[9rem] truncate text-[length:var(--type-caption-size)] font-semibold text-[var(--accent-ink)]";
   const badgeWash = stage
     ? "bg-white/15 shadow-sm ring-1 ring-white/20"
     : "bg-[var(--accent-soft)] shadow-sm";

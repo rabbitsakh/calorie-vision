@@ -501,7 +501,7 @@ function Ring({ pct }: { pct: number }) {
   return (
     <span className="moment-ring" aria-label={`${pct}% цели`}>
       <svg width={size} height={size} aria-hidden>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#ece9e2" strokeWidth={stroke} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--border-quiet)" strokeWidth={stroke} />
         <circle
           cx={size / 2}
           cy={size / 2}
@@ -523,7 +523,7 @@ function Ring({ pct }: { pct: number }) {
 
 function CheckIcon() {
   return (
-    <svg aria-hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
+    <svg aria-hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--on-accent)" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M5 12l5 5L20 7" />
     </svg>
   );

@@ -243,7 +243,7 @@ export function WorkoutProgramsPanel({ existingNames, busy, onSaveDrafts, onStar
         </button>
         {preview ? (
           <div className="mt-3 rounded-xl bg-[var(--accent-soft)] px-3 py-2.5">
-            <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--accent-ink)]">
+            <p className="text-[length:var(--type-caption-size)] font-bold uppercase tracking-wide text-[var(--accent-ink)]">
               {preview.source === "ai" ? "Ответ ИИ" : "Запасной шаблон"}
             </p>
             <p className="mt-1 font-semibold">{preview.title}</p>

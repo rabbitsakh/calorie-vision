@@ -327,7 +327,7 @@ export function InlineEdit({
                 <button
                   key={grams}
                   type="button"
-                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition-colors ${
+                  className={`rounded-full px-2.5 py-0.5 text-[length:var(--type-caption-size)] font-semibold transition-colors ${
                     Number(portionGrams) === grams
                       ? "bg-[var(--accent)] text-white"
                       : "bg-white text-[var(--muted-strong)] ring-1 ring-[var(--border-quiet)] hover:bg-[var(--surface-mist)]"
@@ -340,7 +340,7 @@ export function InlineEdit({
             </div>
           ) : null}
           {canScalePortion ? (
-            <p className="mt-1 text-[11px] text-[var(--muted)]">Ккал и БЖУ пересчитаются от исходной порции</p>
+            <p className="mt-1 text-[length:var(--type-caption-size)] text-[var(--muted)]">Ккал и БЖУ пересчитаются от исходной порции</p>
           ) : null}
         </div>
         <div className="field">

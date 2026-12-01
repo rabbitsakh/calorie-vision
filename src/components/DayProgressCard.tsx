@@ -2,8 +2,8 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
-import { createPortal } from "react-dom";
+import { useCallback, useRef, useState, type ReactNode, type RefObject } from "react";
+import { Sheet } from "@/components/ds/ui";
 import { useRationDay } from "@/components/RationDayProvider";
 import { computeDailyQuests } from "@/lib/daily-quests";
 import { pluralDays } from "@/lib/russian-text";
@@ -90,84 +90,15 @@ export function DayProgressSheet({
   title?: string;
   children: ReactNode;
 }) {
-  const panelRef = useRef<HTMLDivElement>(null);
-  const closeRef = useRef<HTMLButtonElement>(null);
-  const drag = useRef({ y: 0, active: false });
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => setMounted(true), []);
-
-  useEffect(() => {
-    if (!open) return;
-    const opener = openerRef.current;
-    closeRef.current?.focus();
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      event.preventDefault();
-      onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = previous;
-      if (opener && document.contains(opener)) opener.focus();
-    };
-  }, [open, onClose, openerRef]);
-
-  if (!open || !mounted) return null;
-
-  const finishDrag = (clientY: number) => {
-    if (!drag.current.active || !panelRef.current) return;
-    const dy = clientY - drag.current.y;
-    drag.current.active = false;
-    panelRef.current.style.transform = "";
-    if (dy > 72) onClose();
-  };
-
-  return createPortal(
-    <div
-      className="day-progress-sheet"
-      role="presentation"
-      onClick={onClose}
+  return (
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title={title}
+      restoreFocusRef={openerRef}
     >
-      <div
-        ref={panelRef}
-        className="day-progress-sheet__panel"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="day-progress-title"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <button
-          type="button"
-          className="day-progress-sheet__handle"
-          aria-label="Закрыть лист"
-          onPointerDown={(event) => {
-            drag.current = { y: event.clientY, active: true };
-            event.currentTarget.setPointerCapture(event.pointerId);
-          }}
-          onPointerMove={(event) => {
-            if (!drag.current.active || !panelRef.current) return;
-            const dy = Math.max(0, event.clientY - drag.current.y);
-            panelRef.current.style.transform = `translateY(${dy}px)`;
-          }}
-          onPointerUp={(event) => finishDrag(event.clientY)}
-          onPointerCancel={(event) => finishDrag(event.clientY)}
-        >
-          <span className="day-progress-sheet__grip" />
-        </button>
-        <div className="day-progress-sheet__head">
-          <h2 id="day-progress-title">{title}</h2>
-          <button ref={closeRef} type="button" className="btn-quiet" onClick={onClose}>
-            Закрыть
-          </button>
-        </div>
-        <div className="day-progress-sheet__body">{children}</div>
-      </div>
-    </div>,
-    document.documentElement,
+      {children}
+    </Sheet>
   );
 }
 

@@ -18,7 +18,7 @@ export function AllergenHint({
   const hits = matchAllergensInText(text, allergens);
   if (hits.length === 0) return null;
   return (
-    <p className="mt-0.5 text-[11px] leading-snug text-amber-800">
+    <p className="mt-0.5 text-[length:var(--type-caption-size)] leading-snug text-amber-800">
       Возможно: {hits.map((id) => allergenLabel(id)).join(", ")}
     </p>
   );

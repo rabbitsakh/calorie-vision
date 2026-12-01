@@ -288,13 +288,13 @@ function ChestGlyph({ ready }: { ready: boolean }) {
         width="24"
         height="16"
         rx="3"
-        fill={ready ? "#0d7377" : "#99f6e4"}
-        stroke="#134e4a"
+        fill={ready ? "var(--art-c-0d7377)" : "var(--art-c-99f6e4)"}
+        stroke="var(--art-c-134e4a)"
         strokeWidth="1.4"
       />
       <path
         d="M6 18 H30"
-        stroke="#134e4a"
+        stroke="var(--art-c-134e4a)"
         strokeWidth="1.4"
         opacity="0.55"
       />
@@ -304,11 +304,11 @@ function ChestGlyph({ ready }: { ready: boolean }) {
         width="20"
         height="8"
         rx="2"
-        fill={ready ? "#14b8a6" : "#ccfbf1"}
-        stroke="#134e4a"
+        fill={ready ? "var(--art-c-14b8a6)" : "var(--art-c-ccfbf1)"}
+        stroke="var(--art-c-134e4a)"
         strokeWidth="1.3"
       />
-      <circle cx="18" cy="20" r="2.2" fill={ready ? "#fde68a" : "#0d7377"} />
+      <circle cx="18" cy="20" r="2.2" fill={ready ? "var(--art-c-fde68a)" : "var(--art-c-0d7377)"} />
     </svg>
   );
 }

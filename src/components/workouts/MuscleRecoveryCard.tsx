@@ -70,7 +70,7 @@ export function MuscleRecoveryCard({
         <p className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
           Мышцы · объём {formatDateShort(map.weekStart)}–{formatDateShort(map.weekEnd)}
         </p>
-        <p className="mt-1 text-[11px] leading-snug text-[var(--muted)]">
+        <p className="mt-1 text-[length:var(--type-caption-size)] leading-snug text-[var(--muted)]">
           Первая строка — только эта неделя. Вторая — день последней прямой нагрузки и её
           объём, даже если он был раньше. Рабочие, дроп и отказ входят, разминка нет.
           Ориентир, не совет врача.

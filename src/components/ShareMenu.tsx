@@ -43,7 +43,7 @@ export function ShareMenu({ date, className = "" }: ShareMenuProps) {
         onClick={() => setOpen((v) => !v)}
       >
         Поделиться
-        <span aria-hidden className={`text-[10px] transition-transform ${open ? "rotate-180" : ""}`}>
+        <span aria-hidden className={`text-[length:var(--type-caption-size)] transition-transform ${open ? "rotate-180" : ""}`}>
           ▾
         </span>
       </button>

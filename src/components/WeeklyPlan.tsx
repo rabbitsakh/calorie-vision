@@ -170,7 +170,7 @@ export function WeeklyPlan({
               <Link
                 href={withDateQuery("/plan", selectedDate)}
                 className={`font-semibold text-[var(--accent-ink)] underline-offset-2 hover:underline ${
-                  compact ? "text-[11px] text-[var(--muted)] hover:text-[var(--accent-ink)]" : "text-xs"
+                  compact ? "text-[length:var(--type-caption-size)] text-[var(--muted)] hover:text-[var(--accent-ink)]" : "text-xs"
                 }`}
               >
                 {compact ? "открыть план" : "Подробнее →"}
@@ -179,7 +179,7 @@ export function WeeklyPlan({
           </div>
           {compact ? (
             effectiveTarget ? (
-              <p className="mt-0.5 text-[11px] text-[var(--muted)]">
+              <p className="mt-0.5 text-[length:var(--type-caption-size)] text-[var(--muted)]">
                 норма {effectiveTarget} ккал
                 {holidayOn ? " · праздн." : ""}
               </p>
@@ -198,7 +198,7 @@ export function WeeklyPlan({
           <label className="flex shrink-0 cursor-pointer items-center gap-2 pl-2">
             <span className="text-right leading-tight">
               <span className="block text-xs font-semibold text-[var(--muted-strong)]">Праздничный запас</span>
-              <span className="block text-[10px] text-[var(--muted)]">+{holidayPct}% к норме</span>
+              <span className="block text-[length:var(--type-caption-size)] text-[var(--muted)]">+{holidayPct}% к норме</span>
             </span>
             <button
               type="button"

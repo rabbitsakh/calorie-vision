@@ -49,7 +49,7 @@ export function ExerciseRow({
           <span className="flex max-w-full items-center gap-1.5">
             <span className="truncate font-semibold text-[var(--foreground)]">{name}</span>
             {pending ? (
-              <span className="shrink-0 rounded bg-amber-200/80 px-1.5 py-0.5 text-[11px] font-semibold text-amber-950">
+              <span className="shrink-0 rounded bg-amber-200/80 px-1.5 py-0.5 text-[length:var(--type-caption-size)] font-semibold text-amber-950">
                 на устройстве
               </span>
             ) : null}

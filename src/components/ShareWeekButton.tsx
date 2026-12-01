@@ -92,7 +92,7 @@ export function ShareWeekButton({
         onClick={() => void share()}
       >
         <span>{busy ? "Готовим…" : "Неделя"}</span>
-        {hint ? <span className="text-[11px] text-[var(--muted)]">{hint}</span> : null}
+        {hint ? <span className="text-[length:var(--type-caption-size)] text-[var(--muted)]">{hint}</span> : null}
       </button>
     );
   }

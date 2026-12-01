@@ -261,17 +261,17 @@ export function WorkoutLiveStage({
           </button>
           <div className="min-w-0 text-center">
             {focus.supersetGroup ? (
-              <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--muted)]">
+              <p className="text-[length:var(--type-caption-size)] font-bold uppercase tracking-widest text-[var(--muted)]">
                 {mode === "circuit" ? "Круг" : "Суперсет"} {focus.supersetGroup}
                 {mode === "circuit" ? ` · ${circuitRound}/${targetRounds}` : ""}
               </p>
             ) : mode !== "normal" ? (
-              <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--muted)]">
+              <p className="text-[length:var(--type-caption-size)] font-bold uppercase tracking-widest text-[var(--muted)]">
                 {BLOCK_MODE_LABELS[mode]}
               </p>
             ) : null}
             {exercises.length > 1 && !focus.supersetGroup && mode === "normal" ? (
-              <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--muted)]">
+              <p className="text-[length:var(--type-caption-size)] font-bold uppercase tracking-widest text-[var(--muted)]">
                 Упражнение {focusIndex + 1} из {exercises.length}
               </p>
             ) : null}
@@ -315,7 +315,7 @@ export function WorkoutLiveStage({
           return (
             <div className="mt-3 text-center" aria-label="Цель подхода">
               {liveGoal && (liveGoal.basisKg != null || liveGoal.leverLabel) ? (
-                <p className="text-[11px] font-medium uppercase tracking-wider text-[var(--muted)]">
+                <p className="text-[length:var(--type-caption-size)] font-medium uppercase tracking-wider text-[var(--muted)]">
                   {liveGoal.basisKg != null && liveGoal.basisKg > 0
                     ? `прошлый макс ${formatSuggestedKg(liveGoal.basisKg)} кг`
                     : null}
@@ -344,7 +344,7 @@ export function WorkoutLiveStage({
                 </p>
               ) : null}
               {liveGoal?.recoveryHint ? (
-                <p className="mt-0.5 text-[11px] font-medium text-[var(--accent-streak)]">
+                <p className="mt-0.5 text-[length:var(--type-caption-size)] font-medium text-[var(--accent-streak)]">
                   {liveGoal.recoveryHint}
                 </p>
               ) : null}

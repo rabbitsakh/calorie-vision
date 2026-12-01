@@ -124,7 +124,7 @@ export function ChromePreviewClient() {
             <p className="text-sm font-semibold text-[var(--accent-ink)]">
               Вода <span className="font-medium text-[var(--muted-strong)]">0,7 из 2 л</span>
             </p>
-            <p className="text-[11px] text-[var(--muted)]">Осталось 1,25 л</p>
+            <p className="text-[length:var(--type-caption-size)] text-[var(--muted)]">Осталось 1,25 л</p>
           </section>
           <details className="group rounded-[var(--radius-lg)] border border-[var(--border-quiet)] bg-[var(--surface-mist)]/40">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-left [&::-webkit-details-marker]:hidden">

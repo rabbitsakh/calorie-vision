@@ -96,7 +96,7 @@ export function StageScreen({
                   {m.value}
                 </div>
                 {m.hint ? (
-                  <p className="mt-0.5 text-[11px] font-medium leading-tight text-white/80">{m.hint}</p>
+                  <p className="mt-0.5 text-[length:var(--type-caption-size)] font-medium leading-tight text-white/80">{m.hint}</p>
                 ) : null}
               </div>
             ))}

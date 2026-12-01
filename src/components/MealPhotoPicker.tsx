@@ -192,7 +192,7 @@ export function MealPhotoPicker({
                   loading="lazy"
                   referrerPolicy="no-referrer"
                 />
-                <span className="absolute bottom-0 left-0 right-0 bg-black/55 px-1.5 py-0.5 text-[10px] font-medium text-white">
+                <span className="absolute bottom-0 left-0 right-0 bg-black/55 px-1.5 py-0.5 text-[length:var(--type-caption-size)] font-medium text-white">
                   {busy ? "…" : SOURCE_LABEL[item.source] ?? item.source}
                 </span>
               </button>

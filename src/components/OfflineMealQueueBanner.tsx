@@ -781,12 +781,12 @@ export function OfflineMealQueueBanner({
           </ul>
           {!flushing ? (
             showCoach ? (
-              <p className="mt-1 text-[11px] font-medium text-[var(--offline-glass-muted)]">
+              <p className="mt-1 text-[length:var(--type-caption-size)] font-medium text-[var(--offline-glass-muted)]">
                 Нажмите баннер — очередь откроется поверх экрана. Статусы: «Ждёт
                 сеть» / «Конфликт».
               </p>
             ) : (
-              <p className="mt-1 text-[11px] text-[var(--offline-glass-muted)]">
+              <p className="mt-1 text-[length:var(--type-caption-size)] text-[var(--offline-glass-muted)]">
                 {online
                   ? "Баннер или «Очередь» — список поверх экрана; «Отправить» — синхронизация."
                   : "Черновики на телефоне. Баннер откроет очередь поверх экрана."}

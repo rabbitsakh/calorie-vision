@@ -45,17 +45,17 @@ function DiaryWhyTrail({ entry }: { entry: MealEntry }) {
   if (!why && fixes.length === 0) return null;
   return (
     <details className="mt-1 group" open={fixes.length > 0}>
-      <summary className="cursor-pointer list-none text-[11px] font-semibold text-[var(--muted-strong)] underline-offset-2 hover:underline [&::-webkit-details-marker]:hidden">
+      <summary className="cursor-pointer list-none text-[length:var(--type-caption-size)] font-semibold text-[var(--muted-strong)] underline-offset-2 hover:underline [&::-webkit-details-marker]:hidden">
         Почему так{fixes.length > 0 ? " · поправить" : ""}
       </summary>
       {why ? (
-        <p className="mt-0.5 text-[11px] leading-snug text-[var(--muted)]">{why.summary}</p>
+        <p className="mt-0.5 text-[length:var(--type-caption-size)] leading-snug text-[var(--muted)]">{why.summary}</p>
       ) : null}
       {why?.detail ? (
-        <p className="mt-0.5 text-[11px] leading-snug text-[var(--muted)]">{why.detail}</p>
+        <p className="mt-0.5 text-[length:var(--type-caption-size)] leading-snug text-[var(--muted)]">{why.detail}</p>
       ) : null}
       {fixes.map((hint) => (
-        <p key={hint} className="mt-0.5 text-[11px] leading-snug text-amber-900/90">
+        <p key={hint} className="mt-0.5 text-[length:var(--type-caption-size)] leading-snug text-amber-900/90">
           {diaryWhyFixCopy(hint)}
         </p>
       ))}
@@ -361,7 +361,7 @@ function GroupedMealCard({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
             <h3 className="meal-card-title">С одного фото</h3>
-            <span className="rounded-full bg-[var(--accent-soft)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--accent-ink)]">
+            <span className="rounded-full bg-[var(--accent-soft)] px-1.5 py-0.5 text-[length:var(--type-caption-size)] font-semibold text-[var(--accent-ink)]">
               {group.entries.length} {group.entries.length === 1 ? "блюдо" : group.entries.length < 5 ? "блюда" : "блюд"}
             </span>
           </div>
@@ -449,7 +449,7 @@ function GroupedMealCard({
                   {(() => {
                     const lookupHint = mealLookupSubtitle(entry);
                     return lookupHint ? (
-                      <p className="text-[11px] font-medium text-[var(--muted)]">{lookupHint}</p>
+                      <p className="text-[length:var(--type-caption-size)] font-medium text-[var(--muted)]">{lookupHint}</p>
                     ) : null;
                   })()}
                   {entry.wasCorrected ? (
@@ -465,7 +465,7 @@ function GroupedMealCard({
                     {mealNeedsMacrosRepair(entry) ? (
                       <button
                         type="button"
-                        className="text-left text-[11px] font-semibold text-amber-800 underline-offset-2 hover:underline disabled:opacity-60"
+                        className="text-left text-[length:var(--type-caption-size)] font-semibold text-amber-800 underline-offset-2 hover:underline disabled:opacity-60"
                         disabled={repairBusyId === entry.id}
                         onClick={() => {
                           setRepairError(null);
@@ -482,7 +482,7 @@ function GroupedMealCard({
                     {mealNeedsBrandRepair(entry) ? (
                       <button
                         type="button"
-                        className="text-left text-[11px] font-semibold text-amber-800 underline-offset-2 hover:underline disabled:opacity-60"
+                        className="text-left text-[length:var(--type-caption-size)] font-semibold text-amber-800 underline-offset-2 hover:underline disabled:opacity-60"
                         disabled={repairBusyId === entry.id}
                         onClick={() => {
                           setRepairError(null);
@@ -498,7 +498,7 @@ function GroupedMealCard({
                     ) : null}
                     <button
                       type="button"
-                      className="text-left text-[11px] font-semibold text-[var(--accent-ink)] underline-offset-2 hover:underline"
+                      className="text-left text-[length:var(--type-caption-size)] font-semibold text-[var(--accent-ink)] underline-offset-2 hover:underline"
                       onClick={() => {
                         addToShopping(decodeHtmlEntities(entry.dishName), entry.date);
                         setShopFlashId(entry.id);
@@ -509,7 +509,7 @@ function GroupedMealCard({
                     </button>
                   </div>
                   {repairError && repairBusyId === null ? (
-                    <p className="mt-0.5 text-[11px] text-red-600">{repairError}</p>
+                    <p className="mt-0.5 text-[length:var(--type-caption-size)] text-red-600">{repairError}</p>
                   ) : null}
                   <div className="meal-card-meta-row">
                     <MealTimeInlineEdit
@@ -705,7 +705,7 @@ function SingleMealCard({
           {(() => {
             const lookupHint = mealLookupSubtitle(entry);
             return lookupHint ? (
-              <p className="text-[11px] font-medium text-[var(--muted)]">{lookupHint}</p>
+              <p className="text-[length:var(--type-caption-size)] font-medium text-[var(--muted)]">{lookupHint}</p>
             ) : null;
           })()}
           {entry.wasCorrected ? (
@@ -721,7 +721,7 @@ function SingleMealCard({
             {mealNeedsMacrosRepair(entry) ? (
               <button
                 type="button"
-                className="text-left text-[11px] font-semibold text-amber-800 underline-offset-2 hover:underline disabled:opacity-60"
+                className="text-left text-[length:var(--type-caption-size)] font-semibold text-amber-800 underline-offset-2 hover:underline disabled:opacity-60"
                 disabled={repairBusy}
                 onClick={() => {
                   setRepairError(null);
@@ -738,7 +738,7 @@ function SingleMealCard({
             {mealNeedsBrandRepair(entry) ? (
               <button
                 type="button"
-                className="text-left text-[11px] font-semibold text-amber-800 underline-offset-2 hover:underline disabled:opacity-60"
+                className="text-left text-[length:var(--type-caption-size)] font-semibold text-amber-800 underline-offset-2 hover:underline disabled:opacity-60"
                 disabled={repairBusy}
                 onClick={() => {
                   setRepairError(null);
@@ -754,7 +754,7 @@ function SingleMealCard({
             ) : null}
             <button
               type="button"
-              className="text-left text-[11px] font-semibold text-[var(--accent-ink)] underline-offset-2 hover:underline"
+              className="text-left text-[length:var(--type-caption-size)] font-semibold text-[var(--accent-ink)] underline-offset-2 hover:underline"
               onClick={() => {
                 addToShopping(decodeHtmlEntities(entry.dishName), entry.date);
                 setShopFlash(true);
@@ -765,7 +765,7 @@ function SingleMealCard({
             </button>
           </div>
           {repairError && !repairBusy ? (
-            <p className="mt-0.5 text-[11px] text-red-600">{repairError}</p>
+            <p className="mt-0.5 text-[length:var(--type-caption-size)] text-red-600">{repairError}</p>
           ) : null}
           <div className="meal-card-meta-row">
             <MealTimeInlineEdit

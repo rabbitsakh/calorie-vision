@@ -8,6 +8,7 @@ import { ProfileForm } from "@/components/ProfileForm";
 import { PushRemindersSettings } from "@/components/PushRemindersSettings";
 import { FastingWindowSettings } from "@/components/FastingWindowSettings";
 import { GamificationQuietToggle } from "@/components/GamificationQuietToggle";
+import { UiPreferences } from "@/components/UiPreferences";
 import { BadgesPanel } from "@/components/BadgesPanel";
 import { RewardsPanel } from "@/components/RewardsPanel";
 import { withBasePath } from "@/lib/paths";
@@ -135,12 +136,13 @@ export default function ProfilePage() {
           <ProfileSection
             id="reminders"
             title="Система"
-            hint="Напоминания, окно еды, спокойный режим"
+            hint="Напоминания, тема, спокойный режим"
             forceOpen={hash === "#reminders"}
           >
             <div className="flex flex-col gap-4">
               <PushRemindersSettings />
               <FastingWindowSettings />
+              <UiPreferences />
               <GamificationQuietToggle />
             </div>
           </ProfileSection>

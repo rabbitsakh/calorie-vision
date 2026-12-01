@@ -624,17 +624,17 @@ function ShotOffline() {
                 <p className="confirm-family-skim !mb-0.5">Очередь офлайн</p>
                 <p className="text-xs text-[var(--muted)]">4 на устройстве — можно отменить до отправки</p>
               </div>
-              <span className="confirm-family-secondary !min-h-8 !px-2.5 !text-[11px]">Закрыть</span>
+              <span className="confirm-family-secondary !min-h-8 !px-2.5 !text-[length:var(--type-caption-size)]">Закрыть</span>
             </div>
             <ul className="space-y-2">
               {rows.map((row) => (
                 <li key={row.label} className="offline-queue-row rounded-[1rem] border border-[var(--border-quiet)] bg-[var(--surface-mist)] px-3 py-2.5">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${row.catClass}`}>
+                    <span className={`rounded-md px-1.5 py-0.5 text-[length:var(--type-caption-size)] font-semibold ${row.catClass}`}>
                       {row.cat}
                     </span>
                     <p className="truncate text-sm font-semibold">{row.label}</p>
-                    <span className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${row.statusClass}`}>
+                    <span className={`rounded-md px-1.5 py-0.5 text-[length:var(--type-caption-size)] font-semibold ${row.statusClass}`}>
                       {row.status}
                     </span>
                   </div>

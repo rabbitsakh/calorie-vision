@@ -236,7 +236,7 @@ export function WorkoutRoutineEditor({
         <p className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
           Метка в плане (необяз.)
         </p>
-        <p className="mt-0.5 text-[11px] text-[var(--muted)]">Например A / B / C для сплита</p>
+        <p className="mt-0.5 text-[length:var(--type-caption-size)] text-[var(--muted)]">Например A / B / C для сплита</p>
         <input
           className="mt-1 w-20 rounded-lg border border-[var(--border-quiet)] px-3 py-2 text-base uppercase"
           maxLength={8}
@@ -250,7 +250,7 @@ export function WorkoutRoutineEditor({
         <p className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
           Дни в недельном плане
         </p>
-        <p className="mt-0.5 text-[11px] text-[var(--muted)]">
+        <p className="mt-0.5 text-[length:var(--type-caption-size)] text-[var(--muted)]">
           В эти дни шаблон покажется как «по плану на сегодня»
         </p>
         <div className="mt-2 flex flex-wrap gap-1">
@@ -331,7 +331,7 @@ export function WorkoutRoutineEditor({
                       return next;
                     })
                   }
-                  className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                  className={`rounded-full px-2 py-0.5 text-[length:var(--type-caption-size)] font-semibold ${
                     ex.kind === k ? "bg-[var(--accent)] text-white" : "bg-[var(--accent-soft)] text-[var(--muted-strong)]"
                   }`}
                 >
@@ -355,7 +355,7 @@ export function WorkoutRoutineEditor({
                       return next;
                     })
                   }
-                  className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                  className={`rounded-full px-2 py-0.5 text-[length:var(--type-caption-size)] font-semibold ${
                     ex.blockMode === mode ? "bg-[var(--accent)] text-white" : "bg-[var(--accent-soft)] text-[var(--muted-strong)]"
                   }`}
                 >
@@ -363,7 +363,7 @@ export function WorkoutRoutineEditor({
                 </button>
               ))}
               {ex.blockMode === "circuit" ? (
-                <label className="flex items-center gap-1 text-[10px] text-[var(--muted)]">
+                <label className="flex items-center gap-1 text-[length:var(--type-caption-size)] text-[var(--muted)]">
                   Кругов
                   <input
                     inputMode="numeric"

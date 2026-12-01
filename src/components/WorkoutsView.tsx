@@ -9,6 +9,7 @@ import {
   shiftDateKey,
   shiftYearMonth,
 } from "@/lib/dates";
+import { triggerHaptic } from "@/lib/haptics";
 import { withBasePath } from "@/lib/paths";
 import { newClientRequestId } from "@/lib/meal-request-id";
 import {
@@ -2104,6 +2105,7 @@ export function WorkoutsView({
 
   const toggleSetCompleted = async (set: SessionExercise["sets"][number]) => {
     const next = !set.completed;
+    if (next) triggerHaptic();
     const pending = Boolean(set.pendingLocal || draftIdFromLocalSetId(set.id));
     await patchSet(set.id, { completed: next }, false);
     if (next && detail && !pending) {

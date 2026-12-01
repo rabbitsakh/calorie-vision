@@ -1,5 +1,7 @@
 .day-card {
   display: flex;
+  min-width: 0;
+  max-width: 100%;
   flex-direction: column;
   gap: var(--space-2);
   margin: var(--space-2) var(--space-3) var(--space-3);
@@ -23,17 +25,19 @@
 
 .day-card__kcal {
   display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: 0.35rem;
   margin: 0;
   min-height: 2.6rem;
   font-variant-numeric: tabular-nums;
-  line-height: 1;
+  line-height: 1.1;
 }
 
 .day-card__eaten {
   font-family: var(--font-display);
-  font-size: 2.5rem;
+  font-size: clamp(1.75rem, 12vw, 2.5rem);
   font-weight: 800;
   letter-spacing: -0.03em;
 }
@@ -150,6 +154,7 @@
   font-variant-numeric: tabular-nums;
 }
 
+.ds-sheet-root,
 .day-progress-sheet {
   position: fixed;
   inset: 0;
@@ -160,6 +165,7 @@
   background: var(--scrim);
 }
 
+.ds-sheet-panel,
 .day-progress-sheet__panel {
   display: flex;
   width: min(32rem, 100%);
@@ -173,6 +179,7 @@
   touch-action: pan-y;
 }
 
+.ds-sheet-handle,
 .day-progress-sheet__handle {
   display: flex;
   width: 100%;
@@ -184,6 +191,7 @@
   color: var(--muted);
 }
 
+.ds-sheet-grip,
 .day-progress-sheet__grip {
   width: 2.5rem;
   height: 0.28rem;
@@ -191,6 +199,7 @@
   background: var(--border-quiet);
 }
 
+.ds-sheet-head,
 .day-progress-sheet__head {
   display: flex;
   align-items: center;
@@ -199,6 +208,7 @@
   padding: 0 var(--space-4) var(--space-3);
 }
 
+.ds-sheet-head h2,
 .day-progress-sheet__head h2 {
   margin: 0;
   font-family: var(--font-display);
@@ -206,6 +216,7 @@
   font-weight: 650;
 }
 
+.ds-sheet-body,
 .day-progress-sheet__body {
   display: flex;
   flex-direction: column;
@@ -230,7 +241,55 @@
   margin-top: var(--space-3);
 }
 
+.ds-sheet-root--above-tabs {
+  padding-bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 640px) {
+  .ds-sheet-root--center {
+    align-items: center;
+    padding: 1rem;
+  }
+
+  .ds-sheet-root--center .ds-sheet-panel {
+    border-radius: var(--radius-panel);
+  }
+}
+
+.ds-sheet-hint {
+  margin: 0.2rem 0 0;
+  font-size: var(--type-caption-size, 0.75rem);
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.ds-sheet-panel--plain {
+  width: min(32rem, 100%);
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.ds-sheet-panel--plain .ds-sheet-body {
+  overflow: visible;
+  padding: 0;
+}
+
+.ds-live,
+.ds-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .ds-sheet-panel,
   .day-progress-sheet__panel {
     transition: none;
   }

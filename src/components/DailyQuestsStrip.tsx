@@ -80,7 +80,7 @@ export function DailyQuestsStrip({ selectedDate, today, refreshKey }: DailyQuest
     <>
       <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-mist)]/50 px-3 py-2.5">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--muted)]">
+          <p className="text-[length:var(--type-caption-size)] font-semibold uppercase tracking-wide text-[var(--muted)]">
             На сегодня
           </p>
           <span className="text-xs font-bold tabular-nums text-[var(--muted-strong)]">
@@ -100,11 +100,11 @@ export function DailyQuestsStrip({ selectedDate, today, refreshKey }: DailyQuest
                 {q.title}
               </span>
               {q.done ? (
-                <span className="shrink-0 text-[10px] font-medium text-[var(--accent)]">{q.doneHint}</span>
+                <span className="shrink-0 text-[length:var(--type-caption-size)] font-medium text-[var(--accent)]">{q.doneHint}</span>
               ) : q.id === "gym_today" && isFirstWeekQuiet() ? (
                 <Link
                   href={withBasePath(withDateQuery("/workouts", selectedDate))}
-                  className="shrink-0 text-[10px] font-semibold text-[var(--accent-ink)] underline-offset-2 hover:underline"
+                  className="shrink-0 text-[length:var(--type-caption-size)] font-semibold text-[var(--accent-ink)] underline-offset-2 hover:underline"
                 >
                   В зал
                 </Link>

@@ -405,7 +405,7 @@ export function RecipeBuilder({
           onChange={(e) => setLogPortionGrams(e.target.value)}
           placeholder={totals.grams > 0 ? String(Math.round(totals.grams)) : "вся порция"}
         />
-        <p className="mt-1 text-[11px] text-[var(--muted)]">
+        <p className="mt-1 text-[length:var(--type-caption-size)] text-[var(--muted)]">
           Пусто = весь рецепт
           {totals.grams > 0 ? ` (${Math.round(totals.grams)} г)` : ""}.
         </p>

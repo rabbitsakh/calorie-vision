@@ -231,7 +231,7 @@ function ToolChips({ tools }: { tools: ToolResult[] }) {
       {visible.map((t, i) => (
         <p
           key={`${t.tool}-${i}`}
-          className={`rounded-md px-1.5 py-0.5 text-[10px] font-medium leading-snug ${
+          className={`rounded-md px-1.5 py-0.5 text-[length:var(--type-caption-size)] font-medium leading-snug ${
             t.ok
               ? "bg-[var(--accent-soft)] text-[var(--accent-ink)]"
               : "bg-rose-50 text-rose-900"
@@ -280,14 +280,14 @@ function PhotoConfirm({
   if (dismissed) return null;
   if (!tool.ok) {
     return (
-      <p className="mt-1.5 rounded-md bg-rose-50 px-1.5 py-1 text-[10px] font-medium text-rose-900">
+      <p className="mt-1.5 rounded-md bg-rose-50 px-1.5 py-1 text-[length:var(--type-caption-size)] font-medium text-rose-900">
         {tool.message || "Не удалось разобрать фото"}
       </p>
     );
   }
   if (!data.pending || !data.imagePath || !data.drafts?.length) {
     return (
-      <p className="mt-1.5 rounded-md bg-amber-50 px-1.5 py-1 text-[10px] font-medium text-amber-950">
+      <p className="mt-1.5 rounded-md bg-amber-50 px-1.5 py-1 text-[length:var(--type-caption-size)] font-medium text-amber-950">
         {tool.message || "Фото разобрано, но карточка пустая — попробуй ещё раз"}
       </p>
     );
@@ -1781,7 +1781,7 @@ export function AssistantChat() {
       {!online ? (
         <div className="offline-chrome offline-chrome-pad assistant-offline-glass" role="status">
           <p className="font-semibold">Нет сети</p>
-          <p className="mt-0.5 text-[11px] text-[var(--offline-glass-muted)]">
+          <p className="mt-0.5 text-[length:var(--type-caption-size)] text-[var(--offline-glass-muted)]">
             Чат с AI недоступен. Уже распознанные карточки можно поставить в очередь — доедут
             сами.
             {applyQueued > 0 ? ` В очереди: ${applyQueued}.` : ""}
@@ -1823,7 +1823,7 @@ export function AssistantChat() {
             ))}
             <button
               type="button"
-              className="px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-ink)] underline-offset-2 hover:underline"
+              className="px-2 py-0.5 text-[length:var(--type-caption-size)] font-semibold text-[var(--accent-ink)] underline-offset-2 hover:underline"
               onClick={dismissOnboard}
             >
               Понятно
@@ -1850,7 +1850,7 @@ export function AssistantChat() {
         {serverToday && date !== serverToday ? (
           <button
             type="button"
-            className="rounded-full border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-950"
+            className="rounded-full border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[length:var(--type-caption-size)] font-semibold text-amber-950"
             disabled={busy}
             onClick={() => {
               setDate(serverToday);
@@ -1866,7 +1866,7 @@ export function AssistantChat() {
         {canUndo ? (
           <button
             type="button"
-            className="rounded-md border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-950 disabled:opacity-50"
+            className="rounded-md border border-amber-300 bg-amber-50 px-2 py-0.5 text-[length:var(--type-caption-size)] font-semibold text-amber-950 disabled:opacity-50"
             disabled={busy || !online}
             onClick={() => void undoLast()}
           >
@@ -1875,7 +1875,7 @@ export function AssistantChat() {
         ) : null}
         <button
           type="button"
-          className="ml-auto text-[10px] font-semibold text-[var(--muted)] underline-offset-2 hover:underline"
+          className="ml-auto text-[length:var(--type-caption-size)] font-semibold text-[var(--muted)] underline-offset-2 hover:underline"
           disabled={busy}
           onClick={() => {
             setTurns([welcomeTurn()]);
@@ -1901,7 +1901,7 @@ export function AssistantChat() {
         </button>
         {prefsOpen ? (
           <div className="assistant-memory-panel">
-            <p className="text-[11px] text-[var(--muted-strong)]">
+            <p className="text-[length:var(--type-caption-size)] text-[var(--muted-strong)]">
               Только то, что ты сказал(а). Без догадок.
             </p>
             {prefs.dislikes.length ? (
@@ -1960,7 +1960,7 @@ export function AssistantChat() {
           <p className="min-w-0 text-[12px] font-medium text-[var(--ink)]">{dayVoice.label}</p>
           <button
             type="button"
-            className="confirm-family-cta shrink-0 !min-h-8 !px-2.5 !text-[11px]"
+            className="confirm-family-cta shrink-0 !min-h-8 !px-2.5 !text-[length:var(--type-caption-size)]"
             disabled={busy || (!online && !dayVoice.openPhoto)}
             onClick={() => {
               if (dayVoice.openPhoto) {
@@ -2068,12 +2068,12 @@ export function AssistantChat() {
               ) : null}
               {offerRetry ? (
                 <div className="mt-1.5 space-y-1">
-                  <p className="text-[10px] font-medium text-amber-900">
+                  <p className="text-[length:var(--type-caption-size)] font-medium text-amber-900">
                     В чате ответил, но в дневник/план не записал.
                   </p>
                   <button
                     type="button"
-                    className="rounded-md border border-amber-400 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-950 disabled:opacity-50"
+                    className="rounded-md border border-amber-400 bg-amber-50 px-2 py-0.5 text-[length:var(--type-caption-size)] font-semibold text-amber-950 disabled:opacity-50"
                     disabled={busy || !online}
                     onClick={() => void retryWrite(turn.id)}
                   >
@@ -2083,10 +2083,10 @@ export function AssistantChat() {
               ) : null}
               {weightConfirm ? (
                 <div className="mt-1.5 space-y-1">
-                  <p className="text-[10px] font-medium text-amber-900">{weightConfirm.message}</p>
+                  <p className="text-[length:var(--type-caption-size)] font-medium text-amber-900">{weightConfirm.message}</p>
                   <button
                     type="button"
-                    className="rounded-md border border-amber-400 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-950 disabled:opacity-50"
+                    className="rounded-md border border-amber-400 bg-amber-50 px-2 py-0.5 text-[length:var(--type-caption-size)] font-semibold text-amber-950 disabled:opacity-50"
                     disabled={busy || !online}
                     onClick={() => void confirmWeightOverwrite(weightConfirm)}
                   >
@@ -2140,7 +2140,7 @@ export function AssistantChat() {
           );
         })}
         {busy ? (
-          <p className="mr-auto text-[11px] font-medium text-[var(--muted)]">
+          <p className="mr-auto text-[length:var(--type-caption-size)] font-medium text-[var(--muted)]">
             {status || "Думаю…"}
           </p>
         ) : null}
@@ -2172,12 +2172,12 @@ export function AssistantChat() {
         <div className="flex items-center gap-2 rounded-lg border border-[var(--line)] bg-white px-2 py-1">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={photoPreview} alt="Превью" className="h-10 w-10 rounded-md object-cover" />
-          <span className="flex-1 text-[11px] text-[var(--muted-strong)]">
+          <span className="flex-1 text-[length:var(--type-caption-size)] text-[var(--muted-strong)]">
             Нажми → — распознаю и покажу карточку для подтверждения
           </span>
           <button
             type="button"
-            className="text-[11px] font-semibold text-[var(--muted)] underline"
+            className="text-[length:var(--type-caption-size)] font-semibold text-[var(--muted)] underline"
             onClick={clearPhoto}
             disabled={busy}
           >
@@ -2209,7 +2209,7 @@ export function AssistantChat() {
         />
         <button
           type="button"
-          className="btn btn-secondary min-h-[4.5rem] self-stretch px-2.5 text-[11px]"
+          className="btn btn-secondary min-h-[4.5rem] self-stretch px-2.5 text-[length:var(--type-caption-size)]"
           disabled={busy || !online}
           title="Фото еды"
           onClick={() => fileRef.current?.click()}

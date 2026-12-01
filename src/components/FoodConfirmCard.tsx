@@ -163,7 +163,7 @@ function SimpleFoodConfirm({
             key={slot}
             type="button"
             disabled={disabled || busy}
-            className={`rounded-md border px-1.5 py-0.5 text-[10px] font-semibold ${
+            className={`rounded-md border px-1.5 py-0.5 text-[length:var(--type-caption-size)] font-semibold ${
               activeSlot === slot
                 ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]"
                 : "border-[var(--border)] text-[var(--muted-strong)]"
@@ -262,16 +262,16 @@ function SimpleFoodConfirm({
                 })}
               </div>
               {basisLabel ? (
-                <p className="mt-1 text-[10px] font-semibold text-[var(--muted-strong)]" data-testid="kbju-basis">
+                <p className="mt-1 text-[length:var(--type-caption-size)] font-semibold text-[var(--muted-strong)]" data-testid="kbju-basis">
                   КБЖУ {basisLabel}
                 </p>
               ) : null}
               {dish.grams == null ? (
-                <p className="mt-1 text-[10px] font-semibold text-amber-800">Порция не указана</p>
+                <p className="mt-1 text-[length:var(--type-caption-size)] font-semibold text-amber-800">Порция не указана</p>
               ) : null}
               {nutritionNote ? (
                 <p
-                  className={`mt-1 text-[10px] font-semibold ${
+                  className={`mt-1 text-[length:var(--type-caption-size)] font-semibold ${
                     dish.nutritionBasis === "unknown" ? "text-amber-800" : "text-[var(--muted)]"
                   }`}
                 >
@@ -279,18 +279,18 @@ function SimpleFoodConfirm({
                 </p>
               ) : null}
               {dish.unparsed && dish.kcal == null && dish.nutritionBasis !== "unknown" ? (
-                <p className="mt-1 text-[10px] font-semibold text-[var(--muted)]">не разобрано</p>
+                <p className="mt-1 text-[length:var(--type-caption-size)] font-semibold text-[var(--muted)]">не разобрано</p>
               ) : null}
               {dish.nutritionWarning ? (
-                <p className="mt-1 text-[10px] font-semibold text-amber-800">{dish.nutritionWarning}</p>
+                <p className="mt-1 text-[length:var(--type-caption-size)] font-semibold text-amber-800">{dish.nutritionWarning}</p>
               ) : null}
               {energy && !dish.nutritionWarning ? (
-                <p className="mt-1 text-[10px] font-semibold text-amber-800">{energy}</p>
+                <p className="mt-1 text-[length:var(--type-caption-size)] font-semibold text-amber-800">{energy}</p>
               ) : null}
               {rows.length > 1 ? (
                 <button
                   type="button"
-                  className="mt-1 text-[10px] font-semibold text-[var(--muted)]"
+                  className="mt-1 text-[length:var(--type-caption-size)] font-semibold text-[var(--muted)]"
                   disabled={disabled || busy}
                   onClick={() => commit(rows.filter((_, i) => i !== index))}
                 >
@@ -302,14 +302,14 @@ function SimpleFoodConfirm({
         })}
       </div>
       {warningsLive.length && !warnings.length ? (
-        <p className="mt-1.5 text-[10px] font-semibold text-amber-800">{warningsLive[0]}</p>
+        <p className="mt-1.5 text-[length:var(--type-caption-size)] font-semibold text-amber-800">{warningsLive[0]}</p>
       ) : null}
       {warnings.map((line) => (
-        <p key={line} className="mt-1 text-[10px] font-semibold text-amber-800">
+        <p key={line} className="mt-1 text-[length:var(--type-caption-size)] font-semibold text-amber-800">
           {line}
         </p>
       ))}
-      {error ? <p className="mt-1.5 text-[11px] font-semibold text-rose-800">{error}</p> : null}
+      {error ? <p className="mt-1.5 text-[length:var(--type-caption-size)] font-semibold text-rose-800">{error}</p> : null}
       {!editorOnly ? (
         <div className="confirm-family-actions mt-2 flex flex-wrap gap-1.5">
           <button

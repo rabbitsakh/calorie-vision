@@ -215,7 +215,7 @@ export function EveningCheckin({ today, selectedDate, timezone }: EveningCheckin
                 onClick={() => void chooseMood(mood.value)}
               >
                 <span aria-hidden>{mood.emoji}</span>
-                <span className="text-[10px] font-medium leading-tight text-[var(--muted)]">
+                <span className="text-[length:var(--type-caption-size)] font-medium leading-tight text-[var(--muted)]">
                   {mood.label}
                 </span>
               </button>

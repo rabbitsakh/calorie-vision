@@ -69,43 +69,43 @@ const VARIANT_THEME: Record<
 > = {
   cheer: {
     pose: "cheer",
-    colors: ["#5eead4", "#0d7377", "#99f6e4", "#fbbf24", "#ffffff"],
+    colors: ["--art-burst-1", "--art-burst-7", "--art-burst-6", "--art-burst-4", "--art-burst-5"],
     glow: "fs-celeb-glow-teal",
     badgeClass: "bg-[var(--accent)]/90",
   },
   streak: {
     pose: "streak",
-    colors: ["#f59e0b", "#fbbf24", "#0d7377", "#5eead4", "#ffffff"],
+    colors: ["--art-burst-3", "--art-burst-4", "--art-burst-7", "--art-burst-1", "--art-burst-5"],
     glow: "fs-celeb-glow-amber",
     badgeClass: "bg-[var(--accent-streak)]/95",
   },
   goal: {
     pose: "goal",
-    colors: ["#5eead4", "#0d7377", "#99f6e4", "#fbbf24", "#ffffff"],
+    colors: ["--art-burst-1", "--art-burst-7", "--art-burst-6", "--art-burst-4", "--art-burst-5"],
     glow: "fs-celeb-glow-teal",
     badgeClass: "bg-[var(--accent)]/95",
   },
   badge: {
     pose: "cheer",
-    colors: ["#2dd4bf", "#5eead4", "#fbbf24", "#99f6e4", "#ffffff"],
+    colors: ["--art-burst-8", "--art-burst-1", "--art-burst-4", "--art-burst-6", "--art-burst-5"],
     glow: "fs-celeb-glow-teal",
     badgeClass: "bg-[var(--accent)]/95",
   },
   challenge: {
     pose: "goal",
-    colors: ["#5eead4", "#fbbf24", "#0d7377", "#99f6e4", "#ffffff"],
+    colors: ["--art-burst-1", "--art-burst-4", "--art-burst-7", "--art-burst-6", "--art-burst-5"],
     glow: "fs-celeb-glow-teal",
     badgeClass: "bg-[var(--accent)]/95",
   },
   milestone: {
     pose: "streak",
-    colors: ["#f59e0b", "#0d7377", "#5eead4", "#fde68a", "#ffffff"],
+    colors: ["--art-burst-3", "--art-burst-7", "--art-burst-1", "--art-burst-9", "--art-burst-5"],
     glow: "fs-celeb-glow-amber",
     badgeClass: "bg-[var(--accent-streak)]/95",
   },
   chest: {
     pose: "cheer",
-    colors: ["#fbbf24", "#f59e0b", "#5eead4", "#fde68a", "#ffffff"],
+    colors: ["--art-burst-4", "--art-burst-3", "--art-burst-1", "--art-burst-9", "--art-burst-5"],
     glow: "fs-celeb-glow-amber",
     badgeClass: "bg-[var(--accent-streak)]/95",
   },
@@ -155,11 +155,15 @@ export function FullscreenCelebration({
   const celebrationId = useId();
   const theme = VARIANT_THEME[variant];
   const resolvedPose = pose ?? theme.pose;
-  const colors = useMemo(() => theme.colors, [theme.colors]);
   const autoClose = durationMs > 0;
   const quiet = isGamificationQuiet() || areCelebrationsInQuietHours();
   const isActive = !gate || gate.activeId === celebrationId;
   const show = open && isActive && !quiet;
+  const colors = useMemo(() => {
+    if (!show || typeof document === "undefined") return [] as string[];
+    const style = getComputedStyle(document.documentElement);
+    return theme.colors.map((name) => style.getPropertyValue(name).trim()).filter(Boolean);
+  }, [theme.colors, show]);
   const isChest = variant === "chest";
   const showChestStage = isChest && !chestRevealed;
   const lootAction = isChest ? chestInboxAction(lootKey) : "collection";
