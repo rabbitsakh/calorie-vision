@@ -2,16 +2,22 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Mascot } from "@/components/Mascot";
+import { ShareOutfitButton } from "@/components/ShareOutfitCard";
 import {
+  AUTO_WEAR_HINT,
   OUTFIT_GROUP_LABELS,
   OUTFIT_GROUP_ORDER,
+  autoWearLabel,
   formatOutfitProgress,
   outfitById,
   type WardrobeEquipped,
 } from "@/lib/mascot-outfits";
 import { isMascotOutfitId, MASCOT_SKINS, type MascotOutfitId } from "@/lib/mascot-skin";
 import { withBasePath } from "@/lib/paths";
+import { resolveSituationOutfit } from "@/lib/situation-outfit";
+import { useSituationSignals } from "@/lib/situation-signals";
 import type { WardrobeItemView, WardrobeView } from "@/lib/wardrobe-eligibility";
 
 type WardrobeScreenProps = {
@@ -35,15 +41,28 @@ export function WardrobeScreen({ mode, view, onEquip, onSeen }: WardrobeScreenPr
   const [busy, setBusy] = useState(false);
   const gridRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const pathname = usePathname() ?? "";
+  const signals = useSituationSignals(pathname);
+  const ownedIds = view.items.filter((item) => item.owned).map((item) => item.id);
+  const situation =
+    view.equipped === "auto"
+      ? resolveSituationOutfit({
+          hour: signals.hour,
+          pathname: signals.pathname,
+          diaryEmpty: signals.diaryEmpty,
+          workoutActive: signals.workoutActive,
+          owned: ownedIds,
+        })
+      : null;
+  const autoLabel = autoWearLabel(
+    situation ? outfitById(situation).title : null,
+    MASCOT_SKINS[view.autoSkin].label,
+  );
 
   const shown: WardrobeEquipped = preview ?? view.equipped;
-  const headerSkin = shown === "auto" ? view.autoSkin : shown;
+  const headerSkin = shown === "auto" ? (situation ?? view.autoSkin) : shown;
   const headerName =
-    shown === "auto"
-      ? `Авто · ${MASCOT_SKINS[view.autoSkin].label}`
-      : shown === "default"
-        ? "Обычный"
-        : outfitById(shown).title;
+    shown === "auto" ? autoLabel : shown === "default" ? "Обычный" : outfitById(shown).title;
   const wearingThis = view.equipped === shown && preview == null;
 
   useEffect(() => {
@@ -108,7 +127,7 @@ export function WardrobeScreen({ mode, view, onEquip, onSeen }: WardrobeScreenPr
       return;
     }
     setPreview(null);
-    if (next === "auto") setLive(`Надет наряд по сезону: ${MASCOT_SKINS[view.autoSkin].label}`);
+    if (next === "auto") setLive(autoLabel);
     else if (next === "default") setLive("Надет обычный маскот");
     else setLive(`Надет наряд ${outfitById(next).title}`);
   }
@@ -163,8 +182,8 @@ export function WardrobeScreen({ mode, view, onEquip, onSeen }: WardrobeScreenPr
             aria-pressed={view.equipped === "auto"}
             onClick={() => void wear("auto")}
           >
-            Авто по сезону
-            <small>{MASCOT_SKINS[view.autoSkin].label}</small>
+            {autoLabel}
+            <small>{AUTO_WEAR_HINT}</small>
           </button>
           <button
             type="button"
@@ -187,13 +206,16 @@ export function WardrobeScreen({ mode, view, onEquip, onSeen }: WardrobeScreenPr
               .map((item) => {
                 const showProgress = !item.owned && item.progress && (!item.season || item.season.active);
                 return (
-                  <button
+                  <div
                     key={item.id}
                     id={`wardrobe-${item.id}`}
-                    type="button"
-                    className={`cv-wardrobe-card${item.owned ? "" : " is-locked"}${preview === item.id ? " is-on" : ""}`}
+                    className="cv-wardrobe-card-slot"
                     data-outfit={item.id}
                     data-new={item.owned && item.isNew ? "1" : "0"}
+                  >
+                  <button
+                    type="button"
+                    className={`cv-wardrobe-card${item.owned ? "" : " is-locked"}${preview === item.id ? " is-on" : ""}`}
                     aria-label={cardLabel(item)}
                     aria-pressed={preview === item.id}
                     onClick={() => openCard(item)}
@@ -238,6 +260,10 @@ export function WardrobeScreen({ mode, view, onEquip, onSeen }: WardrobeScreenPr
                       </>
                     ) : null}
                   </button>
+                    {mode === "user" && item.owned ? (
+                      <ShareOutfitButton outfitId={item.id} title={item.title} />
+                    ) : null}
+                  </div>
                 );
               })}
           </section>

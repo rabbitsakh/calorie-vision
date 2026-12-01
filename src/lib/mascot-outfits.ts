@@ -163,6 +163,16 @@ export function outfitSeenKey(id: MascotOutfitId): string {
   return `outfit:${id}`;
 }
 
+/** Мелкий текст под переключателем «Авто». */
+export const AUTO_WEAR_HINT = "Сам меняет наряд к моменту дня, если он у вас есть";
+
+/** «Авто · сейчас Соня», если ситуация нашлась, иначе «Авто · Зима». */
+export function autoWearLabel(situationTitle: string | null | undefined, seasonLabel: string): string {
+  const title = situationTitle?.trim();
+  if (title) return `Авто · сейчас ${title}`;
+  return `Авто · ${seasonLabel}`;
+}
+
 export function formatOutfitProgress(
   id: MascotOutfitId,
   progress: { have: number; need: number },
