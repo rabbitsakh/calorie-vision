@@ -3,10 +3,7 @@
 import { useSession } from "next-auth/react";
 import { useState } from "react";
 import type { MealEntry } from "@/types";
-import {
-  formatDateTime,
-  formatTimeShort,
-} from "@/lib/dates";
+import { formatTimeShort } from "@/lib/dates";
 import { getImageUrl, withBasePath } from "@/lib/paths";
 import { decodeHtmlEntities } from "@/lib/html-text";
 import type { MealListGroup, MealListItem } from "@/lib/meal-groups";
@@ -24,7 +21,7 @@ import {
   type EditPatch,
 } from "@/components/DailyLogInlineEdit";
 import { FOOD_LOOKUP_MODE_LABELS, type FoodLookupMode } from "@/lib/food-types";
-import { splitQuickPortion } from "@/lib/quick-log";
+import { diarySourceChip } from "@/lib/juicy-diary";
 import {
   diaryWhyFixCopy,
   diaryWhyFixHints,
@@ -97,50 +94,15 @@ function formatMacros(
   return parts.join(" · ");
 }
 
-function MealEntryDetails({
-  entry,
-  timezone,
-  compact = true,
-  hideTime = false,
-}: {
-  entry: MealEntry;
-  timezone?: string | null;
-  compact?: boolean;
-  hideTime?: boolean;
-}) {
-  const primary = formatMacros(entry, "primary");
-  const secondary = formatMacros(entry, "secondary");
-  const eatenWhen = entry.eatenAt ?? entry.createdAt;
-  const when = hideTime
-    ? ""
-    : compact
-      ? formatTimeShort(eatenWhen, timezone)
-      : formatDateTime(eatenWhen, timezone);
-
+function MealPlaceholder() {
   return (
-    <>
-      <p className="meal-card-meta">
-        {entry.calories} ккал
-        {entry.portionGrams
-          ? ` · ${entry.portionGrams} ${splitQuickPortion(entry.dishName).grams != null ? splitQuickPortion(entry.dishName).unit : "г"}`
-          : ""}
-        {primary ? ` · ${primary}` : ""}
-      </p>
-      {secondary || when ? (
-        <p className="meal-card-meta-secondary">
-          {[secondary, when].filter(Boolean).join(" · ")}
-        </p>
-      ) : null}
-    </>
+    <span className="meal-card-placeholder flex h-full w-full items-center justify-center">
+      <svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <path d="M4 10h16M6 10v8a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-8" strokeLinejoin="round" />
+        <path d="M9 10V7a3 3 0 0 1 6 0v3" strokeLinecap="round" />
+      </svg>
+    </span>
   );
-}
-
-function mealStripeClass(mealType: string | null | undefined): string {
-  if (mealType === "BREAKFAST") return "bg-amber-400";
-  if (mealType === "LUNCH") return "bg-[var(--accent)]";
-  if (mealType === "DINNER") return "bg-[var(--accent)]";
-  if (mealType === "SNACK") return "bg-rose-400";
-  return "bg-[var(--accent-soft)]";
 }
 
 function TrashIcon() {
@@ -169,16 +131,6 @@ function DuplicateIcon() {
     <svg aria-hidden="true" className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
       <rect x="8" y="8" width="12" height="12" rx="2" />
       <path d="M4 16V6a2 2 0 0 1 2-2h10" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-function PhotoSearchIcon() {
-  return (
-    <svg aria-hidden="true" className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-      <rect x="3" y="5" width="18" height="14" rx="2" />
-      <circle cx="8.5" cy="10.5" r="1.5" />
-      <path d="M21 16l-5-5-8 8" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -343,40 +295,45 @@ function GroupedMealCard({
     group.imagePath ?? group.entries.find((entry) => entry.imagePath)?.imagePath ?? null;
 
   return (
-    <article className="meal-card overflow-hidden rounded-2xl border border-[var(--border-quiet)] bg-white">
-      <div className="flex items-start gap-2.5 p-2.5 md:gap-3 md:p-3">
-        {headerImage ? (
-          <div className="meal-card-thumb shrink-0 overflow-hidden rounded-xl bg-white md:h-20 md:w-20">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
+    <article className="meal-card overflow-hidden bg-[var(--card)]">
+      <div className="flex items-start gap-3 p-3">
+        <div className="meal-card-thumb shrink-0 overflow-hidden">
+          {headerImage ? (
+            // eslint-disable-next-line @next/next/no-img-element
             <img
               src={getImageUrl(headerImage, { w: 128 })}
               alt={group.entries.map((entry) => decodeHtmlEntities(entry.dishName)).join(", ")}
-              className="h-full w-full object-cover"
+              width={64}
+              height={64}
+              className="h-16 w-16 object-cover"
               loading="lazy"
               decoding="async"
             />
-          </div>
-        ) : null}
+          ) : (
+            <MealPlaceholder />
+          )}
+        </div>
 
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <h3 className="meal-card-title">С одного фото</h3>
-            <span className="rounded-full bg-[var(--accent-soft)] px-1.5 py-0.5 text-[length:var(--type-caption-size)] font-semibold text-[var(--accent-ink)]">
-              {group.entries.length} {group.entries.length === 1 ? "блюдо" : group.entries.length < 5 ? "блюда" : "блюд"}
-            </span>
+          <div className="d3-meal-kicker">
+            <h3 className="meal-card-title">
+              С одного фото
+              <span className="ds-meta ml-1">
+                · {group.entries.length}
+              </span>
+            </h3>
+            <span className="ds-number-lg d3-meal-kcal">{group.totalCalories}</span>
           </div>
           <p className="meal-card-meta">
-            {group.totalCalories} ккал
-            {macros ? ` · ${macros}` : ""}
-            {" · "}
-            {formatTimeShort(group.createdAt, timezone)}
+            {[formatTimeShort(group.createdAt, timezone), macros].filter(Boolean).join(" · ")}
           </p>
         </div>
 
         <button
           type="button"
-          className="shrink-0 rounded-lg p-1.5 text-[var(--muted)] hover:bg-red-50 hover:text-red-600"
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[var(--muted)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent-ink)]"
           title="Удалить все блюда с фото"
+          aria-label="Удалить все блюда с фото"
           onClick={() => onDeleteGroup(group.entries.map((e) => e.id))}
         >
           <TrashIcon />
@@ -416,36 +373,42 @@ function GroupedMealCard({
           }
 
           const thumb = entry.imagePath ?? headerImage;
+          const dish = decodeHtmlEntities(entry.dishName);
+          const sourceLabel = diarySourceChip(entry.recognitionSource);
+          const meta = [formatTimeShort(entry.eatenAt ?? entry.createdAt, timezone), formatMacros(entry)]
+            .filter(Boolean)
+            .join(" · ");
 
           return (
-            <div key={entry.id} className="flex items-stretch gap-0">
-              <span className={`meal-stripe ${mealStripeClass(entry.mealType)}`} aria-hidden />
-              <div className="meal-card-body flex-1">
+            <div key={entry.id} className="flex items-start gap-3 px-3 py-2">
                 <button
                   type="button"
-                  className="meal-card-thumb relative bg-white"
+                  className="meal-card-thumb relative shrink-0 overflow-hidden"
                   title="Сменить фото"
+                  aria-label="Сменить фото"
                   onClick={() => setPhotoId(entry.id)}
                 >
                   {thumb ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={getImageUrl(thumb, { w: 128 })}
-                      alt={decodeHtmlEntities(entry.dishName)}
-                      className="h-full w-full object-cover"
+                      alt={dish}
+                      width={64}
+                      height={64}
+                      className="h-16 w-16 object-cover"
                       loading="lazy"
                       decoding="async"
                     />
                   ) : (
-                    <span className="flex h-full w-full flex-col items-center justify-center gap-0.5 text-[var(--muted)]">
-                      <PhotoSearchIcon />
-                      <span className="text-[8px] font-medium">фото</span>
-                    </span>
+                    <MealPlaceholder />
                   )}
                 </button>
 
                 <div className="min-w-0 flex-1">
-                  <h4 className="meal-card-title">{decodeHtmlEntities(entry.dishName)}</h4>
+                  <div className="d3-meal-kicker">
+                    <h4 className="meal-card-title">{dish}</h4>
+                    <span className="ds-number-lg d3-meal-kcal">{entry.calories}</span>
+                  </div>
                   {(() => {
                     const lookupHint = mealLookupSubtitle(entry);
                     return lookupHint ? (
@@ -455,11 +418,9 @@ function GroupedMealCard({
                   {entry.wasCorrected ? (
                     <span className="meal-card-remembered">запомнили</span>
                   ) : null}
-                  <AllergenHint
-                    text={decodeHtmlEntities(entry.dishName)}
-                    allergens={userAllergens}
-                  />
-                  <MealEntryDetails entry={entry} timezone={timezone} hideTime />
+                  <AllergenHint text={dish} allergens={userAllergens} />
+                  {meta ? <p className="meal-card-meta">{meta}</p> : null}
+                  {sourceLabel ? <span className="d3-source-chip">{sourceLabel}</span> : null}
                   <DiaryWhyTrail entry={entry} />
                   <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
                     {mealNeedsMacrosRepair(entry) ? (
@@ -533,6 +494,7 @@ function GroupedMealCard({
                       <button
                         type="button"
                         title="Редактировать"
+                        aria-label="Редактировать"
                         onClick={() => setEditingId(entry.id)}
                       >
                         <EditIcon />
@@ -540,6 +502,7 @@ function GroupedMealCard({
                       <button
                         type="button"
                         title="Дублировать"
+                        aria-label="Дублировать"
                         disabled={dupBusyId === entry.id}
                         onClick={() => {
                           setDupBusyId(entry.id);
@@ -552,6 +515,7 @@ function GroupedMealCard({
                         type="button"
                         className="danger"
                         title="Удалить"
+                        aria-label="Удалить"
                         onClick={() => onDelete(entry.id)}
                       >
                         <TrashIcon />
@@ -559,7 +523,6 @@ function GroupedMealCard({
                     </div>
                   </div>
                 </div>
-              </div>
             </div>
           );
         })}
@@ -573,30 +536,31 @@ export function MealSectionHeader({
   collapsed,
   onToggle,
   count,
+  calories,
   onSaveSet,
 }: {
   section: MealTypeSection;
   collapsed?: boolean;
   onToggle?: () => void;
   count?: number;
+  calories?: number;
   onSaveSet?: () => void;
 }) {
   const content = (
     <>
-      <span
-        className={`h-3.5 w-1 shrink-0 rounded-full ${mealStripeClass(section === "UNTAGGED" ? null : section)}`}
-        aria-hidden
-      />
-      <h3 className="font-display text-[0.85rem] font-semibold tracking-tight text-[var(--foreground)] normal-case">
+      <h3 className="ds-title min-w-0 flex-1">
         {sectionLabel(section)}
         {count != null ? (
-          <span className="ml-1 text-[0.7rem] font-semibold uppercase tracking-[0.12em] text-[var(--muted)]">
-            · {count}
-          </span>
+          <span className="ds-meta ml-1 font-semibold">· {count}</span>
         ) : null}
       </h3>
+      {calories != null ? (
+        <span className="shrink-0 tabular-nums text-[var(--muted)]">
+          {Math.round(calories).toLocaleString("ru-RU")} ккал
+        </span>
+      ) : null}
       {onToggle ? (
-        <span className="ml-auto text-[0.65rem] font-medium text-[var(--muted)]" aria-hidden>
+        <span className="shrink-0 text-[0.65rem] font-medium text-[var(--muted)]" aria-hidden>
           {collapsed ? "показать" : "скрыть"}
         </span>
       ) : null}
@@ -684,49 +648,55 @@ function SingleMealCard({
     );
   }
 
-  return (
-    <article className="meal-card flex items-stretch gap-0 bg-white">
-      <span className={`meal-stripe ${mealStripeClass(entry.mealType)}`} aria-hidden />
-      <div className="meal-card-body flex-1">
-        <button
-          type="button"
-          className="meal-card-thumb relative bg-white"
-          title="Сменить фото"
-          onClick={() => setPhotoOpen(true)}
-        >
-          {entry.imagePath ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={getImageUrl(entry.imagePath, { w: 128 })}
-              alt={decodeHtmlEntities(entry.dishName)}
-              className="h-full w-full object-cover"
-              loading="lazy"
-              decoding="async"
-            />
-          ) : (
-            <span className="flex h-full w-full flex-col items-center justify-center gap-0.5 text-[var(--muted)]">
-              <PhotoSearchIcon />
-              <span className="text-[8px] font-medium">фото</span>
-            </span>
-          )}
-        </button>
+  const dish = decodeHtmlEntities(entry.dishName);
+  const eatenWhen = entry.eatenAt ?? entry.createdAt;
+  const meta = [formatTimeShort(eatenWhen, timezone), formatMacros(entry)].filter(Boolean).join(" · ");
+  const sourceLabel = diarySourceChip(entry.recognitionSource);
+  const secondary = formatMacros(entry, "secondary");
 
-        <div className="min-w-0 flex-1">
-          <h3 className="meal-card-title">{decodeHtmlEntities(entry.dishName)}</h3>
-          {(() => {
-            const lookupHint = mealLookupSubtitle(entry);
-            return lookupHint ? (
-              <p className="text-[length:var(--type-caption-size)] font-medium text-[var(--muted)]">{lookupHint}</p>
-            ) : null;
-          })()}
-          {entry.wasCorrected ? (
-            <span className="meal-card-remembered">запомнили</span>
-          ) : null}
-          <AllergenHint
-            text={decodeHtmlEntities(entry.dishName)}
-            allergens={userAllergens}
+  return (
+    <article className="meal-card flex items-start gap-3 bg-[var(--card)] p-3">
+      <button
+        type="button"
+        className="meal-card-thumb relative shrink-0 overflow-hidden"
+        title="Сменить фото"
+        aria-label="Сменить фото"
+        onClick={() => setPhotoOpen(true)}
+      >
+        {entry.imagePath ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={getImageUrl(entry.imagePath, { w: 128 })}
+            alt={dish}
+            width={64}
+            height={64}
+            className="h-16 w-16 object-cover"
+            loading="lazy"
+            decoding="async"
           />
-          <MealEntryDetails entry={entry} timezone={timezone} hideTime />
+        ) : (
+          <MealPlaceholder />
+        )}
+      </button>
+
+      <div className="min-w-0 flex-1">
+        <div className="d3-meal-kicker">
+          <h3 className="meal-card-title">{dish}</h3>
+          <span className="ds-number-lg d3-meal-kcal">{entry.calories}</span>
+        </div>
+        {(() => {
+          const lookupHint = mealLookupSubtitle(entry);
+          return lookupHint ? (
+            <p className="text-[length:var(--type-caption-size)] font-medium text-[var(--muted)]">{lookupHint}</p>
+          ) : null;
+        })()}
+        {entry.wasCorrected ? (
+          <span className="meal-card-remembered">запомнили</span>
+        ) : null}
+        <AllergenHint text={dish} allergens={userAllergens} />
+        {meta ? <p className="meal-card-meta">{meta}</p> : null}
+        {secondary ? <p className="meal-card-meta-secondary">{secondary}</p> : null}
+        {sourceLabel ? <span className="d3-source-chip">{sourceLabel}</span> : null}
           <DiaryWhyTrail entry={entry} />
           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
             {mealNeedsMacrosRepair(entry) ? (
@@ -797,12 +767,13 @@ function SingleMealCard({
               }}
             />
             <div className="meal-card-actions">
-              <button type="button" title="Редактировать" onClick={() => setEditing(true)}>
+              <button type="button" title="Редактировать" aria-label="Редактировать" onClick={() => setEditing(true)}>
                 <EditIcon />
               </button>
               <button
                 type="button"
                 title="Дублировать"
+                aria-label="Дублировать"
                 disabled={dupBusy}
                 onClick={() => {
                   setDupBusy(true);
@@ -811,13 +782,12 @@ function SingleMealCard({
               >
                 <DuplicateIcon />
               </button>
-              <button type="button" className="danger" title="Удалить" onClick={() => onDelete(entry.id)}>
+              <button type="button" className="danger" title="Удалить" aria-label="Удалить" onClick={() => onDelete(entry.id)}>
                 <TrashIcon />
               </button>
             </div>
           </div>
         </div>
-      </div>
     </article>
   );
 }

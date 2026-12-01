@@ -1,5 +1,6 @@
 import { ChartFrame } from "@/components/ChartFrame";
 import { formatDateShort } from "@/lib/dates";
+import { calorieBarFill } from "@/lib/juicy-progress";
 import {
   axisLabelIndices,
   calorieBarHeightPx,
@@ -18,6 +19,9 @@ type StatsBarChartProps = {
   period: "week" | "month" | "quarter";
   targetValue?: number | null;
   unit?: string;
+  today?: string;
+  /** Столбцы вырастают один раз, при первом показе экрана. */
+  animate?: boolean;
 };
 
 function formatChartTick(value: number): string {
@@ -42,11 +46,19 @@ function tickTopPx(model: CalorieBarChartModel, index: number, count: number): n
  * (or inside it, if the bar would otherwise push the text out of the chart).
  * Narrow periods scroll sideways instead of dropping or clipping labels.
  */
+function barPaint(fill: ReturnType<typeof calorieBarFill>): string {
+  if (fill === "today") return "var(--mango)";
+  if (fill === "today-over") return "var(--accent-streak)";
+  return "url(#d3-cal-grad)";
+}
+
 export function StatsBarChart({
   days,
   period,
   targetValue,
   unit = "ккал",
+  today = "",
+  animate = false,
 }: StatsBarChartProps) {
   const model = planCalorieBarChart({
     values: days.map((day) => day.calories),
@@ -113,16 +125,30 @@ export function StatsBarChart({
                 const bar = model.bars[index];
                 const value = bar?.value ?? 0;
                 const heightPx = bar?.heightPx ?? 0;
-                const barColor = bar?.overTarget ? "bg-rose-500" : "bg-[var(--accent)]";
+                const fill = calorieBarFill({
+                  date: day.date,
+                  today,
+                  overTarget: Boolean(bar?.overTarget),
+                });
+                const background =
+                  fill === "gradient"
+                    ? "linear-gradient(to bottom, var(--hero-via), var(--hero-to))"
+                    : barPaint(fill);
                 return (
                   <div key={day.date} className="relative h-full overflow-hidden" style={columnStyle}>
                     {value > 0 ? (
                       <div
-                        className={`absolute bottom-0 left-1/2 w-[70%] max-w-8 -translate-x-1/2 rounded-t-md ${barColor}`}
+                        className="absolute bottom-0 left-1/2 w-[70%] max-w-8 -translate-x-1/2"
                         style={{ height: `${heightPx}px` }}
                         data-over-target={bar?.overTarget ? "true" : "false"}
+                        data-bar-fill={fill}
                         title={`${formatDateShort(day.date)}: ${bar?.label?.text ?? value} ${unit}`}
-                      />
+                      >
+                        <div
+                          className={`h-full w-full${animate ? " cv-bar-grow" : ""}`}
+                          style={{ borderRadius: 10, background }}
+                        />
+                      </div>
                     ) : (
                       <div className="absolute bottom-0 left-1/2 h-0.5 w-[70%] max-w-8 -translate-x-1/2 rounded bg-[var(--accent-soft)]" />
                     )}
@@ -133,8 +159,11 @@ export function StatsBarChart({
 
             {targetY != null ? (
               <div
-                className="pointer-events-none absolute left-0 right-0 z-10 border-t-2 border-dashed border-amber-400"
-                style={{ top: `${targetY}px` }}
+                className="pointer-events-none absolute left-0 right-0 z-10 border-t border-dashed"
+                style={{
+                  top: `${targetY}px`,
+                  borderColor: "color-mix(in srgb, var(--muted) 60%, transparent)",
+                }}
               />
             ) : null}
 
@@ -192,7 +221,7 @@ export function StatsBarChart({
                 style={columnStyle}
               >
                 {xLabels.has(index) ? (
-                  <span className="block w-full truncate text-center text-[length:var(--type-caption-size)] font-medium leading-none text-[var(--muted)] sm:text-xs">
+                  <span className="ds-meta block w-full truncate text-center leading-none">
                     {formatAxisDate(day.date, compactAxis && index !== 0 && index !== days.length - 1)}
                   </span>
                 ) : null}

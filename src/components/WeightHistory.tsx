@@ -358,29 +358,33 @@ export function WeightHistory({ refreshKey, timezone, onChanged }: WeightHistory
           ) : null}
         </form>
 
-        <div className="rounded-2xl bg-[var(--accent-soft)] px-4 py-4">
-          <div className="text-xs font-semibold uppercase tracking-wide text-[var(--accent-ink)]">Текущий вес</div>
-          <div className="mt-1 flex items-end justify-between gap-3">
-            <p className="text-4xl font-bold tabular-nums text-[var(--foreground)]">
-              {data?.currentWeightKg != null ? `${data.currentWeightKg}` : "—"}
-              {data?.currentWeightKg != null ? <span className="text-lg font-semibold text-[var(--muted)]"> кг</span> : null}
+        <div className="d3-card">
+          <p className="ds-meta">Вес</p>
+          <div className="d3-weight-head mt-1">
+            <p className="d3-weight-value">
+              <span className="ds-number-xl">
+                {data?.currentWeightKg != null ? `${data.currentWeightKg}` : "—"}
+              </span>
+              {data?.currentWeightKg != null ? <span className="d3-weight-unit">кг</span> : null}
             </p>
-            <p className="text-sm font-semibold text-[var(--muted-strong)]">
+            <span className={`d3-weight-badge ${(data?.weightChangeKg ?? 0) < 0 ? "is-loss" : "is-neutral"}`}>
               {data?.weightChangeKg != null ? formatSignedKg(data.weightChangeKg) : "с начала —"}
-            </p>
+            </span>
           </div>
           {spark.length >= 2 ? (
-            <svg viewBox="0 0 100 20" className="mt-3 h-10 w-full" aria-hidden>
+            <svg viewBox="0 0 100 20" className="mt-3 h-10 w-full" role="img" aria-label="Последние измерения веса">
               <polyline
                 fill="none"
                 stroke="var(--accent)"
-                strokeWidth="1.8"
+                strokeWidth="3"
                 strokeLinejoin="round"
                 strokeLinecap="round"
                 points={sparkPoints}
               />
             </svg>
-          ) : null}
+          ) : (
+            <p className="mt-3 text-sm text-[var(--muted)]">Мало точек для линии — добавьте ещё измерение.</p>
+          )}
         </div>
 
         {/* Undo toast */}

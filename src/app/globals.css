@@ -4571,6 +4571,26 @@ html[data-theme="dark"] .gym-session-scene .bg-white,
   animation: cv-fade-up var(--motion) var(--motion-ease) both;
 }
 
+@keyframes cv-bar-grow {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+
+@keyframes cv-line-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+.cv-bar-grow {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: cv-bar-grow var(--motion-slow) var(--motion-ease) both;
+}
+
+.cv-line-draw {
+  animation: cv-line-draw var(--motion-slow) var(--motion-ease) both;
+}
+
 .cv-anim-ring {
   animation: cv-ring-fill var(--motion-ring) var(--motion-ease) forwards;
 }

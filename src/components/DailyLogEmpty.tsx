@@ -42,9 +42,8 @@ export function DailyLogEmpty({
   const newbie = emptyMode === "newbie";
   return (
     <div
-      className={`ration-empty-day flex flex-col items-center gap-5 px-6 py-14 text-center ${
-        sceneFeed ? "" : "rounded-2xl border border-dashed border-[var(--border-quiet)] text-[var(--muted)]"
-      }`}
+      data-scene={sceneFeed ? "feed" : "card"}
+      className="ration-empty-day flex flex-col items-center gap-5 px-6 py-14 text-center"
     >
       <Mascot pose="empty" size="lg" title={MASCOT_COPY.emptyDiary.title} entrance />
       <p className="font-display text-[1.55rem] font-semibold tracking-tight text-[var(--foreground)] sm:text-[1.75rem]">

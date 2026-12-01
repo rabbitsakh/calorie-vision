@@ -9,6 +9,7 @@ import {
   type PlannedSlot,
 } from "@/lib/day-feed-events";
 import { DailyLogEmpty } from "@/components/DailyLogEmpty";
+import { DayMacroSummary } from "@/components/DayMacroSummary";
 import { DiarySticker } from "@/components/DiarySticker";
 import { DietTargets } from "@/components/DietTargets";
 import { useOptionalRationDay } from "@/components/RationDayProvider";
@@ -996,6 +997,23 @@ export function DailyLog({
     }
     return counts;
   }, [organizedItems]);
+  const sectionCalories = useMemo(() => {
+    const sums: Partial<Record<MealTypeSection, number>> = {};
+    for (const item of organizedItems) {
+      const section = mealTypeForListItem(item);
+      const calories =
+        item.kind === "group"
+          ? item.totalCalories
+          : item.entry.calories;
+      sums[section] = (sums[section] ?? 0) + calories;
+    }
+    return sums;
+  }, [organizedItems]);
+  const [riseCards, setRiseCards] = useState(true);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setRiseCards(false), 900);
+    return () => window.clearTimeout(timer);
+  }, []);
   const displayRows = useMemo(
     () => buildDiaryDisplayRows(filteredItems, pendingDeletes),
     [filteredItems, pendingDeletes],
@@ -1075,14 +1093,20 @@ export function DailyLog({
               <DiarySticker />
             </div>
           )}
-          {sceneFeed && daySummary.comparison?.calories.target ? (
-            <span className="feed-head-kcal">
-              <span>
-                {Math.round(totals.calories).toLocaleString("ru-RU")} из{" "}
-                {Math.round(daySummary.comparison.calories.target).toLocaleString("ru-RU")} ккал
-              </span>
-              {normSplit ? <span className="feed-head-kcal-split">{normSplit}</span> : null}
-            </span>
+          {sceneFeed ? (
+            <div
+              className={`basis-full${riseCards ? " cv-anim-fade-up" : ""}`}
+              style={riseCards ? { animationDelay: "40ms" } : undefined}
+            >
+              <DayMacroSummary
+                calories={totals.calories}
+                protein={totals.protein}
+                fat={totals.fat}
+                carbs={totals.carbs}
+                target={daySummary.comparison?.calories.target ?? null}
+              />
+              {normSplit ? <p className="mt-1 text-xs font-medium text-[var(--muted)]">{normSplit}</p> : null}
+            </div>
           ) : null}
           {daySummary.trainingDay?.label ? (
             <p className="training-day-note training-day-note--inline basis-full" role="status">
@@ -1395,11 +1419,15 @@ export function DailyLog({
               }
 
               const rowBody = (
-                <div className="flex flex-col gap-2">
+                <div
+                  className={`flex flex-col gap-2${riseCards ? " cv-anim-fade-up" : ""}`}
+                  style={riseCards ? { animationDelay: `${Math.min(rowIndex, 8) * 40}ms` } : undefined}
+                >
                   {showHeader && section != null ? (
                     <MealSectionHeader
                       section={section}
                       count={sectionCounts[section]}
+                      calories={sectionCalories[section]}
                       collapsed={Boolean(collapsedSections[section])}
                       onSaveSet={
                         section !== "UNTAGGED" && (sectionCounts[section] ?? 0) > 0

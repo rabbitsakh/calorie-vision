@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ChartFrame } from "@/components/ChartFrame";
 import { MyPathSection } from "@/components/MyPathSection";
 import { SceneSkeleton } from "@/components/SceneSkeleton";
+import { StreakGlyph } from "@/components/StreakIcon";
 import { ShoppingListPanel } from "@/components/ShoppingListPanel";
 import { StatsBarChart } from "@/components/StatsBarChart";
 import { WeeklyPlan } from "@/components/WeeklyPlan";
@@ -18,6 +19,11 @@ import { assistantWeekLink } from "@/lib/push-deeplink";
 import { withDateQuery } from "@/lib/use-selected-date";
 import { pluralDays } from "@/lib/russian-text";
 import { axisLabelIndices, chartRange, sparseValueLabelIndices, yAxisTicks } from "@/lib/stats-chart-layout";
+import {
+  countDaysInCalorieGoal,
+  threeAxisLabelIndices,
+  weightChangeBadge,
+} from "@/lib/juicy-progress";
 import { formatWaterOf } from "@/lib/water-display";
 import { formatWorkoutMinutes, summarizeWorkoutPeriod } from "@/lib/workouts/period-summary";
 import { useTimezone } from "@/lib/use-timezone";
@@ -118,7 +124,18 @@ function formatChartValue(value: number, key: "calories" | "weightKg"): string {
 
 // ── WeightLineChart ───────────────────────────────────────────────────────────
 
-function WeightLineChart({ days, period }: { days: StatsDay[]; period: "week" | "month" | "quarter" }) {
+function WeightLineChart({
+  days,
+  period,
+  goalKg = null,
+  animate = false,
+}: {
+  days: StatsDay[];
+  period: "week" | "month" | "quarter";
+  goalKg?: number | null;
+  animate?: boolean;
+}) {
+  void period;
   const points = days
     .map((d, i) => ({ index: i, date: d.date, value: d.weightKg }))
     .filter((p): p is { index: number; date: string; value: number } => p.value !== null && p.value > 0);
@@ -138,7 +155,8 @@ function WeightLineChart({ days, period }: { days: StatsDay[]; period: "week" | 
   const plotHeight = 120;
   const plotWidth = 100;
   const weights = points.map((p) => p.value);
-  const { min, max } = chartRange(weights);
+  const ranged = goalKg != null && goalKg > 0 ? [...weights, goalKg] : weights;
+  const { min, max } = chartRange(ranged);
   const span = Math.max(max - min, 0.1);
   const ticks = yAxisTicks(min, max);
   const totalDays = days.length;
@@ -169,7 +187,7 @@ function WeightLineChart({ days, period }: { days: StatsDay[]; period: "week" | 
     });
   }
   const avgPoints = points.length >= 3 ? rollingAvg() : null;
-  const xLabels = axisLabelIndices(days.length, period);
+  const xLabels = new Set(threeAxisLabelIndices(days.length));
   const compactAxis = days.length > 5;
   const maxValueLabels = period === "week" ? 4 : period === "month" ? 3 : 2;
   const valueLabelIdx = sparseValueLabelIndices(points, maxValueLabels);
@@ -215,38 +233,65 @@ function WeightLineChart({ days, period }: { days: StatsDay[]; period: "week" | 
               className="absolute inset-0 h-full w-full overflow-visible"
               viewBox={`0 0 ${plotWidth} 100`}
               preserveAspectRatio="none"
+              aria-hidden
             >
-              {/* Raw measurements */}
-              <polyline
-                points={svgPoints}
-                fill="none"
-                stroke="var(--chart-weight-track)"
-                strokeWidth="1.5"
-                vectorEffect="non-scaling-stroke"
-                strokeLinejoin="round"
-                strokeLinecap="round"
+              <defs>
+                <linearGradient id="d3-weight-fill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.35" />
+                  <stop offset="100%" stopColor="var(--accent)" stopOpacity="0" />
+                </linearGradient>
+              </defs>
+              <polygon
+                points={`${xPct(points[0]!.index)},100 ${svgPoints} ${xPct(points[points.length - 1]!.index)},100`}
+                fill="url(#d3-weight-fill)"
               />
-              {/* Rolling average */}
+              {goalKg != null && goalKg > 0 ? (
+                <line
+                  x1={xPadPct}
+                  x2={100 - xPadPct}
+                  y1={yPct(goalKg)}
+                  y2={yPct(goalKg)}
+                  stroke="var(--muted)"
+                  strokeOpacity="0.6"
+                  strokeWidth="1.5"
+                  strokeDasharray="4 4"
+                  vectorEffect="non-scaling-stroke"
+                />
+              ) : null}
               {avgPoints ? (
                 <polyline
                   points={avgPoints.map((p) => `${xPct(p.index)},${yPct(p.avg)}`).join(" ")}
                   fill="none"
-                  stroke="var(--chart-weight)"
-                  strokeWidth="2.5"
+                  stroke="var(--muted)"
+                  strokeOpacity="0.55"
+                  strokeWidth="1.5"
                   vectorEffect="non-scaling-stroke"
                   strokeLinejoin="round"
                   strokeLinecap="round"
                 />
               ) : null}
+              <polyline
+                points={svgPoints}
+                fill="none"
+                stroke="var(--accent)"
+                strokeWidth="3"
+                vectorEffect="non-scaling-stroke"
+                strokeLinejoin="round"
+                strokeLinecap="round"
+                pathLength={1}
+                strokeDasharray={1}
+                className={animate ? "cv-line-draw" : undefined}
+              />
             </svg>
 
             {/* Dots + edge-aware value labels */}
-            {points.map((p) => {
+            {points.map((p, pointIndex) => {
               const showLabel = valueLabelIdx.has(p.index);
               const x = xPct(p.index);
               const y = yPct(p.value);
               const anchor = labelAnchor(x);
               const labelBelow = y < 18;
+              const last = pointIndex === points.length - 1;
               return (
                 <div
                   key={p.date}
@@ -254,7 +299,11 @@ function WeightLineChart({ days, period }: { days: StatsDay[]; period: "week" | 
                   style={{ left: `${x}%`, top: `${y}%` }}
                 >
                   <div
-                    className="h-2.5 w-2.5 rounded-full border-2 border-[var(--accent-water)] bg-white"
+                    className={
+                      last
+                        ? "h-3 w-3 rounded-full border-2 border-[var(--card)] bg-[var(--accent)]"
+                        : "h-1.5 w-1.5 rounded-full bg-[var(--accent)]"
+                    }
                     title={`${formatDateShort(p.date)}: ${p.value} кг`}
                   />
                   {showLabel ? (
@@ -304,11 +353,11 @@ function WeightLineChart({ days, period }: { days: StatsDay[]; period: "week" | 
       {avgPoints ? (
         <div className="flex items-center gap-4 pl-[3.25rem] text-xs text-[var(--muted)]">
           <span className="flex items-center gap-1.5">
-            <span className="inline-block h-0.5 w-6 rounded bg-[var(--accent-water-soft)]" />
+            <span className="inline-block h-[3px] w-6 rounded bg-[var(--accent)]" />
             Измерения
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="inline-block h-[2.5px] w-6 rounded bg-[var(--accent-water)]" />
+            <span className="inline-block h-0.5 w-6 rounded bg-[var(--muted)]" />
             7‑дневное среднее
           </span>
         </div>
@@ -555,6 +604,84 @@ function PrimaryInsightCard({ insight }: { insight: PrimaryStatsInsight }) {
 
 // ── StatCard ──────────────────────────────────────────────────────────────────
 
+function WeightProgressCard({
+  days,
+  period,
+  changeKg,
+  goalKg,
+  animate,
+}: {
+  days: StatsDay[];
+  period: "week" | "month" | "quarter";
+  changeKg: number | null;
+  goalKg: number | null;
+  animate: boolean;
+}) {
+  const last = [...days].reverse().find((day) => day.weightKg != null && day.weightKg > 0)?.weightKg ?? null;
+  const badge = weightChangeBadge(changeKg, period);
+  return (
+    <section
+      className={`d3-card${animate ? " cv-anim-fade-up" : ""}`}
+      style={animate ? { animationDelay: "80ms" } : undefined}
+      aria-label="Вес"
+      data-testid="weight-card"
+    >
+      <p className="ds-meta">Вес</p>
+      <div className="d3-weight-head mt-1">
+        <p className="d3-weight-value">
+          <span className="ds-number-xl">{last != null ? formatChartValue(last, "weightKg") : "—"}</span>
+          {last != null ? <span className="d3-weight-unit">кг</span> : null}
+        </p>
+        {badge ? (
+          <span className={`d3-weight-badge ${badge.tone === "loss" ? "is-loss" : "is-neutral"}`}>{badge.text}</span>
+        ) : null}
+      </div>
+      <div className="mt-3">
+        <WeightLineChart days={days} period={period} goalKg={goalKg} animate={animate} />
+      </div>
+    </section>
+  );
+}
+
+function ProgressTiles({
+  streak,
+  protein,
+  daysInGoal,
+  animate,
+}: {
+  streak: number | null;
+  protein: number | null;
+  daysInGoal: number | null;
+  animate: boolean;
+}) {
+  const tiles = [
+    { label: "Серия", value: streak != null ? String(streak) : "—", mark: "streak" as const },
+    { label: "Белок в среднем", value: protein != null ? String(Math.round(protein)) : "—", mark: "protein" as const },
+    { label: "Дни в цели", value: daysInGoal != null ? String(daysInGoal) : "—", mark: "goal" as const },
+  ];
+  return (
+    <div className="d3-tiles">
+      {tiles.map((tile, index) => (
+        <div
+          key={tile.label}
+          className={`d3-tile${animate ? " cv-anim-fade-up" : ""}`}
+          style={animate ? { animationDelay: `${120 + index * 40}ms` } : undefined}
+        >
+          {tile.mark === "streak" ? (
+            <StreakGlyph streak={streak ?? 0} className="h-5 w-5" />
+          ) : (
+            <span aria-hidden className="text-sm font-bold text-[var(--accent-ink)]">
+              {tile.mark === "protein" ? "Б" : "✓"}
+            </span>
+          )}
+          <span className="ds-number-lg">{tile.value}</span>
+          <span className="d3-tile-label">{tile.label}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function StatCard({
   label,
   value,
@@ -627,6 +754,9 @@ export function StatsView({ endDate }: StatsViewProps) {
   const [moreOpen, setMoreOpen] = useState(false);
   /** Wave 3: first fold = insight + calories; WoW / macros / weight behind this. */
   const [chartsOpen, setChartsOpen] = useState(false);
+  const [goalKg, setGoalKg] = useState<number | null>(null);
+  const [streakDays, setStreakDays] = useState<number | null>(null);
+  const [animateCharts, setAnimateCharts] = useState(true);
   const [gymSignal, setGymSignal] = useState<{
     sessionCount: number;
     tonnage: number;
@@ -652,6 +782,45 @@ export function StatsView({ endDate }: StatsViewProps) {
   }, [endDate, period]);
 
   useEffect(() => { void loadStats(); }, [loadStats]);
+
+  useEffect(() => {
+    if (!data) return;
+    const timer = window.setTimeout(() => setAnimateCharts(false), 900);
+    return () => window.clearTimeout(timer);
+  }, [data]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetch(withBasePath(`/api/profile?date=${endDate}`))
+      .then((resp) => (resp.ok ? resp.json() : null))
+      .then((json: { targetWeightKg?: number | null } | null) => {
+        if (cancelled) return;
+        const value = json?.targetWeightKg;
+        setGoalKg(typeof value === "number" && value > 0 ? value : null);
+      })
+      .catch(() => {
+        if (!cancelled) setGoalKg(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [endDate]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetch(withBasePath(`/api/streak?today=${endDate}`))
+      .then((resp) => (resp.ok ? resp.json() : null))
+      .then((json: { streak?: number } | null) => {
+        if (cancelled) return;
+        setStreakDays(typeof json?.streak === "number" ? json.streak : null);
+      })
+      .catch(() => {
+        if (!cancelled) setStreakDays(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [endDate]);
 
   useEffect(() => {
     setWeekShift(0);
@@ -765,8 +934,8 @@ export function StatsView({ endDate }: StatsViewProps) {
   return (
     <div className="stats-page-scene flex flex-col gap-4">
       {/* Sticky under the notch — scrollport is `.cv-app-main`, so top:0 sticks to its top edge */}
-      <div className="sticky top-0 z-20 -mx-2.5 bg-[var(--surface-panel)]/88 px-2.5 py-1.5 backdrop-blur-sm md:static md:mx-0 md:bg-transparent md:p-0 md:backdrop-blur-none">
-        <div className="stats-period-tabs sm:max-w-md" role="tablist" aria-label="Период статистики">
+      <div className="sticky top-0 z-20 -mx-2.5 bg-[var(--background)] px-2.5 py-1.5 md:static md:mx-0 md:bg-transparent md:p-0">
+        <div className="d3-period sm:max-w-md" role="tablist" aria-label="Период статистики">
           {([
             ["week", "7 дней"],
             ["month", "30 дней"],
@@ -777,7 +946,7 @@ export function StatsView({ endDate }: StatsViewProps) {
               type="button"
               role="tab"
               aria-selected={period === p}
-              className={`chip min-h-9 ${period === p ? "chip-active" : ""}`}
+              className={period === p ? "is-on" : undefined}
               onClick={() => setPeriod(p)}
             >
               {label}
@@ -847,6 +1016,20 @@ export function StatsView({ endDate }: StatsViewProps) {
             <PrimaryInsightCard insight={primaryInsight} />
           ) : null}
 
+          <WeightProgressCard
+            days={data.days}
+            period={period}
+            changeKg={data.summary.weightChangeKg}
+            goalKg={goalKg}
+            animate={animateCharts}
+          />
+          <ProgressTiles
+            streak={streakDays}
+            protein={typeof data.avgProtein === "number" ? data.avgProtein : null}
+            daysInGoal={countDaysInCalorieGoal(data.days, data.calorieTarget)}
+            animate={animateCharts}
+          />
+
           {/* Month/90: keep summary tiles. Week: numbers live in insight + charts. */}
           {period !== "week" ? (
             <div className="grid gap-3 sm:grid-cols-3">
@@ -875,15 +1058,25 @@ export function StatsView({ endDate }: StatsViewProps) {
               title="Калории по дням"
               meta={
                 data.calorieTarget ? (
-                  <span className="flex items-center gap-1.5 text-amber-600">
-                    <span className="inline-block h-0 w-6 border-t-2 border-dashed border-amber-400" aria-hidden />
+                  <span className="flex items-center gap-1.5 text-[var(--muted)]">
+                    <span
+                      className="inline-block h-0 w-6 border-t border-dashed"
+                      style={{ borderColor: "color-mix(in srgb, var(--muted) 60%, transparent)" }}
+                      aria-hidden
+                    />
                     цель {data.calorieTarget} ккал
                   </span>
                 ) : null
               }
             />
             <div className="mt-4">
-              <StatsBarChart days={data.days} period={period} targetValue={data.calorieTarget} />
+              <StatsBarChart
+                days={data.days}
+                period={period}
+                targetValue={data.calorieTarget}
+                today={today}
+                animate={animateCharts}
+              />
             </div>
           </section>
 
@@ -899,8 +1092,8 @@ export function StatsView({ endDate }: StatsViewProps) {
               {chartsOpen
                 ? "Скрыть графики"
                 : period === "month"
-                  ? "Ещё графики: недели, БЖУ, вес, календарь"
-                  : "Ещё графики: недели, БЖУ, вес"}
+                  ? "Ещё графики: недели, БЖУ, календарь"
+                  : "Ещё графики: недели и БЖУ"}
             </span>
             <span className={`text-[var(--muted)] transition-transform ${chartsOpen ? "rotate-180" : ""}`} aria-hidden>
               ▾
@@ -1006,13 +1199,6 @@ export function StatsView({ endDate }: StatsViewProps) {
             </div>
           </section>
 
-          {/* Weight */}
-          <section className="stats-chart-block">
-            <StatsSectionHeader title="Вес по дням" />
-            <div className="mt-4">
-              <WeightLineChart days={data.days} period={period} />
-            </div>
-          </section>
             </>
           ) : null}
 

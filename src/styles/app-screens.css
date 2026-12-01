@@ -8486,3 +8486,327 @@ html[data-theme="dark"] .text-teal-900,
 .collection-cell--legendary .collection-glyph { fill: #e2b84a; }
 .collection-prize, .collection-season h2 { margin: 0; font-size: 0.95rem; }
 .collection-season p { margin: 4px 0 8px; font-size: 0.8rem; color: var(--muted); }
+
+/* Волна D3 — дневник и прогресс. Без backdrop-filter и цветных теней. */
+.d3-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+  margin-top: 0.35rem;
+}
+
+.d3-week-day {
+  display: flex;
+  min-width: 0;
+  min-height: 44px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border-radius: 20px;
+  padding: 4px 0 6px;
+  color: var(--foreground);
+}
+
+.d3-week-day:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.d3-week-day.is-selected {
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+}
+
+.d3-week-day:disabled {
+  opacity: 0.4;
+}
+
+.d3-day-ring-wrap {
+  position: relative;
+  display: grid;
+  width: 34px;
+  height: 34px;
+}
+
+.d3-day-ring,
+.d3-day-ring-num {
+  grid-area: 1 / 1;
+}
+
+.d3-day-ring-num {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.d3-day-summary {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.35rem;
+  border-radius: var(--radius-card);
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+  padding: 0.9rem 1rem 0.85rem;
+}
+
+.d3-day-summary-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem;
+  margin: 0;
+}
+
+.d3-day-summary-of {
+  color: var(--foreground);
+  font-weight: 700;
+}
+
+.d3-day-summary-left {
+  margin: 0;
+  color: var(--accent);
+  font-weight: 800;
+}
+
+.d3-day-summary-left.is-over {
+  color: var(--accent-streak);
+}
+
+.d3-macro-track {
+  display: flex;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--border-hairline);
+}
+
+.d3-macro-track span {
+  display: block;
+  height: 100%;
+}
+
+.d3-macro-legend {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--type-meta-size);
+  font-weight: var(--type-meta-weight);
+  line-height: 1.35;
+}
+
+.d3-macro-dot {
+  display: inline-block;
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-right: 0.2rem;
+  border-radius: 999px;
+  vertical-align: 0.05em;
+}
+
+.d3-macro-dot-sep {
+  color: var(--muted);
+}
+
+.d3-source-chip {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 0.2rem;
+  border-radius: 999px;
+  background: var(--chip-warm);
+  color: var(--chip-warm-ink);
+  padding: 0.12rem 0.45rem;
+  font-size: var(--type-meta-size);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.d3-meal-kicker {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.d3-meal-kcal {
+  flex-shrink: 0;
+}
+
+.d3-empty-meal {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  gap: 0.75rem;
+  text-align: left;
+}
+
+.d3-empty-icon {
+  display: flex;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-tile);
+  background: var(--chip-warm);
+  color: var(--chip-warm-ink);
+}
+
+.d3-empty-copy {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.d3-period {
+  display: flex;
+  gap: 4px;
+  border-radius: 999px;
+  background: var(--chip-warm);
+  padding: 4px;
+}
+
+.d3-period button {
+  min-height: 44px;
+  flex: 1 1 0;
+  border-radius: 999px;
+  color: var(--chip-warm-ink);
+  font-weight: 700;
+}
+
+.d3-period button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.d3-period button.is-on {
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: var(--shadow-card);
+}
+
+.d3-card {
+  min-width: 0;
+  border-radius: var(--radius-card);
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+  padding: 0.95rem 1rem 1rem;
+}
+
+.d3-weight-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.d3-weight-value {
+  display: flex;
+  align-items: baseline;
+  gap: 0.3rem;
+}
+
+.d3-weight-unit {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.d3-weight-badge {
+  border-radius: 999px;
+  padding: 0.35rem 0.7rem;
+  font-size: var(--type-meta-size);
+  font-weight: 700;
+}
+
+.d3-weight-badge.is-loss {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent-ink);
+}
+
+.d3-weight-badge.is-neutral {
+  background: var(--chip-warm);
+  color: var(--chip-warm-ink);
+}
+
+.d3-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 0.5rem;
+}
+
+.d3-tile {
+  display: flex;
+  min-width: 0;
+  min-height: 100%;
+  flex-direction: column;
+  gap: 0.2rem;
+  border-radius: var(--radius-tile, 1.25rem);
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+  padding: 0.75rem 0.7rem 0.8rem;
+}
+
+.d3-tile-label {
+  color: var(--muted);
+  font-size: var(--type-meta-size);
+  font-weight: var(--type-meta-weight);
+  line-height: 1.3;
+}
+
+.ration-meal-feed .meal-card {
+  border: none;
+  border-radius: var(--radius-card);
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+  animation: none;
+}
+
+.ration-meal-feed .meal-card-thumb,
+.meal-card-thumb {
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radius-photo);
+}
+
+.ration-meal-feed .meal-card-title,
+.meal-card-title {
+  font-family: var(--font-body), sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.meal-card-actions button {
+  display: inline-flex;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.meal-card-placeholder {
+  background: var(--chip-warm);
+  color: var(--chip-warm-ink);
+}
+
+.feed-card--dash {
+  border: 2px dashed var(--border-hairline);
+  border-radius: var(--radius-tile);
+  background: transparent;
+  box-shadow: none;
+}
+
+.ration-empty-day {
+  border-radius: var(--radius-card);
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+}
