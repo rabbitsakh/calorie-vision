@@ -2,8 +2,8 @@ export const THEME_STORAGE_KEY = "cv-theme";
 export const HAPTICS_STORAGE_KEY = "cv-haptics";
 export const REDUCE_MOTION_STORAGE_KEY = "cv-reduce-motion";
 
-export const THEME_COLOR_LIGHT = "#f5f3ee";
-export const THEME_COLOR_DARK = "#101816";
+export const THEME_COLOR_LIGHT = "#fff7ef";
+export const THEME_COLOR_DARK = "#14110f";
 
 export type ThemeChoice = "system" | "light" | "dark";
 export type ResolvedTheme = "light" | "dark";

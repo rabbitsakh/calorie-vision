@@ -5,7 +5,7 @@ import { InfiniteMotionGate } from "@/components/InfiniteMotionGate";
 import { LiveAnnouncer } from "@/components/ds/ui";
 import { MotionBudgetHost } from "@/components/MotionBudgetHost";
 import { ThemeSync } from "@/components/ThemeSync";
-import { themeBootSource } from "@/lib/ui-prefs";
+import { THEME_COLOR_DARK, THEME_COLOR_LIGHT, themeBootSource } from "@/lib/ui-prefs";
 import { PageFallback } from "@/components/PageFallback";
 import { CookieConsentBanner } from "@/components/CookieConsentBanner";
 import { ServiceWorkerRegistrar } from "@/components/ServiceWorkerRegistrar";
@@ -93,8 +93,8 @@ export const viewport: Viewport = {
   // never auto-zooms inside the APK WebView.
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f5f3ee" },
-    { media: "(prefers-color-scheme: dark)", color: "#101816" },
+    { media: "(prefers-color-scheme: light)", color: THEME_COLOR_LIGHT },
+    { media: "(prefers-color-scheme: dark)", color: THEME_COLOR_DARK },
   ],
   colorScheme: "light dark",
 };

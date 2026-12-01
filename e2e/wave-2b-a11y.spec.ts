@@ -1,6 +1,7 @@
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
+import { THEME_COLOR_DARK, THEME_COLOR_LIGHT } from "../src/lib/ui-prefs";
 
 const shots = path.join(process.cwd(), "test-results", "wave-2b");
 
@@ -30,8 +31,8 @@ test.describe("Волна 2b: тема, лист и крупный шрифт", 
     await page.goto("/dev/today-zones-preview/");
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     const boot = await page.locator("html").getAttribute("data-boot-bg");
-    expect(boot === "" || boot === "#101816").toBe(true);
-    expect(await background(page)).toBe("#101816");
+    expect(boot === "" || boot === THEME_COLOR_DARK).toBe(true);
+    expect(await background(page)).toBe(THEME_COLOR_DARK);
     await shot(page, "today-dark");
     for (const [route, name] of [
       ["/dev/today-hero-preview/", "hero-dark"],
@@ -40,7 +41,7 @@ test.describe("Волна 2b: тема, лист и крупный шрифт", 
       ["/dev/collection-preview/", "collection-board-dark"],
     ] as const) {
       await page.goto(route);
-      expect(await background(page)).toBe("#101816");
+      expect(await background(page)).toBe(THEME_COLOR_DARK);
       await shot(page, name);
     }
   });
@@ -51,7 +52,7 @@ test.describe("Волна 2b: тема, лист и крупный шрифт", 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/dev/today-zones-preview/");
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-    expect(await background(page)).toBe("#f5f3ee");
+    expect(await background(page)).toBe(THEME_COLOR_LIGHT);
     await shot(page, "today-light");
     await page.goto("/dev/today-hero-preview/");
     await shot(page, "hero-light");
@@ -63,7 +64,7 @@ test.describe("Волна 2b: тема, лист и крупный шрифт", 
     await page.addInitScript(() => localStorage.setItem("cv-theme", "system"));
     await page.emulateMedia({ colorScheme: "dark" });
     await page.goto("/dev/collection-preview/");
-    expect(await background(page)).toBe("#101816");
+    expect(await background(page)).toBe(THEME_COLOR_DARK);
     await shot(page, "collection-dark");
   });
 
