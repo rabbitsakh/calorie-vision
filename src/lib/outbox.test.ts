@@ -349,6 +349,27 @@ test("повтор воды шлёт тот же ключ, 5xx ждёт пауз
   }
 });
 
+test("чай в outbox уходит на сервер с полем drink", async () => {
+  mockStorage();
+  enqueueWaterDraft("2026-12-01", 200, "tea-key-01", "tea");
+  const bodies: string[] = [];
+  const original = globalThis.fetch;
+  globalThis.fetch = (async (_url: string | URL, init?: RequestInit) => {
+    bodies.push(String(init?.body));
+    return { ok: true, status: 200, json: async () => ({ totalMl: 200 }) } as Response;
+  }) as typeof fetch;
+  try {
+    await flushOutbox();
+    const body = JSON.parse(bodies[0]!) as { drink?: string; clientRequestId?: string; ml?: number };
+    assert.equal(body.drink, "tea");
+    assert.equal(body.clientRequestId, "tea-key-01");
+    assert.equal(body.ml, 200);
+    assert.equal(listWaterDrafts().length, 0);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
 test("сеть тоже повторяется тем же ключом", async () => {
   mockStorage();
   enqueueWaterDraft("2026-08-24", 100, "water-key-03");

@@ -2,16 +2,15 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireSession } from "@/lib/auth-session";
 import { prisma } from "@/lib/prisma";
 import { toDateKeyTz } from "@/lib/dates";
+import { describeSeason, seasonStateOn } from "@/lib/collection-seasons";
 import {
   COLLECTION_ITEMS,
   COLLECTION_SETS,
   DUST_EXCHANGE_COST,
-  WINTER_SEASON,
   baseItems,
   collectionItem,
   completionReady,
   exchangeDust,
-  isWinterSeason,
   publicRarity,
   seasonItems,
   setFilled,
@@ -38,6 +37,8 @@ async function payload(userId: string) {
     prisma.userCollectionDust.findMany({ where: { userId } }),
     prisma.userRewardSeen.findMany({ where: { userId }, select: { rewardKey: true } }),
   ]);
+  const seasonState = seasonStateOn(today);
+  const seasonal = seasonItems();
   const owned = [...new Set(ownedRows.map((row) => row.rewardKey))];
   const seen = new Set(seenRows.map((row) => row.rewardKey));
   const dust = Object.fromEntries(dustRows.map((row) => [row.setKey, row.amount]));
@@ -50,11 +51,21 @@ async function payload(userId: string) {
     today,
     dustCost: DUST_EXCHANGE_COST,
     odds: "Обычный день: 70% обычный, 18% редкий, 7% эпический, 5% легендарный. Еда и зал в один день: 55% редкий, 25% эпический, 20% легендарный.",
-    season: {
-      ...WINTER_SEASON,
-      active: isWinterSeason(today),
-      items: seasonItems().map((entry) => serialize(entry.key, owned, seen, equipped)),
-    },
+    season: seasonState
+      ? {
+          key: seasonState.season.key,
+          title: seasonState.season.title,
+          start: seasonState.start,
+          end: seasonState.end,
+          active: seasonState.active,
+          daysLeft: seasonState.daysLeft,
+          summary: describeSeason(
+            seasonState,
+            seasonal.map((entry) => entry.title),
+          ),
+          items: seasonal.map((entry) => serialize(entry.key, owned, seen, equipped)),
+        }
+      : null,
     sets: COLLECTION_SETS.map((set) => {
       const progress = setFilled(set.key, owned);
       const prize = collectionItem(set.completionKey);
@@ -100,6 +111,7 @@ function serialize(
   return {
     key,
     title: has ? entry?.title ?? key : null,
+    previewTitle: entry?.title ?? key,
     rarity: publicRarity(entry?.rarity ?? "rare"),
     group: entry?.group ?? "sticker",
     owned: has,

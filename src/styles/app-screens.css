@@ -8487,6 +8487,104 @@ html[data-theme="dark"] .text-teal-900,
 .collection-prize, .collection-season h2 { margin: 0; font-size: 0.95rem; }
 .collection-season p { margin: 4px 0 8px; font-size: 0.8rem; color: var(--muted); }
 
+.day-swipe-clip { position: relative; overflow: hidden; }
+.day-swipe-hint-text {
+  margin: 0 0 8px;
+  font-size: 0.8rem;
+  font-weight: 650;
+  color: var(--muted-strong);
+}
+.day-swipe-neighbor {
+  position: absolute;
+  top: 12px;
+  bottom: 12px;
+  left: 0;
+  z-index: 0;
+  display: flex;
+  width: 36px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0 12px 12px 0;
+  background: var(--surface-mist);
+  color: var(--muted-strong);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.day-swipe-sheet { position: relative; z-index: 1; background: var(--background); }
+.day-swipe-sheet.is-peeking { animation: day-swipe-peek 1.15s cubic-bezier(0.22, 1.25, 0.36, 1) both; }
+.day-swipe-sheet.is-held { animation: none; transform: translateX(28px); }
+@keyframes day-swipe-peek {
+  0% { transform: translateX(0); }
+  40% { transform: translateX(28px); }
+  62% { transform: translateX(16px); }
+  100% { transform: translateX(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .day-swipe-sheet.is-peeking { animation: none; }
+}
+
+.water-drink {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-quiet);
+  background: var(--surface-mist);
+  color: var(--foreground);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+.water-drink.is-on {
+  border-color: var(--accent-water);
+  background: var(--accent-water-soft);
+  color: var(--accent-ink);
+}
+.water-drink-mark { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.water-drink-mark--water { fill: currentColor; stroke: none; }
+
+.gym-plate { margin-top: 6px; }
+.gym-plate-hint { margin: 0; font-size: 12px; line-height: 1.35; color: var(--muted-strong); }
+.gym-plate-toggle {
+  min-height: 44px;
+  padding: 0 4px;
+  background: none;
+  color: var(--accent-ink);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.morning-card {
+  margin: 0 var(--space-3) var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-tile);
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+  color: var(--foreground);
+}
+.morning-card__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-2); }
+.morning-card h2 { margin: 0; }
+.morning-card__close {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: var(--radius-control);
+  color: var(--muted-strong);
+  font-size: 1.4rem;
+  line-height: 1;
+}
+.morning-card__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
+.morning-card__actions .chip {
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--chip-warm);
+  color: var(--chip-warm-ink);
+  font-weight: 700;
+  text-decoration: none;
+
 /* Волна D3 — дневник и прогресс. Без backdrop-filter и цветных теней. */
 .d3-week {
   display: grid;

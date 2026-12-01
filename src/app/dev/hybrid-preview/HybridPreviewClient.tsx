@@ -6,7 +6,6 @@ import { ConfirmDishRow } from "@/components/ConfirmDishRow";
 import { DayEventRow } from "@/components/DayEventRow";
 import { MomentHeroView } from "@/components/MomentHeroCard";
 import { NavIcon } from "@/components/NavIcons";
-import { WorkoutLiveStage, type LiveExercise } from "@/components/workouts/WorkoutLiveStage";
 import { draftFromRecognition } from "@/lib/confirm-dish-merge";
 import { gymSessionEvent, weightEvent } from "@/lib/day-feed-events";
 import { buildMomentHero, type MomentHeroInput } from "@/lib/moment-hero";
@@ -45,38 +44,7 @@ const MOMENTS = [
   buildMomentHero({ ...BASE, hour: 20, calories: 1850, protein: 110 }),
 ];
 
-const EXERCISES: LiveExercise[] = [
-  {
-    id: "e1",
-    name: "Жим лёжа",
-    kind: "strength",
-    sets: [
-      { id: "s1", weightKg: 60, reps: 8, setType: "working", completed: true, rpe: null },
-      { id: "s2", weightKg: 60, reps: 8, setType: "working", completed: true, rpe: null },
-      { id: "s3", weightKg: 62.5, reps: 8, setType: "working", completed: false, rpe: null },
-      { id: "s4", weightKg: 62.5, reps: 8, setType: "working", completed: false, rpe: null },
-    ],
-  },
-  {
-    id: "e2",
-    name: "Брусья",
-    kind: "strength",
-    sets: [1, 2, 3].map((n) => ({
-      id: `b${n}`,
-      weightKg: null,
-      reps: 10,
-      setType: "working" as const,
-      completed: false,
-      rpe: null,
-    })),
-  },
-  { id: "e3", name: "Разводка гантелей", kind: "strength", sets: [] },
-];
-
 export function HybridPreviewClient() {
-  const [stage, setStage] = useState(false);
-  const [kg, setKg] = useState("62.5");
-  const [reps, setReps] = useState("8");
   const [dishes, setDishes] = useState(() => [
     draftFromRecognition({ dishName: "Омлет из 2 яиц", calories: 196, portionGrams: 140, confidence: 0.9, photoKind: "meal" }, "d1"),
     draftFromRecognition({ dishName: "Подушечки сухой завтрак", calories: 215, portionGrams: 50, confidence: 0.6, photoKind: "meal" }, "d2"),
@@ -97,48 +65,6 @@ export function HybridPreviewClient() {
       clockStatus: "finished",
     }),
   ].filter((e) => e != null);
-
-  if (stage) {
-    return (
-      <WorkoutLiveStage
-        elapsedLabel="23:41"
-        clockStatus="running"
-        exercises={EXERCISES}
-        focusExerciseId="e1"
-        restEndsAt={null}
-        restLeft={0}
-        advice={null}
-        suggestedKg={62.5}
-        draftKg={kg}
-        draftReps={reps}
-        draftKm=""
-        draftTime=""
-        draftSetType="working"
-        draftRpe=""
-        circuitRound={1}
-        prToast={null}
-        onDraftKg={setKg}
-        onDraftReps={setReps}
-        onDraftKm={() => {}}
-        onDraftTime={() => {}}
-        onDraftRpe={() => {}}
-        onCycleSetType={() => {}}
-        onBumpKg={(d) => setKg(String(Number(kg) + d))}
-        onApplySuggested={() => {}}
-        onCompleteCurrent={() => {}}
-        onAddAndComplete={() => {}}
-        onSkipRest={() => {}}
-        onPrev={() => {}}
-        onNext={() => {}}
-        onPause={() => {}}
-        onResume={() => {}}
-        onFinish={() => {}}
-        onExitStage={() => setStage(false)}
-        onRestPause={() => {}}
-        onRememberRest={() => {}}
-      />
-    );
-  }
 
   return (
     <div className="mx-auto flex min-h-screen max-w-md flex-col gap-4 bg-[var(--background)] px-3 py-4">
@@ -183,10 +109,6 @@ export function HybridPreviewClient() {
           ))}
         </div>
       </section>
-
-      <button type="button" className="btn btn-secondary" onClick={() => setStage(true)}>
-        Шаг 1 · Открыть экран подхода
-      </button>
 
       <div className="mobile-tab-bar mt-auto" aria-label="Шаги 4 и 6">
         <BottomComposer date={DATE} />

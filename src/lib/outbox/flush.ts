@@ -286,7 +286,12 @@ async function sendWater(item: WaterDraftItem, result: OutboxFlushResult): Promi
   const response = await fetch(withBasePath("/api/water"), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ date: item.selectedDate, ml: item.ml, clientRequestId }),
+    body: JSON.stringify({
+      date: item.selectedDate,
+      ml: item.ml,
+      clientRequestId,
+      ...(item.drink === "tea" || item.drink === "coffee" ? { drink: item.drink } : {}),
+    }),
   });
   if (!response.ok) return failHttp(item.id, response.status, "water");
   const data = await readJson(response);
