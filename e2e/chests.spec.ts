@@ -44,9 +44,23 @@ test.describe("сундуки", () => {
       const user = await prepareIphoneUser(prisma);
       await seedReadyChest(prisma, user.id);
     });
+    await page.addInitScript(() => {
+      localStorage.setItem("cv-onboarding-v1", "1");
+      localStorage.setItem("water-onboarding-tip", "1");
+      localStorage.setItem("pwa-install-wizard-dismissed", "1");
+      localStorage.setItem("pwa-install-onboarding-seen", "1");
+      localStorage.setItem("cv-gym-tour-v1", "done");
+      sessionStorage.setItem("cv-gym-tour-v1", "done");
+      localStorage.setItem("cv_metrika_consent", "declined");
+      sessionStorage.setItem("cv-boot-splash-at", String(Date.now()));
+    });
     await page.goto(`/ration?date=${date}`);
     const dock = page.locator("#chest-dock");
     await expect(dock).toBeVisible({ timeout: 30_000 });
+    const summary = page.getByRole("button", { name: "Закрыть итог дня" });
+    if (await summary.isVisible().catch(() => false)) await summary.click();
+    const cookies = page.getByRole("button", { name: "Нет" });
+    if (await cookies.isVisible().catch(() => false)) await cookies.click();
     await dock.click();
     const sheet = page.getByRole("dialog", { name: /Сундук твой/ });
     const open = sheet.getByRole("button", { name: "Открыть сундук" });
