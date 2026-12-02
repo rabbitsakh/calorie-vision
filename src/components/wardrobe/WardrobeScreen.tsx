@@ -316,6 +316,7 @@ export function WardrobeScreen({ mode, view, onEquip, onScene, onSeen }: Wardrob
             <button
               type="button"
               className={`cv-wardrobe-switch${view.scene?.choice === "auto" ? " is-on" : ""}`}
+              aria-label="Сцена автоматически"
               aria-pressed={view.scene?.choice === "auto"}
               onClick={() => void chooseScene("auto")}
             >
