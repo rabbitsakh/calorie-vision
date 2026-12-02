@@ -510,11 +510,62 @@
     });
   }
 
+  function productDeepLink(raw) {
+    if (!raw) return null;
+    try {
+      var url = new URL(raw);
+      if (url.protocol !== "https:") return null;
+      var host = url.hostname;
+      if (host !== "calorievision.ru" && host !== "www.calorievision.ru") return null;
+      var path = url.pathname.replace(/\/+$/, "") || "/";
+      if (path.indexOf("/api/") === 0) return null;
+      var query = url.search || "";
+      var interesting = query.indexOf("add=") >= 0 || query.indexOf("start=") >= 0 || query.indexOf("meal=") >= 0;
+      if (path === "/ration" || path.indexOf("/ration/") === 0) return url.toString();
+      if (path === "/workouts" || path.indexOf("/workouts/") === 0) return url.toString();
+      if (path === "/" && interesting) return url.toString();
+      return null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  async function followLaunchDeepLink() {
+    try {
+      var Cap = window.Capacitor;
+      var AppPlugin = Cap && Cap.Plugins && Cap.Plugins.App;
+      if (!AppPlugin || typeof AppPlugin.getLaunchUrl !== "function") return false;
+      var launch = await AppPlugin.getLaunchUrl();
+      var next = productDeepLink(launch && launch.url);
+      if (!next) return false;
+      window.location.replace(next);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function watchAppLinks() {
+    try {
+      var Cap = window.Capacitor;
+      var AppPlugin = Cap && Cap.Plugins && Cap.Plugins.App;
+      if (!AppPlugin || typeof AppPlugin.addListener !== "function") return;
+      AppPlugin.addListener("appUrlOpen", function (event) {
+        var next = productDeepLink(event && event.url);
+        if (next) window.location.assign(next);
+      });
+    } catch (e) {
+      /* локальный shell без моста */
+    }
+  }
+
   async function boot() {
     wire();
     wireConnectivity();
+    watchAppLinks();
     state.meals = readMeals();
     renderWelcome();
+    if (await followLaunchDeepLink()) return;
 
     // Brief branded splash, then restore cloud session or local welcome/home.
     await new Promise(function (r) {

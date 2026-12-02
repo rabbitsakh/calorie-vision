@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AppShell } from "@/components/AppShell";
+import { DeepLinkCapture } from "@/components/DeepLinkCapture";
 import { AppSplash } from "@/components/AppSplash";
 import { AuthGate } from "@/components/AuthGate";
 import { DateNavBar } from "@/components/DateNavBar";
@@ -36,15 +37,12 @@ import { DIET_TARGETS_CHANGED_EVENT } from "@/lib/diet-refresh";
 import { cacheLoggedDaysTotal, claimOpenCameraAfterOnboarding } from "@/lib/first-hour-trust";
 import {
   FOOD_SAVED_EVENT,
-  openFoodAdd,
   requestOpenFoodAddPicker,
   requestOpenFoodCamera,
   requestOpenFoodText,
   requestOpenPendingConfirm,
 } from "@/lib/open-food-camera";
 import { WATER_LOGGED_EVENT } from "@/lib/open-water-quick";
-import { parseMealQueryParam } from "@/lib/push-deeplink";
-import { withBasePath } from "@/lib/paths";
 import {
   shouldSkipRationBrandSplash,
   splashHoldAfterReadyMs,
@@ -443,17 +441,9 @@ export default function RationPage() {
   const timezone = useTimezone();
   const { date, setDate, today } = useSelectedDate(timezone);
 
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const params = new URLSearchParams(window.location.search);
-    const meal = parseMealQueryParam(params.get("meal"));
-    if (!meal) return;
-    openFoodAdd({ mode: "photo", openCamera: true, mealType: meal });
-    const clean = withBasePath("/ration");
-    window.history.replaceState({}, "", clean.endsWith("/") ? clean : `${clean}/`);
-  }, []);
-
   return (
+    <>
+    <DeepLinkCapture />
     <AuthGate>
       <RationDayProvider date={date} today={today}>
         <RationShell
@@ -464,5 +454,6 @@ export default function RationPage() {
         />
       </RationDayProvider>
     </AuthGate>
+    </>
   );
 }

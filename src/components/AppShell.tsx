@@ -5,6 +5,7 @@ import "@/styles/wardrobe.css";
 import { WardrobeSkinBridge } from "@/components/wardrobe/WardrobeSkinBridge";
 import { AuthPanel } from "@/components/AuthPanel";
 import { OutboxRuntime } from "@/components/OutboxRuntime";
+import { ShortcutWidgetHost } from "@/components/ShortcutWidgetHost";
 import { SyncStatusBadge } from "@/components/SyncStatusBadge";
 import { BrandMark } from "@/components/BrandMark";
 import { FoodAddHost, useFoodAddUi } from "@/components/FoodAddHost";
@@ -221,6 +222,7 @@ export function AppShell({
         </main>
 
         <OutboxRuntime />
+        <ShortcutWidgetHost />
         <MobileTabBar date={date} showAdd={foodAddEnabled} />
         <GymOnboarding />
         <GuestDiaryHandoff />

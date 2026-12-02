@@ -1,13 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Sheet } from "@/components/ds/ui";
 import { WaterScale } from "@/components/WaterScale";
 import { triggerHaptic } from "@/lib/haptics";
 import { addedWaterMessage, announce, saveErrorMessage } from "@/lib/live-announce";
 import { toDateKeyTz } from "@/lib/dates";
 import { trackWaterLoggedGoal } from "@/lib/metrika-funnel";
-import { notifyWaterLogged, OPEN_WATER_QUICK_EVENT } from "@/lib/open-water-quick";
+import {
+  notifyWaterLogged,
+  OPEN_WATER_QUICK_EVENT,
+  type OpenWaterQuickDetail,
+} from "@/lib/open-water-quick";
 import { withBasePath } from "@/lib/paths";
 import { readRationDayCache } from "@/lib/ration-day-cache";
 import { applyOptimisticWater, setOptimisticWaterTotal } from "@/lib/ration-day-cache-optimistic";
@@ -63,6 +67,7 @@ export function WaterQuickSheet() {
   const [draftAmounts, setDraftAmounts] = useState<string[]>(["", "", ""]);
   const [editError, setEditError] = useState<string | null>(null);
   const [drink, setDrink] = useState<WaterDrink>("water");
+  const [commitMl, setCommitMl] = useState<number | null>(null);
 
   const dateKey = toDateKeyTz(new Date(), timezone);
 
@@ -84,7 +89,8 @@ export function WaterQuickSheet() {
   }, [dateKey]);
 
   useEffect(() => {
-    function onOpen() {
+    function onOpen(event: Event) {
+      const detail = (event as CustomEvent<OpenWaterQuickDetail>).detail;
       const cached = readRationDayCache(dateKey);
       if (cached?.water && cached.water.target > 0) {
         setTotalMl(cached.water.totalMl);
@@ -93,6 +99,10 @@ export function WaterQuickSheet() {
       setOpen(true);
       setDoneMsg(null);
       setEditing(false);
+      const ml = detail?.ml;
+      if (detail?.commit && typeof ml === "number" && ml >= 1 && ml <= 5000) {
+        setCommitMl(ml);
+      }
       void load();
     }
     window.addEventListener(OPEN_WATER_QUICK_EVENT, onOpen);
@@ -196,6 +206,16 @@ export function WaterQuickSheet() {
       setLoading(false);
     }
   }
+
+  const addRef = useRef(add);
+  addRef.current = add;
+
+  useEffect(() => {
+    if (commitMl == null) return;
+    const ml = commitMl;
+    setCommitMl(null);
+    void addRef.current(ml);
+  }, [commitMl]);
 
   async function removeServer(id: string) {
     const resp = await fetch(withBasePath("/api/water"), {

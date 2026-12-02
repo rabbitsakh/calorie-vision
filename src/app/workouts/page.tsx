@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { AppShell } from "@/components/AppShell";
+import { DeepLinkCapture } from "@/components/DeepLinkCapture";
 import { AuthGate } from "@/components/AuthGate";
 import { DateNavBar } from "@/components/DateNavBar";
 import { OfflineMealQueueBanner } from "@/components/OfflineMealQueueBanner";
@@ -27,6 +28,7 @@ export default function WorkoutsPage() {
         <DateNavBar date={date} today={today} onDateChange={setDate} />
       }
     >
+      <DeepLinkCapture />
       <AuthGate>
         <div className="mb-3">
           <OfflineMealQueueBanner
