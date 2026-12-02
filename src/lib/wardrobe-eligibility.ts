@@ -5,17 +5,22 @@
 
 import { badgeDef } from "@/lib/badges";
 import { toDateKeyTz } from "@/lib/dates";
+import { growthCaption, shownGrowthStage, type GrowthStage } from "@/lib/mascot-growth";
 import {
   OUTFIT_DEFS,
   isSeasonalOutfit,
   type OutfitDef,
   type WardrobeEquipped,
 } from "@/lib/mascot-outfits";
+import { unlockedScenes, type SceneChoice, type SceneId } from "@/lib/mascot-scenes";
+import { secretItemViews, type SecretItemView } from "@/lib/mascot-secrets";
 import {
+  isIllustratedOutfitId,
   isMascotOutfitId,
   resolveMascotSkin,
   type MascotOutfitId,
   type MascotSkinId,
+  type SecretOutfitId,
 } from "@/lib/mascot-skin";
 
 export type SeasonKind = "dedmoroz" | "skier" | "rain";
@@ -39,7 +44,7 @@ export type WardrobeFacts = {
   dedmorozMealDays: number;
   skierWorkouts: number;
   rainWaterDays: number;
-  earned: Partial<Record<MascotOutfitId, string>>;
+  earned: Partial<Record<MascotOutfitId | SecretOutfitId, string>>;
 };
 
 export type OutfitEval = {
@@ -223,11 +228,26 @@ export type WardrobeItemView = {
   season: SeasonCopy | null;
 };
 
+export type GrowthView = {
+  stage: GrowthStage;
+  totalDays: number;
+  caption: string;
+  justAdvanced: boolean;
+};
+
+export type SceneView = {
+  choice: SceneChoice;
+  unlocked: SceneId[];
+};
+
 export type WardrobeView = {
   equipped: WardrobeEquipped;
   autoSkin: MascotSkinId;
   today: string;
   items: WardrobeItemView[];
+  growth: GrowthView;
+  scene: SceneView;
+  secrets: SecretItemView[];
 };
 
 export function autoSkinForDateKey(today: string): MascotSkinId {
@@ -242,9 +262,15 @@ export function buildWardrobeView(input: {
   now: Date;
   equipped: WardrobeEquipped;
   seenIds: ReadonlySet<string>;
+  totalDays?: number;
+  scene?: SceneChoice;
+  growthStage?: GrowthStage;
+  justAdvanced?: boolean;
 }): WardrobeView {
   const today = localDateKey(input.now, input.facts.timeZone);
   const evals = evaluateOutfits(input.facts, input.now);
+  const totalDays = Number.isFinite(input.totalDays) ? Math.max(0, Math.floor(input.totalDays ?? 0)) : 0;
+  const stage = shownGrowthStage(totalDays, input.growthStage ?? "sprout");
   const items = evals.map((row) => {
     const def = OUTFIT_DEFS.find((entry) => entry.id === row.id)!;
     const season =
@@ -264,11 +290,27 @@ export function buildWardrobeView(input: {
       season,
     };
   });
+  const ownedIds = evals.filter((row) => row.owned).map((row) => row.id);
+  const secrets = secretItemViews({
+    earned: input.facts.earned,
+    seenIds: input.seenIds,
+  });
   return {
     equipped: input.equipped,
     autoSkin: autoSkinForDateKey(today),
     today,
     items,
+    growth: {
+      stage,
+      totalDays,
+      caption: growthCaption(totalDays, stage),
+      justAdvanced: Boolean(input.justAdvanced) && stage !== "sprout",
+    },
+    scene: {
+      choice: input.scene ?? "auto",
+      unlocked: unlockedScenes(ownedIds),
+    },
+    secrets,
   };
 }
 
@@ -288,6 +330,9 @@ export function seasonalEarnUpdates(
 
 export function canEquip(view: WardrobeView, equipped: WardrobeEquipped): boolean {
   if (equipped === "auto" || equipped === "default") return true;
-  if (!isMascotOutfitId(equipped)) return false;
-  return view.items.some((item) => item.id === equipped && item.owned);
+  if (!isIllustratedOutfitId(equipped)) return false;
+  if (isMascotOutfitId(equipped)) {
+    return view.items.some((item) => item.id === equipped && item.owned);
+  }
+  return view.secrets.some((item) => item.id === equipped && item.owned);
 }

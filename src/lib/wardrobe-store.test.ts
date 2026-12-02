@@ -36,6 +36,37 @@ describe("wardrobe-store", () => {
     });
   });
 
+  test("сцена, стадия и секрет пишутся отдельно и не затирают чужое", () => {
+    const merged = mergeWardrobe(
+      { theme: "dark", wardrobe: { equipped: "auto", earned: {}, note: "keep" } },
+      {
+        equipped: "earlybird",
+        earned: { earlybird: "2026-06-01", sport: "2026-01-01" },
+        scene: "shore",
+        growthStage: "bush",
+      },
+    );
+    assert.equal(merged.theme, "dark");
+    assert.deepEqual(merged.wardrobe, {
+      note: "keep",
+      equipped: "earlybird",
+      earned: { earlybird: "2026-06-01" },
+      scene: "shore",
+      growthStage: "bush",
+    });
+    const back = mergeWardrobe(merged, {
+      equipped: "default",
+      earned: {},
+      scene: "auto",
+      growthStage: "sprout",
+    });
+    assert.deepEqual((back.wardrobe as { scene?: string; growthStage?: string; note?: string }), {
+      note: "keep",
+      equipped: "default",
+      earned: {},
+    });
+  });
+
   test("неизвестный equipped становится auto", () => {
     assert.equal(parseEquipped("winter"), "auto");
     assert.equal(parseEquipped("nope"), "auto");

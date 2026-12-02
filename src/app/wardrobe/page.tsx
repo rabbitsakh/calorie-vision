@@ -5,8 +5,9 @@ import { AppShell } from "@/components/AppShell";
 import { AuthGate } from "@/components/AuthGate";
 import { WardrobeScreen } from "@/components/wardrobe/WardrobeScreen";
 import type { WardrobeEquipped } from "@/lib/mascot-outfits";
-import type { MascotOutfitId } from "@/lib/mascot-skin";
-import { fetchWardrobe, markOutfitsSeen, saveEquipped } from "@/lib/wardrobe-client";
+import type { SceneChoice } from "@/lib/mascot-scenes";
+import type { MascotOutfitId, SecretOutfitId } from "@/lib/mascot-skin";
+import { fetchWardrobe, markOutfitsSeen, saveEquipped, saveScene } from "@/lib/wardrobe-client";
 import { buildWardrobeView, emptyWardrobeFacts, type WardrobeView } from "@/lib/wardrobe-eligibility";
 
 function guestView(): WardrobeView {
@@ -46,12 +47,25 @@ function UserWardrobe() {
     return null;
   }, []);
 
-  const onSeen = useCallback((ids: MascotOutfitId[]) => {
+  const onScene = useCallback(async (next: SceneChoice) => {
+    const result = await saveScene(next);
+    if (!result.ok) return result.error;
+    if (result.view) setView(result.view);
+    else setView((current) => (current ? { ...current, scene: { ...current.scene, choice: next } } : current));
+    return null;
+  }, []);
+
+  const onSeen = useCallback((ids: Array<MascotOutfitId | SecretOutfitId>) => {
     setView((current) => {
       if (!current) return current;
       return {
         ...current,
-        items: current.items.map((item) => (ids.includes(item.id) ? { ...item, isNew: false } : item)),
+        items: current.items.map((item) =>
+          ids.some((id) => id === item.id) ? { ...item, isNew: false } : item,
+        ),
+        secrets: (current.secrets ?? []).map((item) =>
+          ids.some((id) => id === item.id) ? { ...item, isNew: false } : item,
+        ),
       };
     });
     void markOutfitsSeen(ids).catch(() => undefined);
@@ -59,7 +73,7 @@ function UserWardrobe() {
 
   if (error) return <p className="cv-wardrobe-error">{error}</p>;
   if (!view) return <p className="cv-wardrobe-note">Открываем гардероб…</p>;
-  return <WardrobeScreen mode="user" view={view} onEquip={onEquip} onSeen={onSeen} />;
+  return <WardrobeScreen mode="user" view={view} onEquip={onEquip} onScene={onScene} onSeen={onSeen} />;
 }
 
 function GuestWardrobe() {

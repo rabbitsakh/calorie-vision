@@ -4,27 +4,43 @@
  * Наряды в UserReward не пишем: те строки меняют шанс сундука и счётчик коллекции.
  */
 
+import { parseGrowthStage, type GrowthStage } from "@/lib/mascot-growth";
 import {
   isSeasonalOutfit,
   type WardrobeEquipped,
 } from "@/lib/mascot-outfits";
-import { isMascotOutfitId, type MascotOutfitId } from "@/lib/mascot-skin";
+import { parseSceneChoice, type SceneChoice } from "@/lib/mascot-scenes";
+import {
+  isIllustratedOutfitId,
+  isSecretOutfitId,
+  type MascotOutfitId,
+  type SecretOutfitId,
+} from "@/lib/mascot-skin";
 
 const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
 
+export type EarnedOutfitId = MascotOutfitId | SecretOutfitId;
+
 export type WardrobePrefs = {
   equipped: WardrobeEquipped;
-  earned: Partial<Record<MascotOutfitId, string>>;
+  earned: Partial<Record<EarnedOutfitId, string>>;
+  scene: SceneChoice;
+  growthStage: GrowthStage;
 };
 
 export function parseEquipped(value: unknown): WardrobeEquipped {
   if (value === "auto" || value === "default") return value;
-  if (typeof value === "string" && isMascotOutfitId(value)) return value;
+  if (typeof value === "string" && isIllustratedOutfitId(value)) return value;
   return "auto";
 }
 
+function keepEarned(key: string, value: unknown): value is string {
+  if (typeof value !== "string" || !DATE_KEY.test(value)) return false;
+  return isSeasonalOutfit(key) || isSecretOutfitId(key);
+}
+
 function emptyPrefs(): WardrobePrefs {
-  return { equipped: "auto", earned: {} };
+  return { equipped: "auto", earned: {}, scene: "auto", growthStage: "sprout" };
 }
 
 /** Мусор (строка, массив, чужой id) становится пустым гардеробом. */
@@ -32,16 +48,25 @@ export function readWardrobe(json: unknown): WardrobePrefs {
   if (!json || typeof json !== "object" || Array.isArray(json)) return emptyPrefs();
   const raw = (json as { wardrobe?: unknown }).wardrobe;
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return emptyPrefs();
-  const record = raw as { equipped?: unknown; earned?: unknown };
-  const earned: Partial<Record<MascotOutfitId, string>> = {};
+  const record = raw as {
+    equipped?: unknown;
+    earned?: unknown;
+    scene?: unknown;
+    growthStage?: unknown;
+  };
+  const earned: Partial<Record<EarnedOutfitId, string>> = {};
   if (record.earned && typeof record.earned === "object" && !Array.isArray(record.earned)) {
     for (const [key, value] of Object.entries(record.earned as Record<string, unknown>)) {
-      if (!isSeasonalOutfit(key)) continue;
-      if (typeof value !== "string" || !DATE_KEY.test(value)) continue;
-      earned[key] = value;
+      if (!keepEarned(key, value)) continue;
+      if (isSeasonalOutfit(key) || isSecretOutfitId(key)) earned[key] = value;
     }
   }
-  return { equipped: parseEquipped(record.equipped), earned };
+  return {
+    equipped: parseEquipped(record.equipped),
+    earned,
+    scene: parseSceneChoice(record.scene) ?? "auto",
+    growthStage: parseGrowthStage(record.growthStage) ?? "sprout",
+  };
 }
 
 export function mergeWardrobe(json: unknown, next: WardrobePrefs): Record<string, unknown> {
@@ -49,9 +74,29 @@ export function mergeWardrobe(json: unknown, next: WardrobePrefs): Record<string
     json && typeof json === "object" && !Array.isArray(json)
       ? { ...(json as Record<string, unknown>) }
       : {};
+  const prevRaw = wardrobeRecord(base.wardrobe);
+  const prev = readWardrobe(base);
   const clean = readWardrobe({ wardrobe: next });
-  base.wardrobe = { equipped: clean.equipped, earned: { ...clean.earned } };
+  const scene = next.scene ?? prev.scene;
+  const growthStage = next.growthStage ?? prev.growthStage;
+  const wardrobe: Record<string, unknown> = {};
+  if (prevRaw) {
+    for (const [key, value] of Object.entries(prevRaw)) {
+      if (key === "equipped" || key === "earned" || key === "scene" || key === "growthStage") continue;
+      wardrobe[key] = value;
+    }
+  }
+  wardrobe.equipped = clean.equipped;
+  wardrobe.earned = { ...clean.earned };
+  if (scene !== "auto") wardrobe.scene = scene;
+  if (growthStage !== "sprout") wardrobe.growthStage = growthStage;
+  base.wardrobe = wardrobe;
   return base;
+}
+
+function wardrobeRecord(value: unknown): Record<string, unknown> | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  return value as Record<string, unknown>;
 }
 
 export function parseStoredJson(value: unknown): unknown {
