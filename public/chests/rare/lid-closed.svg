@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 220" width="240" height="220">
+<defs>
+<linearGradient id="rare-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#35c2ad"/><stop offset="1" stop-color="#0a665f"/></linearGradient>
+<linearGradient id="rare-lid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#74e0cd"/><stop offset="1" stop-color="#0f958a"/></linearGradient>
+<linearGradient id="rare-metal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7ef"/><stop offset=".55" stop-color="#f1c37a"/><stop offset="1" stop-color="#fff7ef"/></linearGradient>
+<linearGradient id="rare-lining" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a6e3d4"/><stop offset="1" stop-color="#e3f8f1"/></linearGradient>
+<radialGradient id="rare-cav" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff9e0"/><stop offset=".45" stop-color="#4fe3c9"/><stop offset="1" stop-color="#07413d"/></radialGradient>
+<radialGradient id="rare-halo" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffffff" stop-opacity=".95"/><stop offset=".35" stop-color="#4fe3c9" stop-opacity=".75"/><stop offset="1" stop-color="#4fe3c9" stop-opacity="0"/></radialGradient>
+<linearGradient id="rare-beam" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fffbe8" stop-opacity=".95"/><stop offset=".5" stop-color="#4fe3c9" stop-opacity=".55"/><stop offset="1" stop-color="#4fe3c9" stop-opacity="0"/></linearGradient>
+<linearGradient id="rare-gem" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f2fffb"/><stop offset="1" stop-color="#7ae6d2"/></linearGradient>
+<clipPath id="rare-clip-body"><path d="M34 104H206V174Q206 192 188 192H52Q34 192 34 174Z"/></clipPath>
+<clipPath id="rare-clip-lid"><path d="M30 106V82Q30 34 120 34Q210 34 210 82V106Z"/></clipPath>
+<clipPath id="rare-clip-open"><path d="M36 106V56Q36 8 120 8Q204 8 204 56V106Z"/></clipPath></defs>
+<path d="M30 106V82Q30 34 120 34Q210 34 210 82V106Z" fill="url(#rare-lid)" stroke="#07413d" stroke-width="3.5" stroke-linejoin="round"/>
+<g clip-path="url(#rare-clip-lid)"><path d="M30 74Q120 54 210 74M30 90Q120 76 210 90" stroke="#053a36" stroke-width="2.2" opacity=".2" fill="none"/><rect x="58" y="28" width="18" height="84" fill="url(#rare-metal)" stroke="#07413d" stroke-width="2.4"/><rect x="61" y="32" width="4" height="72" rx="2" fill="#fff" opacity=".45"/><circle cx="67" cy="88" r="3.2" fill="#f1c37a" stroke="#07413d" stroke-width="1.4"/><rect x="166" y="28" width="18" height="84" fill="url(#rare-metal)" stroke="#07413d" stroke-width="2.4"/><rect x="169" y="32" width="4" height="72" rx="2" fill="#fff" opacity=".45"/><circle cx="175" cy="88" r="3.2" fill="#f1c37a" stroke="#07413d" stroke-width="1.4"/><path d="M30 100H210V108H30Z" fill="#14110f" opacity=".12"/></g>
+<path d="M44 78Q48 52 92 44" stroke="#fff" stroke-width="7" stroke-linecap="round" fill="none" opacity=".55"/><circle cx="104" cy="41" r="3" fill="#fff" opacity=".7"/><g><path d="M120 47L132 62L120 77L108 62Z" fill="url(#rare-gem)" stroke="#07413d" stroke-width="2" stroke-linejoin="round"/><path d="M111 61L120 50L124 54" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".8"/><path d="M108 62H132" stroke="#07413d" stroke-width="1" opacity=".35"/></g><rect x="26" y="98" width="188" height="12" rx="5" fill="url(#rare-metal)" stroke="#07413d" stroke-width="3"/><rect x="36" y="100.5" width="60" height="3" rx="1.5" fill="#fff" opacity=".6"/>
+</svg>
