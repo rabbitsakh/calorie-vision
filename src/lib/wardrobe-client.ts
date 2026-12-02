@@ -3,7 +3,10 @@
  * Офлайн-PUT не кладём в общую outbox: её переделывает другая волна.
  */
 
+import type { GrowthStage } from "@/lib/mascot-growth";
+import { parseGrowthStage } from "@/lib/mascot-growth";
 import type { WardrobeEquipped } from "@/lib/mascot-outfits";
+import { isSceneId, parseSceneChoice, type SceneChoice, type SceneId } from "@/lib/mascot-scenes";
 import { isMascotOutfitId } from "@/lib/mascot-skin";
 import { withBasePath } from "@/lib/paths";
 import type { WardrobeView } from "@/lib/wardrobe-eligibility";
@@ -15,6 +18,10 @@ export const WARDROBE_OWNED_KEY = "cv.wardrobe.owned";
 export const WARDROBE_PENDING_KEY = "cv.wardrobe.pending";
 export const WARDROBE_CHECKED_KEY = "cv.wardrobe.checkedAt";
 export const WARDROBE_TOAST_DAY_KEY = "cv.wardrobe.toastDay";
+export const WARDROBE_GROWTH_KEY = "cv.wardrobe.growth";
+export const WARDROBE_DAYS_KEY = "cv.wardrobe.totalDays";
+export const WARDROBE_SCENE_KEY = "cv.wardrobe.scene";
+export const WARDROBE_SCENES_KEY = "cv.wardrobe.scenes";
 export const WARDROBE_SYNC_EVENT = "cv-wardrobe-equipped";
 
 const CHECK_GAP_MS = 10 * 60 * 1000;
@@ -68,11 +75,47 @@ export function publishOwned(ids: readonly string[]): void {
   notifyWardrobe();
 }
 
+export function readCachedGrowth(): GrowthStage {
+  return parseGrowthStage(storage()?.getItem(WARDROBE_GROWTH_KEY)) ?? "sprout";
+}
+
+export function readCachedTotalDays(): number {
+  const value = Number(storage()?.getItem(WARDROBE_DAYS_KEY) ?? "0");
+  if (!Number.isFinite(value) || value < 0) return 0;
+  return Math.floor(value);
+}
+
+export function readCachedScene(): SceneChoice {
+  return parseSceneChoice(storage()?.getItem(WARDROBE_SCENE_KEY)) ?? "auto";
+}
+
+export function readCachedUnlockedScenes(): SceneId[] {
+  const raw = storage()?.getItem(WARDROBE_SCENES_KEY);
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((id): id is SceneId => typeof id === "string" && isSceneId(id));
+  } catch {
+    return [];
+  }
+}
+
+function rememberWorld(view: WardrobeView): void {
+  const box = storage();
+  if (!box || !view.growth || !view.scene) return;
+  box.setItem(WARDROBE_GROWTH_KEY, view.growth.stage);
+  box.setItem(WARDROBE_DAYS_KEY, String(view.growth.totalDays));
+  box.setItem(WARDROBE_SCENE_KEY, view.scene.choice);
+  box.setItem(WARDROBE_SCENES_KEY, JSON.stringify(view.scene.unlocked));
+}
+
 function rememberView(view: WardrobeView): void {
   const box = storage();
   box?.setItem(WARDROBE_EQUIPPED_KEY, parseEquipped(view.equipped));
   const owned = view.items.filter((item) => item.owned).map((item) => item.id);
   box?.setItem(WARDROBE_OWNED_KEY, JSON.stringify(parseOwnedIds(JSON.stringify(owned))));
+  rememberWorld(view);
   markWardrobeChecked();
   notifyWardrobe();
 }
@@ -185,6 +228,48 @@ export async function syncWardrobe(): Promise<{ view: WardrobeView | null; unaut
     return { view: null, unauthorized: false };
   } catch {
     return { view: null, unauthorized: false };
+  }
+}
+
+export async function saveScene(
+  scene: SceneChoice,
+): Promise<{ ok: true; view: WardrobeView | null } | { ok: false; error: string }> {
+  const previous = readCachedScene();
+  storage()?.setItem(WARDROBE_SCENE_KEY, scene);
+  notifyWardrobe();
+  try {
+    const response = await fetch(withBasePath("/api/wardrobe"), {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ scene }),
+    });
+    if (!response.ok) {
+      storage()?.setItem(WARDROBE_SCENE_KEY, previous);
+      notifyWardrobe();
+      const fallback = response.status === 403 ? "Эта сцена ещё закрыта" : "Не удалось сохранить сцену";
+      return { ok: false, error: await readError(response, fallback) };
+    }
+    const view = (await response.json()) as WardrobeView;
+    rememberView(view);
+    return { ok: true, view };
+  } catch {
+    return { ok: true, view: null };
+  }
+}
+
+export async function claimBelovedSecret(): Promise<boolean> {
+  try {
+    const response = await fetch(withBasePath("/api/wardrobe"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ secret: "beloved" }),
+    });
+    if (!response.ok) return false;
+    const view = (await response.json()) as WardrobeView;
+    if (view?.items && view.growth) rememberView(view);
+    return true;
+  } catch {
+    return false;
   }
 }
 

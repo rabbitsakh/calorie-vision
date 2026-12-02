@@ -7,7 +7,7 @@ import { shouldUseMascotArt } from "@/lib/mascot-art";
 import { prefersReducedMascotMotion } from "@/lib/mascot-liveness";
 import { useMascotSkinOverrides } from "@/lib/mascot-skin-context";
 import {
-  isMascotOutfitId,
+  isIllustratedOutfitId,
   mascotRivUrl,
   resolveMascotRendererMode,
   resolveMascotSkin,
@@ -30,7 +30,7 @@ export type MascotRendererProps = Omit<MascotBaseProps, "skin"> & {
 export function MascotRenderer({ skin, renderer, ...props }: MascotRendererProps) {
   const { skinOverride, rendererOverride } = useMascotSkinOverrides();
   const resolvedSkin = skin ?? skinOverride ?? resolveMascotSkin();
-  const outfit = isMascotOutfitId(resolvedSkin);
+  const outfit = isIllustratedOutfitId(resolvedSkin);
   const mode = renderer ?? rendererOverride ?? resolveMascotRendererMode();
   const reducedMotion = prefersReducedMascotMotion();
   const size = props.size ?? "md";
@@ -97,7 +97,7 @@ export function MascotRenderer({ skin, renderer, ...props }: MascotRendererProps
     );
   }
 
-  if (useRive && !isMascotOutfitId(resolvedSkin)) {
+  if (useRive && !isIllustratedOutfitId(resolvedSkin)) {
     if (!RiveComp) {
       return <MascotArt {...props} skin={resolvedSkin} size={size} />;
     }

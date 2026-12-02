@@ -5,8 +5,10 @@ import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import { ShareOutfitButton } from "@/components/ShareOutfitCard";
 import { isGamificationQuiet } from "@/lib/gamification-quiet";
+import { growthCaption, growthStageTitle, type GrowthStage } from "@/lib/mascot-growth";
 import { MascotSkinProvider } from "@/lib/mascot-skin-context";
 import type { WardrobeEquipped } from "@/lib/mascot-outfits";
+import type { SceneChoice, SceneId } from "@/lib/mascot-scenes";
 import { isMascotOutfitId, type MascotOutfitId } from "@/lib/mascot-skin";
 import { withBasePath } from "@/lib/paths";
 import { displayLookForEquipped, resolveSituationOutfit } from "@/lib/situation-outfit";
@@ -14,7 +16,11 @@ import { useSituationSignals } from "@/lib/situation-signals";
 import {
   hasPendingWardrobeEquip,
   readCachedEquipped,
+  readCachedGrowth,
   readCachedOwned,
+  readCachedScene,
+  readCachedTotalDays,
+  readCachedUnlockedScenes,
   readWardrobeToastDay,
   syncWardrobe,
   wardrobeCheckDue,
@@ -46,9 +52,24 @@ type WardrobeToast = {
   share: { id: MascotOutfitId; title: string } | null;
 };
 
+function stageToast(view: WardrobeView): WardrobeToast | null {
+  if (!view.growth?.justAdvanced || view.growth.stage === "sprout") return null;
+  if (isGamificationQuiet()) return null;
+  if (readWardrobeToastDay() === todayStamp()) return null;
+  writeWardrobeToastDay(todayStamp());
+  return {
+    href: withBasePath("/ration"),
+    text: `Маскот вырос: ${growthStageTitle(view.growth.stage)}`,
+    share: null,
+  };
+}
+
 function toastCopy(view: WardrobeView): WardrobeToast | null {
   if (isGamificationQuiet()) return null;
-  const fresh = view.items.filter((item) => item.owned && item.isNew);
+  const fresh = [
+    ...view.items.filter((item) => item.owned && item.isNew),
+    ...(view.secrets ?? []).filter((item) => item.owned && item.isNew),
+  ];
   if (fresh.length === 0) return null;
   if (readWardrobeToastDay() === todayStamp()) return null;
   writeWardrobeToastDay(todayStamp());
@@ -57,7 +78,7 @@ function toastCopy(view: WardrobeView): WardrobeToast | null {
     return {
       href: withBasePath(`/wardrobe?focus=${item.id}`),
       text: `Новый наряд: ${item.title} · Примерить`,
-      share: { id: item.id, title: item.title },
+      share: isMascotOutfitId(item.id) ? { id: item.id, title: item.title } : null,
     };
   }
   return { href: withBasePath("/wardrobe"), text: `Новые наряды: ${fresh.length}`, share: null };
@@ -73,17 +94,35 @@ export function WardrobeSkinBridge({ children }: { children: ReactNode }) {
   const signals = useSituationSignals(pathname);
   const [equipped, setEquipped] = useState<WardrobeEquipped>("auto");
   const [owned, setOwned] = useState<string[]>([]);
+  const [growthStage, setGrowthStage] = useState<GrowthStage>("sprout");
+  const [totalDays, setTotalDays] = useState(0);
+  const [sceneChoice, setSceneChoice] = useState<SceneChoice>("auto");
+  const [unlockedScenes, setUnlockedScenes] = useState<SceneId[]>([]);
   const [toast, setToast] = useState<WardrobeToast | null>(null);
+  const [worldReady, setWorldReady] = useState(false);
 
   useLayoutEffect(() => {
     setEquipped(readCachedEquipped());
     setOwned(readCachedOwned());
+    setGrowthStage(readCachedGrowth());
+    setTotalDays(readCachedTotalDays());
+    setSceneChoice(readCachedScene());
+    setUnlockedScenes(readCachedUnlockedScenes());
+    try {
+      setWorldReady(Boolean(window.localStorage.getItem("cv.wardrobe.growth")));
+    } catch {
+      setWorldReady(false);
+    }
   }, []);
 
   useEffect(() => {
     const apply = () => {
       setEquipped(readCachedEquipped());
       setOwned((prev) => sameIds(prev, readCachedOwned()));
+      setGrowthStage(readCachedGrowth());
+      setTotalDays(readCachedTotalDays());
+      setSceneChoice(readCachedScene());
+      setUnlockedScenes(readCachedUnlockedScenes());
     };
     window.addEventListener(WARDROBE_SYNC_EVENT, apply);
     window.addEventListener("storage", apply);
@@ -100,13 +139,14 @@ export function WardrobeSkinBridge({ children }: { children: ReactNode }) {
       if (!wardrobeCheckDue() && !hasPendingWardrobeEquip()) return;
       void syncWardrobe().then((result) => {
         if (cancelled || !result.view) return;
+        setWorldReady(true);
         setEquipped(result.view.equipped);
         const ownedIds = result.view.items
           .filter((item) => item.owned && isMascotOutfitId(item.id))
           .map((item) => item.id);
         setOwned((prev) => sameIds(prev, ownedIds));
         if (pathname.startsWith("/wardrobe")) return;
-        const next = toastCopy(result.view);
+        const next = toastCopy(result.view) ?? stageToast(result.view);
         if (next) setToast(next);
       });
     };
@@ -143,7 +183,13 @@ export function WardrobeSkinBridge({ children }: { children: ReactNode }) {
   const skinOverride = displayLookForEquipped(equipped, situation);
 
   return (
-    <MascotSkinProvider skinOverride={skinOverride}>
+    <MascotSkinProvider
+      skinOverride={skinOverride}
+      growthStage={growthStage}
+      growthCaption={worldReady ? growthCaption(totalDays, growthStage) : ""}
+      sceneChoice={sceneChoice}
+      unlockedScenes={unlockedScenes}
+    >
       {children}
       {toast && !pathname.startsWith("/wardrobe") ? (
         <div className="cv-wardrobe-toast">

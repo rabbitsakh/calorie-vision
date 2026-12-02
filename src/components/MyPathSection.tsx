@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { CollectionEntryLink } from "@/components/CollectionEntryLink";
+import { SakhalinPathPanel } from "@/components/SakhalinPath";
 import { StreakWidget } from "@/components/StreakWidget";
 import { nextBadgeHint, type BadgeStatsSnapshot } from "@/lib/badges";
 import { withBasePath } from "@/lib/paths";
@@ -174,6 +175,7 @@ export function MyPathSection({
               Открыть зал
             </Link>
           </div>
+          <SakhalinPathPanel />
         </div>
       ) : (
         <p className="mt-3 text-sm text-[var(--muted)]">Собираем путь…</p>

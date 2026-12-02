@@ -37,6 +37,16 @@ describe("mascot-art", () => {
     assert.equal(mascotArtUrl("goal", "default"), "/mascot/art/goal.webp");
   });
 
+  test("куст и дерево: своё тело и idle наряда этой стадии", () => {
+    assert.equal(mascotArtUrl("cheer", "default", "bush"), "/mascot/art/stage-bush/cheer.webp");
+    assert.equal(mascotArtUrl("pet", "winter", "tree"), "/mascot/art/stage-tree/pet.webp");
+    assert.equal(mascotArtUrl("idle", "chef", "bush"), "/mascot/art/chef/stage-bush/idle.webp");
+    assert.equal(mascotArtUrl("goal", "chef", "tree"), "/mascot/art/chef/stage-tree/idle.webp");
+    assert.equal(mascotArtUrl("idle", "earlybird", "bush"), "/mascot/art/earlybird/stage-bush/idle.webp");
+    assert.equal(mascotArtUrl("idle", "chef", "sprout"), "/mascot/art/chef/idle.webp");
+    assert.equal(mascotArtUrl("cheer", "default"), "/mascot/art/cheer.webp");
+  });
+
   test("наряд без позы остаётся в своём idle", () => {
     assert.equal(mascotArtUrl("idle", "chef"), "/mascot/art/chef/idle.webp");
     assert.equal(mascotArtUrl("cheer", "chef"), "/mascot/art/chef/idle.webp");

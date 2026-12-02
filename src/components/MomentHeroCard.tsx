@@ -37,9 +37,13 @@ import {
 } from "@/lib/open-food-camera";
 import { requestOpenWaterQuick } from "@/lib/open-water-quick";
 import { requestOpenWeightQuick } from "@/lib/open-weight-quick";
+import { registerBelovedPet } from "@/lib/beloved-pet";
 import { mascotArtUrl } from "@/lib/mascot-art";
+import { sceneArtUrl, resolveDisplayedScene } from "@/lib/mascot-scenes";
 import { useMascotSkinOverrides } from "@/lib/mascot-skin-context";
 import { resolveMascotSkin } from "@/lib/mascot-skin";
+import { useSituationSignals } from "@/lib/situation-signals";
+import { usePathname } from "next/navigation";
 import { withBasePath } from "@/lib/paths";
 import {
   clearPostWorkoutNudge,
@@ -95,18 +99,20 @@ type MealIdea = {
   portionGrams?: number;
 };
 
-/** Наряд из провайдера, иначе сезонный скин как раньше. */
+/** Наряд из провайдера, иначе сезонный скин как раньше. Стадия — с сервера. */
 function MomentMascotArt({ pose }: { pose: MomentMascot }) {
-  const { skinOverride } = useMascotSkinOverrides();
+  const { skinOverride, growthStage } = useMascotSkinOverrides();
   const look = skinOverride ?? resolveMascotSkin();
   return (
-    // eslint-disable-next-line @next/next/no-img-element -- статичный кадр из /public
-    <img
-      className="moment-mascot mascot-art-img"
-      src={withBasePath(mascotArtUrl(pose, look))}
-      alt=""
-      aria-hidden
-    />
+    <button type="button" className="moment-mascot-pet" aria-label="Погладить талисмана" onClick={() => registerBelovedPet()}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- статичный кадр из /public */}
+      <img
+        className="moment-mascot mascot-art-img"
+        src={withBasePath(mascotArtUrl(pose, look, growthStage))}
+        alt=""
+        aria-hidden
+      />
+    </button>
   );
 }
 
@@ -601,6 +607,18 @@ export function MomentHeroView({
   slice?: "full" | "action" | "extras";
 }) {
   const { hideNumbers } = useCalmPrefs();
+  const pathname = usePathname() ?? "";
+  const signals = useSituationSignals(pathname);
+  const world = useMascotSkinOverrides();
+  const scene = resolveDisplayedScene({
+    choice: world.sceneChoice,
+    unlocked: world.unlockedScenes,
+    hour: signals.hour,
+    pathname: signals.pathname,
+    diaryEmpty: signals.diaryEmpty,
+    workoutActive: signals.workoutActive,
+    month: new Date().getMonth(),
+  });
   const [showRingNumber, setShowRingNumber] = useState(false);
   const dark = moment.tone === "dark";
   const chipCoversCta =
@@ -757,6 +775,16 @@ export function MomentHeroView({
         aria-label={moment.eyebrow}
         data-testid="moment-hero"
       >
+        {scene ? (
+          // eslint-disable-next-line @next/next/no-img-element -- фон сцены из /public
+          <img
+            className="mascot-scene"
+            src={withBasePath(sceneArtUrl(scene))}
+            alt=""
+            data-testid="mascot-scene"
+            data-scene={scene}
+          />
+        ) : null}
         <div className="moment-hero-body">
           <div className="moment-hero-head">
             <div className="moment-hero-copy">
@@ -799,6 +827,11 @@ export function MomentHeroView({
             {/* eslint-disable-next-line @next/next/no-img-element -- static mascot still from /public */}
             <MomentMascotArt pose={moment.mascot} />
           </div>
+          {world.growthCaption ? (
+            <p className="mascot-growth-caption" data-testid="mascot-growth">
+              {world.growthCaption}
+            </p>
+          ) : null}
           {moment.ringPct == null && moment.kcal ? (
             <div
               className="moment-kcal-scale"

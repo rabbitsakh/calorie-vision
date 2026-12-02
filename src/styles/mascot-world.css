@@ -1,0 +1,182 @@
+/* Мир маскота: рост, сцены, путь. Только токены темы. */
+
+.mascot-growth-caption {
+  margin: 0.15rem 0 0;
+  color: var(--muted-strong);
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+
+.moment-hero--dark .mascot-growth-caption {
+  color: var(--on-accent);
+}
+
+.moment-mascot-pet {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  line-height: 0;
+  min-width: 44px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.moment-hero {
+  position: relative;
+}
+
+.mascot-scene {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: right center;
+  pointer-events: none;
+}
+
+.moment-hero-body {
+  position: relative;
+  z-index: 1;
+}
+
+html.theme-dark .mascot-scene,
+html[data-theme="dark"] .mascot-scene {
+  opacity: 0.72;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .mascot-scene {
+    opacity: 0.72;
+  }
+}
+
+html[data-theme="light"] .mascot-scene {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mascot-scene {
+    transition: none;
+  }
+}
+
+html.reduce-motion .mascot-scene {
+  transition: none;
+}
+
+.cv-scene-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.cv-scene-thumb {
+  width: 100%;
+  height: 72px;
+  object-fit: contain;
+}
+
+.cv-scene-card.is-locked .cv-scene-thumb {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+
+.cv-scene-card:disabled {
+  cursor: default;
+}
+
+.cv-secret-mark {
+  display: grid;
+  width: 104px;
+  height: 104px;
+  place-items: center;
+  color: var(--foreground);
+  font-size: 2rem;
+  font-weight: 800;
+}
+
+.sakhalin-path {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.sakhalin-path-title {
+  margin: 0;
+  color: var(--foreground);
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.sakhalin-path-line {
+  margin: 0;
+  color: var(--muted-strong);
+  font-size: 0.875rem;
+}
+
+.sakhalin-map {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  background: var(--card);
+}
+
+.sakhalin-map > img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.sakhalin-pin {
+  position: absolute;
+  display: flex;
+  width: 6.75rem;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  transform: translate(-50%, -0.35rem);
+  pointer-events: none;
+  opacity: 0.55;
+}
+
+.sakhalin-pin.is-reached {
+  opacity: 1;
+}
+
+.sakhalin-dot {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 999px;
+  background: var(--btn-fill);
+}
+
+.sakhalin-mascot {
+  width: 3.25rem;
+  height: 3.25rem;
+  object-fit: contain;
+}
+
+.sakhalin-city,
+.sakhalin-stickers {
+  max-width: 100%;
+  padding: 0.1rem 0.35rem;
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.sakhalin-stickers {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.15rem;
+  font-weight: 600;
+  color: var(--muted-strong);
+}

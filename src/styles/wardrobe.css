@@ -1,4 +1,5 @@
 /* Гардероб маскота. Только токены темы, без своих цветов. */
+@import "./mascot-world.css";
 
 .cv-wardrobe {
   display: flex;

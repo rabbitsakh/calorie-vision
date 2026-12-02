@@ -9,6 +9,7 @@ import {
   MASCOT_OUTFIT_POSES,
   isMascotOutfitId,
   type MascotOutfitId,
+  type SecretOutfitId,
 } from "@/lib/mascot-skin";
 import type { MascotArtPoseId } from "@/lib/mascot-art";
 
@@ -47,7 +48,7 @@ export const OUTFIT_GROUP_LABELS: Record<OutfitGroup, string> = {
   season: "Сезонные",
 };
 
-export type WardrobeEquipped = "auto" | "default" | MascotOutfitId;
+export type WardrobeEquipped = "auto" | "default" | MascotOutfitId | SecretOutfitId;
 
 function badgeHint(badgeKey: string): string {
   const def = badgeDef(badgeKey);
@@ -159,7 +160,7 @@ export function isSeasonalOutfit(id: string): id is MascotOutfitId {
   return isMascotOutfitId(id) && outfitById(id).group === "season";
 }
 
-export function outfitSeenKey(id: MascotOutfitId): string {
+export function outfitSeenKey(id: MascotOutfitId | SecretOutfitId): string {
   return `outfit:${id}`;
 }
 
