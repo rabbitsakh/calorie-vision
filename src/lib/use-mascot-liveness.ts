@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { registerBelovedPet } from "@/lib/beloved-pet";
 import {
   gestureDurationMs,
   mascotGestureClass,
@@ -71,7 +72,9 @@ export function useMascotLiveness(options: UseMascotLivenessOptions = {}) {
   }, [idleReel, playGesture, clearTimers]);
 
   const onPet = useCallback(() => {
-    if (!interactive || prefersReducedMascotMotion()) return;
+    if (!interactive) return;
+    registerBelovedPet();
+    if (prefersReducedMascotMotion()) return;
     playGesture("pet");
     try {
       navigator.vibrate?.(12);

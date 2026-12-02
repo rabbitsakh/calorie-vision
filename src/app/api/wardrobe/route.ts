@@ -3,9 +3,18 @@ import { Prisma } from "@prisma/client";
 import { requireSession } from "@/lib/auth-session";
 import { baseItems } from "@/lib/collection-sets";
 import { sessionQualifiesForGymReward } from "@/lib/gym-rewards";
+import { stageRank, shownGrowthStage } from "@/lib/mascot-growth";
 import { OUTFIT_DEFS, outfitSeenKey } from "@/lib/mascot-outfits";
-import { isMascotOutfitId, type MascotOutfitId } from "@/lib/mascot-skin";
+import { parseSceneChoice } from "@/lib/mascot-scenes";
+import { cashierUnlocked, grantSecret, isEarlybirdMeal } from "@/lib/mascot-secrets";
+import {
+  SECRET_OUTFIT_IDS,
+  isIllustratedOutfitId,
+  type MascotOutfitId,
+  type SecretOutfitId,
+} from "@/lib/mascot-skin";
 import { prisma } from "@/lib/prisma";
+import { buildStreakPayload } from "@/lib/streak-payload";
 import { WATER_HABIT_DAY_ML } from "@/lib/water-target";
 import {
   buildWardrobeView,
@@ -99,10 +108,30 @@ async function countQualifyingWorkouts(userId: string, start: string, end: strin
   ).length;
 }
 
+async function hasEarlybirdMeal(userId: string, timeZone: string): Promise<boolean> {
+  const rows = await prisma.mealEntry.findMany({
+    where: { userId },
+    select: { eatenAt: true, createdAt: true },
+  });
+  return rows.some((row) => isEarlybirdMeal(row, timeZone));
+}
+
+async function countBarcodeMeals(userId: string): Promise<number> {
+  return prisma.mealEntry.count({
+    where: {
+      userId,
+      AND: [{ barcode: { not: null } }, { NOT: { barcode: "" } }],
+    },
+  });
+}
+
 async function loadView(userId: string, now = new Date()): Promise<WardrobeView> {
   const badgeKeys = OUTFIT_DEFS.flatMap((def) => (def.rule.kind === "badge" ? [def.rule.badgeKey] : []));
   const sakhalinKeys = baseItems("sakhalin").map((item) => item.key);
-  const seenKeys = OUTFIT_DEFS.map((def) => outfitSeenKey(def.id));
+  const seenKeys = [
+    ...OUTFIT_DEFS.map((def) => outfitSeenKey(def.id)),
+    ...SECRET_OUTFIT_IDS.map((id) => outfitSeenKey(id)),
+  ];
 
   const [user, badges, openedChests, rewards, seenRows] = await Promise.all([
     prisma.user.findUnique({
@@ -149,11 +178,25 @@ async function loadView(userId: string, now = new Date()): Promise<WardrobeView>
     earned: prefs.earned,
   };
 
-  const earn = seasonalEarnUpdates(facts, now);
-  if (Object.keys(earn).length > 0) {
+  const [earlyHit, barcodeCount, streak] = await Promise.all([
+    prefs.earned.earlybird ? Promise.resolve(false) : hasEarlybirdMeal(userId, timeZone),
+    prefs.earned.cashier ? Promise.resolve(0) : countBarcodeMeals(userId),
+    buildStreakPayload(userId, today),
+  ]);
+
+  const earn: Partial<Record<MascotOutfitId | SecretOutfitId, string>> = {
+    ...seasonalEarnUpdates(facts, now),
+  };
+  if (earlyHit) earn.earlybird = today;
+  if (!prefs.earned.cashier && cashierUnlocked(barcodeCount)) earn.cashier = today;
+
+  const shown = shownGrowthStage(streak.daysLoggedTotal, prefs.growthStage);
+  const stageUp = stageRank(shown) > stageRank(prefs.growthStage);
+  if (Object.keys(earn).length > 0 || stageUp) {
     prefs = await writePrefs(userId, (current) => ({
-      equipped: current.equipped,
+      ...current,
       earned: { ...current.earned, ...earn },
+      growthStage: shown,
     }));
     facts.earned = prefs.earned;
   }
@@ -161,10 +204,19 @@ async function loadView(userId: string, now = new Date()): Promise<WardrobeView>
   const seenIds = new Set<string>();
   for (const row of seenRows) {
     const id = row.rewardKey.startsWith("outfit:") ? row.rewardKey.slice("outfit:".length) : "";
-    if (isMascotOutfitId(id)) seenIds.add(id);
+    if (isIllustratedOutfitId(id)) seenIds.add(id);
   }
 
-  return buildWardrobeView({ facts, now, equipped: prefs.equipped, seenIds });
+  return buildWardrobeView({
+    facts,
+    now,
+    equipped: prefs.equipped,
+    seenIds,
+    totalDays: streak.daysLoggedTotal,
+    scene: prefs.scene,
+    growthStage: prefs.growthStage,
+    justAdvanced: stageUp,
+  });
 }
 
 export async function GET() {
@@ -183,26 +235,48 @@ export async function PUT(request: NextRequest) {
     const { session, response } = await requireSession();
     if (response) return response;
 
-    let body: { equipped?: unknown };
+    let body: { equipped?: unknown; scene?: unknown };
     try {
-      body = (await request.json()) as { equipped?: unknown };
+      body = (await request.json()) as { equipped?: unknown; scene?: unknown };
     } catch {
       return NextResponse.json({ error: "Не понял запрос" }, { status: 400 });
     }
-    const equipped = parseEquipped(body.equipped);
-    const explicit =
-      body.equipped === "auto" || body.equipped === "default" || isMascotOutfitId(String(body.equipped ?? ""));
-    if (!explicit || (body.equipped !== "auto" && body.equipped !== "default" && equipped === "auto")) {
-      return NextResponse.json({ error: "Не понял, какой наряд надеть" }, { status: 400 });
+    const hasEquip = Object.prototype.hasOwnProperty.call(body, "equipped");
+    const hasScene = Object.prototype.hasOwnProperty.call(body, "scene");
+    if (!hasEquip && !hasScene) {
+      return NextResponse.json({ error: "Не понял запрос" }, { status: 400 });
     }
+
+    const equipped = hasEquip ? parseEquipped(body.equipped) : null;
+    if (hasEquip) {
+      const explicit =
+        body.equipped === "auto" ||
+        body.equipped === "default" ||
+        isIllustratedOutfitId(typeof body.equipped === "string" ? body.equipped : "");
+      if (!explicit || (body.equipped !== "auto" && body.equipped !== "default" && equipped === "auto")) {
+        return NextResponse.json({ error: "Не понял, какой наряд надеть" }, { status: 400 });
+      }
+    }
+    const scene = hasScene ? parseSceneChoice(body.scene) : null;
+    if (hasScene && !scene) {
+      return NextResponse.json({ error: "Не понял, какую сцену поставить" }, { status: 400 });
+    }
+
     const view = await loadView(session.user.id);
-    if (!canEquip(view, equipped)) {
+    if (equipped && !canEquip(view, equipped)) {
       return NextResponse.json({ error: "Этот наряд ещё не получен" }, { status: 403 });
     }
-    if (view.equipped !== equipped) {
-      await writePrefs(session.user.id, (current) => ({ ...current, equipped }));
+    if (scene && scene !== "auto" && scene !== "off" && !view.scene.unlocked.includes(scene)) {
+      return NextResponse.json({ error: "Эта сцена ещё закрыта" }, { status: 403 });
     }
-    return NextResponse.json({ ...view, equipped });
+    if ((equipped && view.equipped !== equipped) || (scene && view.scene.choice !== scene)) {
+      await writePrefs(session.user.id, (current) => ({
+        ...current,
+        ...(equipped ? { equipped } : {}),
+        ...(scene ? { scene } : {}),
+      }));
+    }
+    return NextResponse.json(await loadView(session.user.id));
   } catch (error) {
     console.error("PUT /api/wardrobe", error);
     return NextResponse.json({ error: "Не удалось сохранить наряд" }, { status: 500 });
@@ -214,20 +288,44 @@ export async function POST(request: NextRequest) {
     const { session, response } = await requireSession();
     if (response) return response;
 
-    let body: { seen?: unknown };
+    let body: { seen?: unknown; secret?: unknown };
     try {
-      body = (await request.json()) as { seen?: unknown };
+      body = (await request.json()) as { seen?: unknown; secret?: unknown };
     } catch {
       return NextResponse.json({ error: "Не понял запрос" }, { status: 400 });
     }
+
+    if (body.secret != null) {
+      if (body.secret !== "beloved") {
+        return NextResponse.json({ error: "Не понял секрет" }, { status: 400 });
+      }
+      const user = await prisma.user.findUnique({
+        where: { id: session.user.id },
+        select: { timezone: true },
+      });
+      const today = localDateKey(new Date(), wardrobeTimeZone(user?.timezone));
+      await writePrefs(session.user.id, (current) => {
+        const granted = grantSecret(current.earned, "beloved", today);
+        return { ...current, earned: granted.earned };
+      });
+      return NextResponse.json(await loadView(session.user.id));
+    }
+
     const ids = Array.isArray(body.seen)
-      ? [...new Set(body.seen.filter((id): id is MascotOutfitId => typeof id === "string" && isMascotOutfitId(id)))]
+      ? [
+          ...new Set(
+            body.seen.filter(
+              (id): id is MascotOutfitId | SecretOutfitId =>
+                typeof id === "string" && isIllustratedOutfitId(id),
+            ),
+          ),
+        ]
       : [];
     if (ids.length === 0) {
       return NextResponse.json({ error: "Нечего отмечать" }, { status: 400 });
     }
     await prisma.$transaction(
-      ids.slice(0, OUTFIT_DEFS.length).map((id) =>
+      ids.slice(0, OUTFIT_DEFS.length + SECRET_OUTFIT_IDS.length).map((id) =>
         prisma.userRewardSeen.upsert({
           where: { userId_rewardKey: { userId: session.user.id, rewardKey: outfitSeenKey(id) } },
           create: { userId: session.user.id, rewardKey: outfitSeenKey(id) },

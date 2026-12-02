@@ -2,11 +2,13 @@
  * Soft-3D illustrated mascot art (pose stills under /public/mascot/art).
  */
 
+import type { GrowthStage } from "@/lib/mascot-growth";
 import type { MascotPose } from "@/lib/mascot-types";
 import type { MascotGesture } from "@/lib/mascot-liveness";
 import {
   MASCOT_ART_FULL_POSES,
   MASCOT_OUTFIT_POSES,
+  isIllustratedOutfitId,
   isMascotOutfitId,
   type MascotLookId,
   type MascotRendererMode,
@@ -69,18 +71,34 @@ function skinHasArt(skin: MascotSkinId, pose: MascotArtPoseId): boolean {
   return (MASCOT_ART_SEASONAL[skin] as readonly MascotArtPoseId[]).includes(pose);
 }
 
+function stageFolder(stage: Exclude<GrowthStage, "sprout">): string {
+  return stage === "bush" ? "stage-bush" : "stage-tree";
+}
+
 /**
- * Обычный маскот: /mascot/art/{pose}.webp.
- * Сезон: /mascot/art/{skin}/{pose}.webp, если поза есть в наборе.
- * Наряд: только свои кадры. Нет нужной позы — idle этого же наряда, не обычный маскот.
+ * Росток: /mascot/art/{pose}.webp, сезон — своя папка, наряд — свои кадры.
+ * Куст и дерево без наряда: /mascot/art/stage-bush|stage-tree/{pose}.webp.
+ * Наряд на кусте и дереве: idle этой стадии, поза не снимает одежду.
  */
 export function mascotArtUrl(
   pose: MascotArtPoseId,
   skin: MascotLookId = "default",
+  stage: GrowthStage = "sprout",
 ): string {
+  if (stage === "bush" || stage === "tree") {
+    const folder = stageFolder(stage);
+    if (isIllustratedOutfitId(skin)) {
+      return `/mascot/art/${skin}/${folder}/idle.webp`;
+    }
+    const still = (MASCOT_ART_FULL_POSES as readonly string[]).includes(pose) ? pose : "idle";
+    return `/mascot/art/${folder}/${still}.webp`;
+  }
   if (isMascotOutfitId(skin)) {
     const poses = MASCOT_OUTFIT_POSES[skin] as readonly string[];
     if (poses.includes(pose)) return `/mascot/art/${skin}/${pose}.webp`;
+    return `/mascot/art/${skin}/idle.webp`;
+  }
+  if (isIllustratedOutfitId(skin)) {
     return `/mascot/art/${skin}/idle.webp`;
   }
   if (skinHasArt(skin, pose)) {

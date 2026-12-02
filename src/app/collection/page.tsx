@@ -6,6 +6,7 @@ import { AppShell } from "@/components/AppShell";
 import { AuthGate } from "@/components/AuthGate";
 import { CollectionBoard, exchangeCollection, type CollectionModel } from "@/components/CollectionBoard";
 import { GuestCollection } from "@/components/GuestCollection";
+import { SakhalinPathPanel } from "@/components/SakhalinPath";
 import { withBasePath } from "@/lib/paths";
 
 export default function CollectionPage() {
@@ -64,6 +65,7 @@ function CollectionAuthed() {
           }}
         />
       ) : null}
+      <SakhalinPathPanel />
     </div>
   );
 }

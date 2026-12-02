@@ -2,6 +2,7 @@
 
 import { mascotMotionClass, MASCOT_SIZE_PX, type MascotBaseProps } from "@/lib/mascot-types";
 import { mascotArtUrl, resolveMascotArtPose } from "@/lib/mascot-art";
+import { useMascotSkinOverrides } from "@/lib/mascot-skin-context";
 import type { MascotLookId } from "@/lib/mascot-skin";
 import { withBasePath } from "@/lib/paths";
 
@@ -33,7 +34,8 @@ export function MascotArt({
 }: MascotArtProps) {
   const px = MASCOT_SIZE_PX[size];
   const artPose = resolveMascotArtPose(pose, gesture);
-  const src = withBasePath(mascotArtUrl(artPose, skin));
+  const { growthStage } = useMascotSkinOverrides();
+  const src = withBasePath(mascotArtUrl(artPose, skin, growthStage));
 
   const motion = animate ? mascotMotionClass(pose) : "";
   const gestureActive = gesture !== "none" && animate;

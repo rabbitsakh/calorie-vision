@@ -39,15 +39,32 @@ export const MASCOT_OUTFIT_IDS = [
 
 export type MascotOutfitId = (typeof MASCOT_OUTFIT_IDS)[number];
 
-/** Сезонный скин или надетый наряд. Явный проп по-прежнему важнее провайдера. */
-export type MascotLookId = MascotSkinId | MascotOutfitId;
+/** Пасхалки гардероба. Не входят в пул сундука и в обычный каталог из 16 нарядов. */
+export const SECRET_OUTFIT_IDS = ["earlybird", "beloved", "cashier"] as const;
+
+export type SecretOutfitId = (typeof SECRET_OUTFIT_IDS)[number];
+
+/** Сезонный скин, обычный наряд или секрет. Явный проп по-прежнему важнее провайдера. */
+export type MascotLookId = MascotSkinId | MascotOutfitId | SecretOutfitId;
 
 export type MascotRendererMode = "auto" | "rive" | "art";
 
 const OUTFIT_ID_SET = new Set<string>(MASCOT_OUTFIT_IDS);
+const SECRET_ID_SET = new Set<string>(SECRET_OUTFIT_IDS);
 
 export function isMascotOutfitId(value: string | null | undefined): value is MascotOutfitId {
   return Boolean(value && OUTFIT_ID_SET.has(value));
+}
+
+export function isSecretOutfitId(value: string | null | undefined): value is SecretOutfitId {
+  return Boolean(value && SECRET_ID_SET.has(value));
+}
+
+/** Наряд с собственными кадрами: обычный или секретный. Своего .riv нет. */
+export function isIllustratedOutfitId(
+  value: string | null | undefined,
+): value is MascotOutfitId | SecretOutfitId {
+  return isMascotOutfitId(value) || isSecretOutfitId(value);
 }
 
 /** Сейчас у каждого наряда только idle. Нет позы — арт берёт idle этого же наряда. */
@@ -159,7 +176,8 @@ export function parseMascotLookId(raw: string | null | undefined): MascotLookId 
   if (skin) return skin;
   if (!raw) return null;
   const key = raw.trim().toLowerCase();
-  return isMascotOutfitId(key) ? key : null;
+  if (isMascotOutfitId(key) || isSecretOutfitId(key)) return key;
+  return null;
 }
 
 export function resolveMascotSkin(
