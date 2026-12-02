@@ -1,4 +1,6 @@
 import { StickerArt, isStickerArtKey } from "@/components/StickerArt";
+import { itemArtPath } from "@/lib/chest-art";
+import { withBasePath } from "@/lib/paths";
 import { rewardDef, stickerGlyph, type RewardGroup } from "@/lib/rewards";
 
 type RewardArtProps = {
@@ -21,6 +23,19 @@ export function RewardArt({
   if (!rewardKey) return null;
   const def = rewardDef(rewardKey);
   const label = title ?? def?.title ?? "Награда";
+  const drawn = itemArtPath(rewardKey);
+  if (drawn) {
+    return (
+      <img
+        src={withBasePath(drawn)}
+        width={size}
+        height={size}
+        alt={label}
+        decoding="async"
+        className={className}
+      />
+    );
+  }
   const group: RewardGroup = def?.group ?? "sticker";
 
   if (group === "sticker" && isStickerArtKey(rewardKey)) {

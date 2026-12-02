@@ -43,9 +43,11 @@ function CollectionAuthed() {
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-3 py-4">
-      <Link href={withBasePath("/profile")} className="text-sm font-semibold text-[var(--accent-ink)]">
-        В профиль
-      </Link>
+      <header className="cv-chest-page-head">
+        <Link href={withBasePath("/profile")} className="text-sm font-semibold text-[var(--accent-ink)]">
+          В профиль
+        </Link>
+      </header>
       {error ? <p>{error}</p> : null}
       {model ? (
         <CollectionBoard

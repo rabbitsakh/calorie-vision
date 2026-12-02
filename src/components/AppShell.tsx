@@ -2,6 +2,7 @@
 
 import "@/styles/app-screens.css";
 import "@/styles/wardrobe.css";
+import "@/styles/chests.css";
 import { WardrobeSkinBridge } from "@/components/wardrobe/WardrobeSkinBridge";
 import { AuthPanel } from "@/components/AuthPanel";
 import { OutboxRuntime } from "@/components/OutboxRuntime";

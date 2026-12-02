@@ -1,6 +1,8 @@
 "use client";
 
 import { RewardArt } from "@/components/RewardArt";
+import { artRarity, chestBadgePath } from "@/lib/chest-art";
+import { withBasePath } from "@/lib/paths";
 import { RARITY_LABELS, type RewardRarity } from "@/lib/rewards";
 
 type LootRevealCardProps = {
@@ -35,6 +37,13 @@ export function LootRevealCard({
       role="status"
     >
       <div className="loot-reveal-art" aria-hidden>
+        <img
+          src={withBasePath(chestBadgePath(`medal-${artRarity(rarity)}`))}
+          width={20}
+          height={20}
+          alt=""
+          decoding="async"
+        />
         <RewardArt rewardKey={rewardKey} size={art} title={title} />
       </div>
       <div className="loot-reveal-copy min-w-0">
