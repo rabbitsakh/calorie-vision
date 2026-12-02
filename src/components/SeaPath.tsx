@@ -6,11 +6,11 @@ import { collectionItem } from "@/lib/collection-sets";
 import type { GrowthStage } from "@/lib/mascot-growth";
 import { withBasePath } from "@/lib/paths";
 import {
-  SAKHALIN_STOPS,
-  sakhalinProgress,
+  SEA_STOPS,
+  seaPathProgress,
   stickersOnStop,
-  type SakhalinStop,
-} from "@/lib/sakhalin-path";
+  type SeaStop,
+} from "@/lib/sea-path";
 import type { WardrobeView } from "@/lib/wardrobe-eligibility";
 
 type CollectionPayload = {
@@ -26,19 +26,19 @@ type Props = {
   stage?: GrowthStage;
 };
 
-export function SakhalinPath({ totalDays, ownedKeys, stage = "sprout" }: Props) {
-  const progress = sakhalinProgress(totalDays);
+export function SeaPath({ totalDays, ownedKeys, stage = "sprout" }: Props) {
+  const progress = seaPathProgress(totalDays);
   const currentId = progress.current?.id ?? null;
   return (
-    <section id="sakhalin-path" className="sakhalin-path" data-testid="sakhalin-path" aria-label="Путь по Сахалину">
-      <h2 className="sakhalin-path-title">Путь по Сахалину</h2>
-      <p className="sakhalin-path-line" data-testid="sakhalin-next">
+    <section id="sea-path" className="sea-path" data-testid="sea-path" aria-label="Морской путь">
+      <h2 className="sea-path-title">Морской путь</h2>
+      <p className="sea-path-line" data-testid="sea-path-next">
         {progress.line}
       </p>
-      <div className="sakhalin-map">
+      <div className="sea-path-map">
         {/* eslint-disable-next-line @next/next/no-img-element -- карта из /public */}
-        <img src={withBasePath("/mascot/path/sakhalin-map.webp")} alt="" />
-        {SAKHALIN_STOPS.map((stop) => (
+        <img src={withBasePath("/mascot/path/sea-path-map.webp")} alt="" />
+        {SEA_STOPS.map((stop) => (
           <StopPin
             key={stop.id}
             stop={stop}
@@ -60,7 +60,7 @@ function StopPin({
   ownedKeys,
   stage,
 }: {
-  stop: SakhalinStop;
+  stop: SeaStop;
   reached: boolean;
   current: boolean;
   ownedKeys: readonly string[];
@@ -69,25 +69,25 @@ function StopPin({
   const stickers = reached ? stickersOnStop(stop, ownedKeys) : [];
   return (
     <div
-      className={`sakhalin-pin${reached ? " is-reached" : ""}${current ? " is-current" : ""}`}
+      className={`sea-path-pin${reached ? " is-reached" : ""}${current ? " is-current" : ""}`}
       style={{ left: `${stop.x}%`, top: `${stop.y}%` }}
-      data-testid={`sakhalin-stop-${stop.id}`}
+      data-testid={`sea-path-stop-${stop.id}`}
       data-reached={reached ? "1" : "0"}
     >
       {current ? (
         // eslint-disable-next-line @next/next/no-img-element -- маскот на точке
         <img
-          className="sakhalin-mascot"
-          data-testid="sakhalin-mascot"
+          className="sea-path-mascot"
+          data-testid="sea-path-mascot"
           src={withBasePath(mascotArtUrl("idle", "default", stage))}
           alt=""
         />
       ) : (
-        <span className="sakhalin-dot" aria-hidden />
+        <span className="sea-path-dot" aria-hidden />
       )}
-      <span className="sakhalin-city">{stop.city}</span>
+      <span className="sea-path-city">{stop.city}</span>
       {stickers.length > 0 ? (
-        <span className="sakhalin-stickers">
+        <span className="sea-path-stickers">
           {stickers.map((key) => (
             <span key={key}>{collectionItem(key)?.title ?? key}</span>
           ))}
@@ -97,7 +97,7 @@ function StopPin({
   );
 }
 
-export function SakhalinPathPanel() {
+export function SeaPathPanel() {
   const [totalDays, setTotalDays] = useState(0);
   const [ownedKeys, setOwnedKeys] = useState<string[]>([]);
   const [stage, setStage] = useState<GrowthStage>("sprout");
@@ -118,8 +118,8 @@ export function SakhalinPathPanel() {
         }
         if (collectionRes.ok) {
           const collection = (await collectionRes.json()) as CollectionPayload;
-          const sakhalin = collection.sets?.find((set) => set.key === "sakhalin");
-          setOwnedKeys((sakhalin?.items ?? []).filter((item) => item.owned).map((item) => item.key));
+          const sea = collection.sets?.find((set) => set.key === "sakhalin");
+          setOwnedKeys((sea?.items ?? []).filter((item) => item.owned).map((item) => item.key));
         }
       } catch {
         // гость и обрыв сети всё равно видят карту
@@ -130,5 +130,5 @@ export function SakhalinPathPanel() {
     };
   }, []);
 
-  return <SakhalinPath totalDays={totalDays} ownedKeys={ownedKeys} stage={stage} />;
+  return <SeaPath totalDays={totalDays} ownedKeys={ownedKeys} stage={stage} />;
 }

@@ -98,39 +98,39 @@ html.reduce-motion .mascot-scene {
   font-weight: 800;
 }
 
-.sakhalin-path {
+.sea-path {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
 }
 
-.sakhalin-path-title {
+.sea-path-title {
   margin: 0;
   color: var(--foreground);
   font-size: 1.125rem;
   font-weight: 700;
 }
 
-.sakhalin-path-line {
+.sea-path-line {
   margin: 0;
   color: var(--muted-strong);
   font-size: 0.875rem;
 }
 
-.sakhalin-map {
+.sea-path-map {
   position: relative;
   overflow: hidden;
   border-radius: 1.25rem;
   background: var(--card);
 }
 
-.sakhalin-map > img {
+.sea-path-map > img {
   display: block;
   width: 100%;
   height: auto;
 }
 
-.sakhalin-pin {
+.sea-path-pin {
   position: absolute;
   display: flex;
   width: 6.75rem;
@@ -142,25 +142,25 @@ html.reduce-motion .mascot-scene {
   opacity: 0.55;
 }
 
-.sakhalin-pin.is-reached {
+.sea-path-pin.is-reached {
   opacity: 1;
 }
 
-.sakhalin-dot {
+.sea-path-dot {
   width: 0.7rem;
   height: 0.7rem;
   border-radius: 999px;
   background: var(--btn-fill);
 }
 
-.sakhalin-mascot {
+.sea-path-mascot {
   width: 3.25rem;
   height: 3.25rem;
   object-fit: contain;
 }
 
-.sakhalin-city,
-.sakhalin-stickers {
+.sea-path-city,
+.sea-path-stickers {
   max-width: 100%;
   padding: 0.1rem 0.35rem;
   border-radius: 999px;
@@ -172,7 +172,7 @@ html.reduce-motion .mascot-scene {
   text-align: center;
 }
 
-.sakhalin-stickers {
+.sea-path-stickers {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;

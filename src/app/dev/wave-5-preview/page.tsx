@@ -31,7 +31,7 @@ const PATH = {
   sets: [
     { key: "fruits", title: "Фрукты", filled: 6, total: 8 },
     { key: "sport", title: "Спорт", filled: 3, total: 8 },
-    { key: "sakhalin", title: "Сахалин", filled: 1, total: 8 },
+    { key: "sakhalin", title: "Море", filled: 1, total: 8 },
   ],
   earned: ["Первый шаг", "Три дня подряд"],
   nextBadge: "Полсотни: 47 из 50",

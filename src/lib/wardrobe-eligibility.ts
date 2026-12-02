@@ -38,7 +38,7 @@ export type WardrobeFacts = {
   timeZone: string;
   badgeKeys: readonly string[];
   openedChests: number;
-  /** Сколько базовых предметов «Сахалина» уже есть. Сезонные и завершающие не считаются. */
+  /** Сколько базовых предметов набора «Море» уже есть. Сезонные и завершающие не считаются. */
   sakhalinBaseOwned: number;
   /** Разные дни с едой в текущем окне. Вне окна API передаёт 0, функция всё равно обнуляет. */
   dedmorozMealDays: number;
