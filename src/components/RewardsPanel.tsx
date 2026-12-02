@@ -17,6 +17,7 @@ import {
   type RewardRarity,
 } from "@/lib/rewards";
 import { RewardArt } from "@/components/RewardArt";
+import { RarityChip, RarityFrame } from "@/components/chests/RarityFrame";
 import { withBasePath } from "@/lib/paths";
 import {
   getEquippedFrameKey,
@@ -421,20 +422,22 @@ export function RewardsPanel() {
                       }`}
                     >
                       {reward.unlocked ? (
-                        <div className="mb-2 mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-white shadow-sm">
-                          <RewardArt
-                            rewardKey={reward.key}
-                            size={30}
-                            title={
-                              isCheer
-                                ? cheerPhrase(reward.key) ?? reward.title
-                                : reward.title
-                            }
-                          />
+                        <div className="mb-2 flex justify-center">
+                          <RarityFrame rarity={reward.rarity} size={64} artSize={40}>
+                            <RewardArt
+                              rewardKey={reward.key}
+                              size={40}
+                              title={
+                                isCheer
+                                  ? cheerPhrase(reward.key) ?? reward.title
+                                  : reward.title
+                              }
+                            />
+                          </RarityFrame>
                         </div>
                       ) : null}
-                      <p className="text-[length:var(--type-caption-size)] font-semibold uppercase tracking-wide opacity-80">
-                        {reward.rarityLabel}
+                      <p>
+                        <RarityChip rarity={reward.rarity} />
                         {reward.metaOnly ? " · мета" : ""}
                       </p>
                       <p className={`text-sm font-semibold ${reward.unlocked ? "" : "opacity-70"}`}>

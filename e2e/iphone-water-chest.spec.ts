@@ -110,8 +110,11 @@ test.describe("iPhone WebKit", () => {
 
     const ceremony = page.getByRole("dialog", { name: "Открытие сундука" });
     await expect(ceremony).toBeVisible();
-    await ceremony.getByRole("button", { name: "Хватит, покажи подарок" }).click();
-    await expect(ceremony.getByRole("button", { name: "Забрать" })).toBeVisible();
+    const skip = ceremony.getByRole("button", { name: "Хватит, покажи подарок" });
+    const claim = ceremony.getByRole("button", { name: "Забрать" });
+    // При reduced motion карточка появляется сама, кнопка «Хватит» уже скрыта.
+    if (await skip.isVisible()) await skip.click();
+    await expect(claim).toBeVisible();
     await expect(ceremony.locator("h2")).not.toBeEmpty();
     await ceremony.getByRole("button", { name: "Забрать" }).click();
     await expect(ceremony).toBeHidden();

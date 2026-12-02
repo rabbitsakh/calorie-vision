@@ -1,85 +1,22 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { triggerHaptic } from "@/lib/haptics";
 import { openChest } from "@/lib/chest-client";
-import { isReducedMotion, setChestCeremony } from "@/lib/motion-budget";
-import { playChestCue, stopChestAudio } from "@/lib/chest-sfx";
+import { chooseIdleMotion, isReducedMotion, setChestCeremony } from "@/lib/motion-budget";
+import { stopChestAudio } from "@/lib/chest-sfx";
+import { artRarity, chestArtPath, chestBadgePath, sleepChestPath } from "@/lib/chest-art";
 import { CHEST_ODDS_LINE, type LeafPublic, type LeafRarity } from "@/lib/leaf-chest";
-import { lootGlyph } from "@/lib/rewards";
 import { CollectionEntryLink } from "@/components/CollectionEntryLink";
-import { CurrencyLeaf } from "@/components/CurrencyLeaf";
+import { ChestCeremony } from "@/components/chests/ChestCeremony";
+import { preloadDockArt } from "@/components/chests/ChestLayers";
 import { HowCountedButton } from "@/components/HowCountedSheet";
-import { leavesCount } from "@/lib/russian-text";
 import { OPEN_CHEST_QUICK_EVENT } from "@/lib/open-chest-quick";
 import { withBasePath } from "@/lib/paths";
 
 /** Visual only. `epic` is not granted by the server. */
 export type ChestLook = LeafRarity | "epic";
-
-const TAP_LOCK_MS = 720;
-const OPEN_BURST_MS = 1900;
-const OPEN_REDUCED_MS = 480;
-
-type ChestPaint = {
-  bodyA: string;
-  bodyB: string;
-  side: string;
-  metalA: string;
-  metalB: string;
-  lidA: string;
-  lidB: string;
-  gem: string;
-  gem2: string;
-};
-
-const CHEST_PAINT: Record<ChestLook, ChestPaint> = {
-  common: {
-    bodyA: "var(--art-c-d7a15a)",
-    bodyB: "var(--art-c-6d4124)",
-    side: "var(--art-c-4a2c16)",
-    metalA: "var(--art-c-f2f3f5)",
-    metalB: "var(--art-c-7e868f)",
-    lidA: "var(--art-c-f0c27a)",
-    lidB: "var(--art-c-a56a34)",
-    gem: "var(--art-c-d5dbe3)",
-    gem2: "var(--art-c-b7c0ca)",
-  },
-  rare: {
-    bodyA: "var(--art-c-4c8fe0)",
-    bodyB: "var(--art-c-1a3f86)",
-    side: "var(--art-c-102a58)",
-    metalA: "var(--art-c-f7fbff)",
-    metalB: "var(--art-c-a9b6c6)",
-    lidA: "var(--art-c-9ec8f8)",
-    lidB: "var(--art-c-2a62b4)",
-    gem: "var(--art-c-e7f2ff)",
-    gem2: "var(--art-c-9ec4ff)",
-  },
-  epic: {
-    bodyA: "var(--art-c-8b5cf6)",
-    bodyB: "var(--art-c-43158a)",
-    side: "var(--art-c-2a0d58)",
-    metalA: "var(--art-c-f6edff)",
-    metalB: "var(--art-c-c4b0e0)",
-    lidA: "var(--art-c-c4a6ff)",
-    lidB: "var(--art-c-6d3cc4)",
-    gem: "var(--art-c-f0e4ff)",
-    gem2: "var(--art-c-d7b8ff)",
-  },
-  gold: {
-    bodyA: "var(--art-c-ffd56a)",
-    bodyB: "var(--art-c-c48412)",
-    side: "var(--art-c-8a5608)",
-    metalA: "var(--art-c-fff8dc)",
-    metalB: "var(--art-c-e2b84a)",
-    lidA: "var(--art-c-ffe7a3)",
-    lidB: "var(--art-c-e0a820)",
-    gem: "var(--art-c-ff4d6d)",
-    gem2: "var(--art-c-7ee7ff)",
-  },
-};
 
 type LeafChestStripProps = {
   selectedDate: string;
@@ -103,19 +40,9 @@ type OpenedReward = {
   rarityLabel: string;
   look: ChestLook;
   leaves?: boolean;
+  dust?: { setTitle: string; amount: number } | null;
+  setCompleted?: { setTitle: string; rewardTitle: string } | null;
 };
-
-function prefersReducedMotion(): boolean {
-  return isReducedMotion();
-}
-
-function rarityHeading(look: ChestLook, fallback: string): string {
-  if (look === "gold") return "Легендарный";
-  if (look === "epic") return "Эпический";
-  if (look === "rare") return "Редкий";
-  if (look === "common") return "Обычный";
-  return fallback;
-}
 
 function LeafMark({ filled, pale = false }: { filled: boolean; pale?: boolean }) {
   return (
@@ -145,66 +72,20 @@ function LeafMark({ filled, pale = false }: { filled: boolean; pale?: boolean })
   );
 }
 
+/** Обёртка над новым артом: экспорт оставляем для dev-стендов. */
 export function ChestArt({ look }: { look: ChestLook }) {
-  const paint = CHEST_PAINT[look];
-  const id = `cv-${look}`;
+  const rarity = artRarity(look);
   return (
-    <svg className={`leaf-chest-svg leaf-chest-svg--${look}`} viewBox="0 0 120 108" aria-hidden="true">
-      <defs>
-        <linearGradient id={`${id}-body`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor={paint.bodyA} />
-          <stop offset="1" stopColor={paint.bodyB} />
-        </linearGradient>
-        <linearGradient id={`${id}-lid`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor={paint.lidA} />
-          <stop offset="1" stopColor={paint.lidB} />
-        </linearGradient>
-        <linearGradient id={`${id}-metal`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor={paint.metalA} />
-          <stop offset="0.45" stopColor={paint.metalB} />
-          <stop offset="1" stopColor={paint.metalA} />
-        </linearGradient>
-        <linearGradient id={`${id}-side`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor={paint.bodyB} />
-          <stop offset="1" stopColor={paint.side} />
-        </linearGradient>
-      </defs>
-      <ellipse cx="54" cy="100" rx="36" ry="5" fill="var(--art-c-000000)" opacity="0.35" />
-      <path d="M78 40 104 32v40L78 82Z" fill={`url(#${id}-side)`} />
-      <path d="M78 40 104 32 98 24 72 31Z" fill={paint.bodyA} opacity="0.85" />
-      <g className="leaf-chest-lid">
-        <path d="M14 40 72 31 98 24 28 32Z" fill={paint.lidA} />
-        <path d="M14 40h64v12c0 2-1.6 3.4-3.4 3.4H17.4A3.4 3.4 0 0 1 14 52Z" fill={`url(#${id}-lid)`} stroke="var(--art-c-1a120c)" strokeWidth="1.2" />
-        <path d="M30 38h5v17h-5Z" fill={`url(#${id}-metal)`} />
-        <path d="M62 36h5v19h-5Z" fill={`url(#${id}-metal)`} />
-        <path d="M46 20 54 26.5 46 33 38 26.5Z" fill={paint.gem} stroke="var(--art-c-1a120c)" strokeWidth="0.6" />
-        {look === "gold" ? (
-          <>
-            <circle cx="34" cy="27" r="2.2" fill={paint.gem2} />
-            <circle cx="58" cy="25" r="2.2" fill="var(--art-c-ffffff)" />
-          </>
-        ) : null}
-        <circle cx="22" cy="46" r="1.7" fill={paint.metalA} />
-        <circle cx="70" cy="46" r="1.7" fill={paint.metalA} />
-      </g>
-      <path d="M14 52h64v28c0 3.2-2.6 5.6-5.6 5.6H19.6A5.6 5.6 0 0 1 14 80Z" fill={`url(#${id}-body)`} stroke="var(--art-c-1a120c)" strokeWidth="1.4" />
-      <path d="M20 66h52" stroke="rgba(255,255,255,0.28)" strokeWidth="1.4" />
-      <path d="M30 52h5.2v33.6H30Z" fill={`url(#${id}-metal)`} />
-      <path d="M62 52h5.2v33.6H62Z" fill={`url(#${id}-metal)`} />
-      <rect x="40" y="60" width="16" height="18" rx="3" fill={paint.side} stroke={paint.metalA} strokeWidth="1" />
-      <circle cx="48" cy="67" r="2" fill="none" stroke={paint.metalA} strokeWidth="1.3" />
-      <path d="M48 69v3.2" stroke={paint.metalA} strokeWidth="1.3" strokeLinecap="round" />
-      <circle cx="22" cy="58" r="1.8" fill={paint.metalA} />
-      <circle cx="70" cy="58" r="1.8" fill={paint.metalA} />
-      <circle cx="22" cy="80" r="1.8" fill={paint.metalA} />
-      <circle cx="70" cy="80" r="1.8" fill={paint.metalA} />
-      <path className="leaf-seam" d="M18 52h56" />
-    </svg>
+    <img
+      className={`leaf-chest-svg leaf-chest-svg--${look}`}
+      src={withBasePath(chestArtPath(rarity, "closed"))}
+      width={120}
+      height={110}
+      alt=""
+      aria-hidden
+      decoding="async"
+    />
   );
-}
-
-function ChestFrame({ look, children }: { look: ChestLook; children: ReactNode }) {
-  return <span className={`leaf-chest-frame leaf-chest-frame--${look}`}>{children}</span>;
 }
 
 function LeafMeter({ slots, large = false }: { slots: LeafPublic["slots"]; large?: boolean }) {
@@ -237,6 +118,62 @@ function GiftIcon() {
   );
 }
 
+function DockChest({
+  view,
+  size = 64,
+  breathe = false,
+  wake = false,
+}: {
+  view: LeafPublic;
+  size?: number;
+  breathe?: boolean;
+  wake?: boolean;
+}) {
+  const ready = Boolean(view.ready && view.filled >= 3);
+  const rarity = artRarity(ready && view.rarity ? view.rarity : view.chestLook);
+  const src = view.filled <= 0 ? sleepChestPath() : chestArtPath(rarity, ready ? "ready" : "closed");
+  const height = Math.round((size * 58) / 64);
+  const filter =
+    !ready && view.filled === 1 ? "saturate(0.6)" : !ready && view.filled === 2 ? "saturate(0.85)" : undefined;
+  return (
+    <img
+      className={`cv-chest-dock-art${view.filled === 1 ? " cv-chest-dock--dim" : ""}${breathe ? " cv-chest-breathe cv-chest-sparkle" : ""}${wake ? " cv-chest-wake" : ""}`}
+      src={withBasePath(src)}
+      width={size}
+      height={height}
+      alt=""
+      aria-hidden
+      decoding="async"
+      style={{ width: size, height, filter }}
+    />
+  );
+}
+
+function WakeSparks() {
+  const sparks = [
+    { name: "spark-mango", dx: "18px", dy: "-28px" },
+    { name: "spark-cream", dx: "-16px", dy: "-22px" },
+    { name: "leaf", dx: "6px", dy: "-36px" },
+  ];
+  return (
+    <>
+      {sparks.map((spark) => (
+        <img
+          key={spark.name}
+          className="cv-chest-wake-spark"
+          src={withBasePath(`/chests/particles/${spark.name}.svg`)}
+          width={14}
+          height={14}
+          alt=""
+          aria-hidden
+          decoding="async"
+          style={{ ["--dx" as string]: spark.dx, ["--dy" as string]: spark.dy }}
+        />
+      ))}
+    </>
+  );
+}
+
 export function LeafChestStrip({
   selectedDate,
   today,
@@ -254,12 +191,12 @@ export function LeafChestStrip({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reward, setReward] = useState<OpenedReward | null>(previewReward);
-  const [revealed, setRevealed] = useState(previewRevealed);
-  const [reduceMotion, setReduceMotion] = useState(false);
   const [showCeremony, setShowCeremony] = useState(Boolean(previewReward));
-  const [taps, setTaps] = useState(0);
-  const [tapLock, setTapLock] = useState(false);
+  const [wake, setWake] = useState(false);
+  const [breathe, setBreathe] = useState(false);
   const timers = useRef<number[]>([]);
+  const filledWas = useRef<number | null>(null);
+  const woke = useRef(false);
   const chestReloadImmediate = useRef(true);
   const [mounted, setMounted] = useState(false);
   const [creditToast, setCreditToast] = useState<string | null>(null);
@@ -331,30 +268,41 @@ export function LeafChestStrip({
 
   useEffect(() => {
     if (!previewReward) return;
-    const reduced = previewMotion === "full" ? false : previewMotion === "reduce" ? true : prefersReducedMotion();
     setReward(previewReward);
-    setRevealed(previewRevealed);
-    setReduceMotion(reduced);
     setShowCeremony(true);
     setSheet(false);
-    if (previewPhase === "burst") setTaps(3);
-    else if (previewRevealed || previewPhase === "card") setTaps(3);
-    else setTaps(0);
-    if (previewPhase === "play" && !reduced && !previewRevealed) {
-      const script = [
-        window.setTimeout(() => setTaps(1), 700),
-        window.setTimeout(() => setTaps(2), 1700),
-        window.setTimeout(() => setTaps(3), 2700),
-        window.setTimeout(() => setRevealed(true), 4800),
-      ];
-      return () => script.forEach((id) => window.clearTimeout(id));
-    }
-    if (reduced && !previewRevealed && previewPhase !== "burst") {
-      const timer = window.setTimeout(() => setRevealed(true), OPEN_REDUCED_MS);
-      return () => window.clearTimeout(timer);
-    }
-    return undefined;
   }, [previewReward, previewRevealed, previewMotion, previewPhase]);
+
+  useEffect(() => {
+    const look = view ? artRarity(view.ready && view.rarity ? view.rarity : view.chestLook) : null;
+    if (look) preloadDockArt(look);
+  }, [view]);
+
+  useEffect(() => {
+    if (!view) return;
+    if (filledWas.current === 2 && view.filled === 3 && !woke.current) {
+      woke.current = true;
+      setWake(true);
+      const id = window.setTimeout(() => setWake(false), 900);
+      filledWas.current = view.filled;
+      return () => window.clearTimeout(id);
+    }
+    filledWas.current = view.filled;
+    return undefined;
+  }, [view]);
+
+  useEffect(() => {
+    const read = () => {
+      const mascot = Boolean(document.querySelector(".mascot-art-root"));
+      setBreathe(
+        chooseIdleMotion({ reduced: isReducedMotion(), mascotOnScreen: mascot, chestCeremony: showCeremony }) === "chest" &&
+          !showCeremony,
+      );
+    };
+    read();
+    const id = window.setInterval(read, 1200);
+    return () => window.clearInterval(id);
+  }, [showCeremony]);
 
   useEffect(
     () => () => {
@@ -371,42 +319,9 @@ export function LeafChestStrip({
 
   const beginCeremony = (next: OpenedReward) => {
     triggerHaptic();
-    const reduced = prefersReducedMotion();
-    setReduceMotion(reduced);
     setSheet(false);
-    setRevealed(false);
-    setTaps(0);
-    setTapLock(false);
     setReward(next);
     setShowCeremony(true);
-    if (reduced) {
-      const id = window.setTimeout(() => setRevealed(true), OPEN_REDUCED_MS);
-      timers.current.push(id);
-    }
-  };
-
-  const onChestTap = () => {
-    if (reduceMotion || revealed || tapLock || taps >= 3) return;
-    const next = taps + 1;
-    setTaps(next);
-    setTapLock(true);
-    const unlock = window.setTimeout(() => setTapLock(false), TAP_LOCK_MS);
-    timers.current.push(unlock);
-    if (next === 1) playChestCue("tap");
-    else if (next === 2) playChestCue("rise");
-    else {
-      playChestCue("open");
-      const done = window.setTimeout(() => {
-        setRevealed(true);
-        playChestCue("reward");
-      }, OPEN_BURST_MS);
-      timers.current.push(done);
-    }
-  };
-
-  const revealNow = () => {
-    setTaps(3);
-    setRevealed(true);
   };
 
   const openReady = async () => {
@@ -427,6 +342,7 @@ export function LeafChestStrip({
         rarity?: LeafRarity | null;
         rarityLabel?: string | null;
         dust?: { setTitle: string; amount: number } | null;
+        setCompleted?: { setTitle: string; rewardTitle: string } | null;
       };
       if (!resp.ok || !data.opened || !data.reward) {
         setError(data.error ?? "Сундук пока не открывается");
@@ -435,14 +351,14 @@ export function LeafChestStrip({
       }
       if (data.view) setView(data.view);
       beginCeremony({
-        title: data.dust ? `+${leavesCount(data.dust.amount)}` : data.reward.title,
-        description: data.dust
-          ? `Уже есть. Листики набора «${data.dust.setTitle}».`
-          : data.reward.description,
+        title: data.reward.title,
+        description: data.reward.description,
         rarityLabel: data.rarityLabel ?? "Обычный",
         key: data.reward.key,
         look: data.rarity ?? "common",
         leaves: Boolean(data.dust),
+        dust: data.dust ?? null,
+        setCompleted: data.setCompleted ?? null,
       });
     } catch {
       setError("Нет связи. Попробуй ещё раз.");
@@ -513,9 +429,7 @@ export function LeafChestStrip({
       <div className="leaf-sheet" role="dialog" aria-labelledby="leaf-sheet-title">
         <div className="leaf-sheet-grab" />
         <div className="leaf-sheet-hero">
-          <ChestFrame look={view.ready && view.rarity ? view.rarity : view.chestLook}>
-            <ChestArt look={view.ready && view.rarity ? view.rarity : view.chestLook} />
-          </ChestFrame>
+          <DockChest view={view} size={72} />
           <div>
             <h2 id="leaf-sheet-title" className="leaf-sheet-title">
               {view.ready ? "Сундук твой" : "Сундук"}
@@ -560,65 +474,28 @@ export function LeafChestStrip({
     stopChestAudio();
     setShowCeremony(false);
     setReward(null);
-    setRevealed(false);
-    setTaps(0);
     void reload();
+    document.getElementById("chest-dock")?.focus();
   };
 
+  const dockRarity = artRarity(view.ready && view.rarity ? view.rarity : view.chestLook);
+  const dust =
+    reward?.dust ??
+    (reward?.leaves
+      ? { setTitle: reward.description.match(/«([^»]+)»/)?.[1] ?? "набора", amount: 1 }
+      : null);
+
   const ceremonyNode = showCeremony && reward ? (
-    <div
-      className={`leaf-open leaf-open--${reward.look}${revealed ? " leaf-open--done" : " leaf-open--play"} leaf-open--t${taps}${reduceMotion ? " leaf-open--reduce" : ""}`}
-      role="dialog"
-      aria-label="Открытие сундука"
-    >
-      {revealed ? (
-        <div className={`leaf-open-card leaf-open-card--${reward.look}`}>
-          {reduceMotion ? null : (
-            <span className="leaf-confetti" aria-hidden="true">
-              {Array.from({ length: 18 }, (_, index) => (
-                <i key={index} />
-              ))}
-            </span>
-          )}
-          <p className="leaf-open-rarity">{rarityHeading(reward.look, reward.rarityLabel)}</p>
-          <p className="leaf-open-glyph" aria-hidden="true">
-            {reward.leaves ? (
-              <span className={reduceMotion ? "collection-leaf-still" : "collection-leaf-gain"}>
-                <CurrencyLeaf />
-              </span>
-            ) : (
-              lootGlyph(reward.key)
-            )}
-          </p>
-          <h2>{reward.title}</h2>
-          <p>{reward.description}</p>
-          <button type="button" className="leaf-sheet-open leaf-claim" onClick={closeCeremony}>
-            Забрать
-          </button>
-        </div>
-      ) : (
-        <>
-          <span className="leaf-rays" aria-hidden="true" />
-          <span className="leaf-flash" aria-hidden="true" />
-          {taps >= 3 && !reduceMotion ? (
-            <span className="leaf-burst" aria-hidden="true">
-              {Array.from({ length: 16 }, (_, index) => (
-                <i key={index} className={index % 3 === 0 ? "is-coin" : "is-spark"} />
-              ))}
-            </span>
-          ) : null}
-          <button type="button" className="leaf-stage" onClick={onChestTap}>
-            <span className="leaf-chest-bob">
-              <ChestArt look={reward.look} />
-            </span>
-          </button>
-          <p className="leaf-tap-hint">{taps >= 3 ? "Открывается…" : "Тапни, чтобы открыть"}</p>
-          <button type="button" className="leaf-open-skip" onClick={revealNow}>
-            Хватит, покажи подарок
-          </button>
-        </>
-      )}
-    </div>
+    <ChestCeremony
+      rarity={artRarity(reward.look)}
+      reward={reward}
+      dust={dust}
+      setCompleted={reward.setCompleted ?? null}
+      onClose={closeCeremony}
+      previewMotion={previewMotion}
+      previewPhase={previewPhase}
+      previewRevealed={previewRevealed}
+    />
   ) : null;
 
   return (
@@ -626,17 +503,16 @@ export function LeafChestStrip({
       <button
         id="chest-dock"
         type="button"
-        className={`leaf-strip${view.ready ? " leaf-strip--ready" : ""}`}
+        className={`leaf-strip cv-chest-dock cv-chest-dock--${dockRarity}${view.ready ? " leaf-strip--ready cv-chest-dock--ready" : ""}`}
         aria-label={`Сундук, ${view.filled} из 3. ${view.line}`}
         onClick={() => {
           setError(null);
           setSheet(true);
         }}
       >
-        <ChestFrame look={view.ready && view.rarity ? view.rarity : view.chestLook}>
-          <ChestArt look={view.ready && view.rarity ? view.rarity : view.chestLook} />
-        </ChestFrame>
-        <span className="leaf-strip-copy">
+        <DockChest view={view} breathe={breathe && view.ready} wake={wake} />
+        {wake ? <WakeSparks /> : null}
+        <span className="leaf-strip-copy cv-chest-dock-copy">
           <span className="leaf-strip-head">
             <span className="leaf-strip-title">
               <GiftIcon />
@@ -645,9 +521,23 @@ export function LeafChestStrip({
             <span className="leaf-strip-count">{view.filled} из 3</span>
           </span>
           <LeafMeter slots={view.slots} />
-          <p>{view.line}</p>
+          <p className="cv-chest-dock-line">{view.line}</p>
           {view.pendingNote ? <p className="leaf-pending-note">{view.pendingNote}</p> : null}
         </span>
+        {view.ready ? (
+          <>
+            <img
+              className="cv-chest-dock-medal"
+              src={withBasePath(chestBadgePath(`medal-${dockRarity}`))}
+              width={28}
+              height={28}
+              alt=""
+              aria-hidden
+              decoding="async"
+            />
+            <span className="cv-chest-open-pill">Открыть</span>
+          </>
+        ) : null}
       </button>
       <div className="mt-1 flex flex-wrap items-center gap-3 px-1">
         <CollectionEntryLink />
