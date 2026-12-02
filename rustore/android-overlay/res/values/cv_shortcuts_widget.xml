@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cv_shortcut_photo">Фото еды</string>
+    <string name="cv_shortcut_water">+250 мл</string>
+    <string name="cv_shortcut_workout">Начать тренировку</string>
+    <string name="cv_widget_name">Калоринка</string>
+    <string name="cv_widget_description">Остаток дня и стакан воды</string>
+    <string name="cv_widget_open">Откройте Калоринку</string>
+    <string name="cv_widget_water">+250 мл</string>
+    <string name="cv_widget_water_cd">Добавить 250 миллилитров воды</string>
+    <string name="cv_widget_mascot_cd">Маскот Калоринки</string>
+</resources>

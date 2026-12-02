@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:rank="1"
+        android:shortcutId="photo"
+        android:shortcutLongLabel="@string/cv_shortcut_photo"
+        android:shortcutShortLabel="@string/cv_shortcut_photo">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="https://calorievision.ru/ration/?add=photo"
+            android:targetClass="ru.calorievision.app.MainActivity"
+            android:targetPackage="ru.calorievision.app" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:rank="2"
+        android:shortcutId="water"
+        android:shortcutLongLabel="@string/cv_shortcut_water"
+        android:shortcutShortLabel="@string/cv_shortcut_water">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="https://calorievision.ru/ration/?add=water&amp;ml=250"
+            android:targetClass="ru.calorievision.app.MainActivity"
+            android:targetPackage="ru.calorievision.app" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:rank="3"
+        android:shortcutId="workout"
+        android:shortcutLongLabel="@string/cv_shortcut_workout"
+        android:shortcutShortLabel="@string/cv_shortcut_workout">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="https://calorievision.ru/workouts/?start=1"
+            android:targetClass="ru.calorievision.app.MainActivity"
+            android:targetPackage="ru.calorievision.app" />
+    </shortcut>
+</shortcuts>

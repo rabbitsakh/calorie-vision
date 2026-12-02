@@ -1308,11 +1308,15 @@ PY
 }
 
 # Keep session bridge after cap sync (same hook point as App Links).
+# Ярлыки и виджет — последними: session bridge переписывает MainActivity.
+# shellcheck source=rustore-shortcuts-widget.sh
+source "$(dirname "${BASH_SOURCE[0]}")/rustore-shortcuts-widget.sh"
 rustore_patch_capacitor_android() {
   local android_dir="${1:?android}"
   rustore_patch_capacitor_app_links "$android_dir"
   rustore_patch_capacitor_session_bridge "$android_dir"
   rustore_patch_capacitor_barcode "$android_dir"
+  rustore_patch_capacitor_shortcuts_widget "$android_dir"
 }
 
 # Prevent `bubblewrap build` from re-running update (which re-fetches icons over our sync).
