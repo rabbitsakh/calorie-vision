@@ -10,6 +10,8 @@ bash scripts/rustore-cap-build.sh
 
 Скрипт сам вызывает `rustore_patch_capacitor_android`, а тот в конце — `rustore_patch_capacitor_shortcuts_widget`. Голый `cap sync` без этого патча сотрёт ярлыки и виджет из сгенерированного `android/`. Исходники лежат в `rustore/android-overlay/` и копируются заново.
 
+Тот же патч дописывает в манифест `<uses-permission android:name="android.permission.VIBRATE" />`, если его ещё нет. Без этого разрешения `navigator.vibrate` в WebView сундука молчит. Повторная вставка не дублирует строку.
+
 ## Ярлыки
 
 Долгий тап по иконке:

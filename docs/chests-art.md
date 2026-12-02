@@ -31,19 +31,15 @@
 
 Ключи `chestSound` и `chestVibration`, оба по умолчанию включены и не зависят друг от друга.
 
-Вибрация ещё требует глобальный `cv-haptics` не `0`, Android и `navigator.vibrate`. На iOS кнопки вибрации в сцене нет.
+Вибрация ещё требует глобальный `cv-haptics` не `0` (переключатель «Вибрация», по умолчанию включён), свой ключ `chestVibration` и Android с `navigator.vibrate`. На iOS кнопки вибрации в сцене нет. На Android кнопка видна, даже если WebView ещё не отдал `navigator.vibrate`.
+
+`android.permission.VIBRATE` вставляет тот же патч после `cap sync`, что ярлыки и виджет: `scripts/lib/rustore-shortcuts-widget.sh`. Каталог `android/` вручную не правится.
 
 | Сигнал | Вибрация, мс |
 | --- | --- |
-| tap | 12 |
-| rise | 18, 30, 26, 36, 30 |
-| open | 26, 40, 30, 70, 46 |
-| reward common | 14, 24, 16 |
-| reward rare | 18, 28, 18, 28, 18 |
-| reward epic | 22, 30, 22, 30, 22, 60 |
-| reward gold | 26, 30, 26, 30, 26, 30, 90 |
-| land | 8 |
-| reduced reward | 10 |
+| tap, rise (покачивание), reward, land | 15 |
+| open (крышка) | 30, 40, 60 |
+| prefers-reduced-motion или `html.reduce-motion` | нет |
 
 Тон: common как раньше, rare на тон выше, epic на два, gold — пять тонов треугольником до 1318 Гц, пик громкости не выше 0.09.
 

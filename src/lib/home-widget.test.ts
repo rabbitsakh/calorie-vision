@@ -101,6 +101,11 @@ test("оверлей ярлыков и виджета подхватываетс
   assert.match(info, /resizeMode/);
   const patch = readFileSync("scripts/lib/rustore-sdk.sh", "utf8");
   assert.match(patch, /rustore_patch_capacitor_shortcuts_widget/);
+  const shortcutsPatch = readFileSync("scripts/lib/rustore-shortcuts-widget.sh", "utf8");
+  assert.match(
+    shortcutsPatch,
+    /<uses-permission android:name="android\.permission\.VIBRATE" \/>/,
+  );
   const water = readFileSync("rustore/android-overlay/java/ru/calorievision/app/CvWidgetWater.java", "utf8");
   assert.match(water, /\/api\/water/);
   assert.match(water, /failed-water/);

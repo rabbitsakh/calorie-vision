@@ -7,12 +7,14 @@ import {
   setChestSoundEnabled,
   setChestVibrationEnabled,
 } from "@/lib/chest-sfx";
-import { detectHapticPlatform } from "@/lib/haptics";
+import { shouldShowChestVibrationButton } from "@/lib/haptics";
 
 function canShowVibration(): boolean {
   if (typeof navigator === "undefined") return false;
-  if (detectHapticPlatform(navigator.userAgent) === "ios") return false;
-  return typeof navigator.vibrate === "function";
+  return shouldShowChestVibrationButton(
+    navigator.userAgent,
+    typeof navigator.vibrate === "function",
+  );
 }
 
 export function ChestAudioControls() {
