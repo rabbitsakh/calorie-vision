@@ -96,12 +96,12 @@ public class CvHomeWidgetProvider extends AppWidgetProvider {
     open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
     views.setOnClickPendingIntent(R.id.cv_widget_root, activityIntent(context, open, 0));
 
-    Intent water = new Intent(context, CvHomeWidgetProvider.class);
-    water.setAction(ACTION_ADD_WATER);
-    water.putExtra(EXTRA_NONCE, readNonce(context));
+    Intent waterIntent = new Intent(context, CvHomeWidgetProvider.class);
+    waterIntent.setAction(ACTION_ADD_WATER);
+    waterIntent.putExtra(EXTRA_NONCE, readNonce(context));
     int flags = PendingIntent.FLAG_UPDATE_CURRENT;
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) flags |= PendingIntent.FLAG_IMMUTABLE;
-    PendingIntent waterPi = PendingIntent.getBroadcast(context, 1, water, flags);
+    PendingIntent waterPi = PendingIntent.getBroadcast(context, 1, waterIntent, flags);
     views.setOnClickPendingIntent(R.id.cv_widget_add, waterPi);
     return views;
   }
