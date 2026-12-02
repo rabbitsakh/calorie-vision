@@ -64,7 +64,7 @@ describe("wardrobe-eligibility", () => {
     assert.equal(row(full, "artist").owned, true);
   });
 
-  test("Сахалин: 4 предмета и полный набор", () => {
+  test("набор «Море»: 4 предмета и полный набор", () => {
     const now = new Date("2026-06-15T09:00:00Z");
     const three = evaluateOutfits(facts({ sakhalinBaseOwned: 3 }), now);
     assert.equal(row(three, "fisher").owned, false);

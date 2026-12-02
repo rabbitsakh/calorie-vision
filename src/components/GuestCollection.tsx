@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { SakhalinPath } from "@/components/SakhalinPath";
+import { SeaPath } from "@/components/SeaPath";
 import { COLLECTION_SETS, baseItems } from "@/lib/collection-sets";
 import { withBasePath } from "@/lib/paths";
 
@@ -33,7 +33,7 @@ export function GuestCollection() {
           </article>
         );
       })}
-      <SakhalinPath totalDays={0} ownedKeys={[]} />
+      <SeaPath totalDays={0} ownedKeys={[]} />
       <div className="flex flex-col gap-2 sm:flex-row">
         <Link href={withBasePath("/login")} className="ds-btn ds-btn--primary inline-flex min-h-11 items-center justify-center">
           Войти

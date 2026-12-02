@@ -2,9 +2,11 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
   COLLECTION_ITEMS,
+  COLLECTION_SETS,
   DUST_BY_RARITY,
   DUST_EXCHANGE_COST,
   baseItems,
+  collectionItem,
   completionReady,
   exchangeDust,
   isWinterSeason,
@@ -118,6 +120,9 @@ describe("набор и зима", () => {
     assert.equal(baseItems("fruits").length, 8);
     assert.equal(baseItems("sport").length, 8);
     assert.equal(baseItems("sakhalin").length, 8);
+    assert.equal(COLLECTION_SETS.find((set) => set.key === "sakhalin")?.title, "Море");
+    assert.equal(collectionItem("sakh_star")?.description, "Легенда моря");
+    assert.equal(collectionItem("frame_sakhalin_set")?.description, "Рамка за набор «Море»");
     const owned = baseItems("fruits").map((entry) => entry.key);
     assert.equal(completionReady("fruits", owned), "cheer_fruit_set");
     assert.equal(completionReady("fruits", [...owned, "cheer_fruit_set"]), null);

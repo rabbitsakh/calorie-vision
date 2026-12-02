@@ -33,7 +33,7 @@ describe("mascot-outfits", () => {
     }
   });
 
-  test("ключи значков есть, у Сахалина 8 базовых предметов", () => {
+  test("ключи значков есть, у набора «Море» 8 базовых предметов", () => {
     for (const def of OUTFIT_DEFS) {
       if (def.rule.kind !== "badge") continue;
       assert.ok(badgeDef(def.rule.badgeKey), `${def.id} → ${def.rule.badgeKey}`);
@@ -45,6 +45,8 @@ describe("mascot-outfits", () => {
     const fisher = OUTFIT_DEFS.find((def) => def.id === "fisher");
     assert.equal(sailor?.rule.kind === "sakhalin" ? sailor.rule.need : 0, sakhalin.length);
     assert.equal(fisher?.rule.kind === "sakhalin" ? fisher.rule.need : 0, 4);
+    assert.equal(fisher?.hint, "4 предмета набора «Море»");
+    assert.equal(sailor?.hint, "Набор «Море» собран");
   });
 
   test("подпись авто: ситуация или сезон, без смены правил выдачи", () => {

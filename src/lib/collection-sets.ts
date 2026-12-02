@@ -34,7 +34,7 @@ export const DUST_EXCHANGE_COST = 10;
 export const COLLECTION_SETS: { key: SetKey; title: string; completionKey: string }[] = [
   { key: "fruits", title: "Фрукты", completionKey: "cheer_fruit_set" },
   { key: "sport", title: "Спорт", completionKey: "cheer_sport_set" },
-  { key: "sakhalin", title: "Сахалин", completionKey: "frame_sakhalin_set" },
+  { key: "sakhalin", title: "Море", completionKey: "frame_sakhalin_set" },
 ];
 
 export const COLLECTION_ITEMS: CollectionItem[] = [
@@ -61,14 +61,14 @@ export const COLLECTION_ITEMS: CollectionItem[] = [
   item("sakh_kelp", "Ламинария", "Редкая зелень моря", "sakhalin", "rare", "sticker"),
   item("sakh_island", "Остров", "Свой кусок карты", "sakhalin", "rare", "sticker"),
   item("sakh_volcano", "Вулкан", "Эпический остров", "sakhalin", "epic", "sticker"),
-  item("sakh_star", "Звезда берега", "Легенда Сахалина", "sakhalin", "legendary", "sticker"),
+  item("sakh_star", "Звезда берега", "Легенда моря", "sakhalin", "legendary", "sticker"),
   item("winter_snow", "Снег", "Первый зимний", "fruits", "common", "sticker", true),
   item("winter_mitten", "Варежка", "Зимняя пара", "sport", "common", "sticker", true),
   item("winter_ice", "Лёд", "Редкая зима", "sakhalin", "rare", "sticker", true),
   item("winter_aurora", "Сияние", "Эпическая зима", "sakhalin", "epic", "sticker", true),
   item("cheer_fruit_set", "Сад собран", "Фраза за набор «Фрукты»", "fruits", "epic", "cheer", false, true),
   item("cheer_sport_set", "Зал закрыт", "Фраза за набор «Спорт»", "sport", "epic", "cheer", false, true),
-  item("frame_sakhalin_set", "Берег", "Рамка за набор «Сахалин»", "sakhalin", "legendary", "frame", false, true),
+  item("frame_sakhalin_set", "Берег", "Рамка за набор «Море»", "sakhalin", "legendary", "frame", false, true),
 ];
 
 function item(

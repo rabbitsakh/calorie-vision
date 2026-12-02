@@ -28,12 +28,12 @@ test("секрет без спойлера и подпись ростка", asyn
   await page.screenshot({ path: "/tmp/mascot-world-wardrobe-light.png", fullPage: true });
 });
 
-test("путь по Сахалину виден без коллекции", async ({ page }) => {
+test("морской путь виден без коллекции", async ({ page }) => {
   await page.goto("/collection");
-  await expect(page.getByTestId("sakhalin-path")).toBeVisible();
-  await expect(page.getByTestId("sakhalin-next")).toContainText("Южно-Сахалинска");
-  await expect(page.getByTestId("sakhalin-stop-yuzhno")).toHaveAttribute("data-reached", "0");
-  await expect(page.getByTestId("sakhalin-stop-okha")).toHaveAttribute("data-reached", "0");
+  await expect(page.getByTestId("sea-path")).toBeVisible();
+  await expect(page.getByTestId("sea-path-next")).toContainText("Бухты");
+  await expect(page.getByTestId("sea-path-stop-bay")).toHaveAttribute("data-reached", "0");
+  await expect(page.getByTestId("sea-path-stop-volcano")).toHaveAttribute("data-reached", "0");
   await page.screenshot({ path: "/tmp/mascot-world-path-light.png", fullPage: false });
 });
 
@@ -45,6 +45,6 @@ test("гардероб и путь в тёмной теме", async ({ page }) =
   await expect(page.getByRole("heading", { name: "Сцены" })).toBeVisible();
   await page.screenshot({ path: "/tmp/mascot-world-wardrobe-dark.png", fullPage: true });
   await page.goto("/collection");
-  await expect(page.getByTestId("sakhalin-path")).toBeVisible();
+  await expect(page.getByTestId("sea-path")).toBeVisible();
   await page.screenshot({ path: "/tmp/mascot-world-path-dark.png", fullPage: false });
 });
