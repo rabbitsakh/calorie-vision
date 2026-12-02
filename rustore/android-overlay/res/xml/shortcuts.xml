@@ -3,7 +3,6 @@
     <shortcut
         android:enabled="true"
         android:icon="@mipmap/ic_launcher"
-        android:rank="1"
         android:shortcutId="photo"
         android:shortcutLongLabel="@string/cv_shortcut_photo"
         android:shortcutShortLabel="@string/cv_shortcut_photo">
@@ -16,7 +15,6 @@
     <shortcut
         android:enabled="true"
         android:icon="@mipmap/ic_launcher"
-        android:rank="2"
         android:shortcutId="water"
         android:shortcutLongLabel="@string/cv_shortcut_water"
         android:shortcutShortLabel="@string/cv_shortcut_water">
@@ -29,7 +27,6 @@
     <shortcut
         android:enabled="true"
         android:icon="@mipmap/ic_launcher"
-        android:rank="3"
         android:shortcutId="workout"
         android:shortcutLongLabel="@string/cv_shortcut_workout"
         android:shortcutShortLabel="@string/cv_shortcut_workout">
