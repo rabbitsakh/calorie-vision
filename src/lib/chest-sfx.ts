@@ -142,16 +142,16 @@ function playTones(ctx: AudioContext, kind: ChestCue, rarity: ArtRarity) {
   }
 }
 
+/**
+ * Короткие импульсы. Покачивание — 15 мс, крышка — 30/40/60.
+ * Длинных серий нет. Reduced motion гасит вибрацию целиком.
+ * Редкость на длину не влияет.
+ */
 export function vibrationPattern(kind: ChestCue, rarity: ArtRarity, reduced: boolean): number[] | null {
-  if (reduced) return kind === "reward" ? [10] : null;
-  if (kind === "tap") return [12];
-  if (kind === "rise") return [18, 30, 26, 36, 30];
-  if (kind === "open") return [26, 40, 30, 70, 46];
-  if (kind === "land") return [8];
-  if (rarity === "gold") return [26, 30, 26, 30, 26, 30, 90];
-  if (rarity === "epic") return [22, 30, 22, 30, 22, 60];
-  if (rarity === "rare") return [18, 28, 18, 28, 18];
-  return [14, 24, 16];
+  void rarity;
+  if (reduced) return null;
+  if (kind === "open") return [30, 40, 60];
+  return [15];
 }
 
 export function playChestCue(kind: ChestCue, rarity: ArtRarity = "common"): void {

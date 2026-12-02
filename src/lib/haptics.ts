@@ -14,6 +14,18 @@ export function canPulseHaptic(input: { enabled: boolean; platform: HapticPlatfo
   return input.platform === "android";
 }
 
+/**
+ * Кнопка вибрации в сцене сундука.
+ * На Android видна, даже если WebView ещё не отдал navigator.vibrate.
+ * На iOS по-прежнему скрыта.
+ */
+export function shouldShowChestVibrationButton(userAgent: string, vibrateAvailable: boolean): boolean {
+  const platform = detectHapticPlatform(userAgent);
+  if (platform === "ios") return false;
+  if (platform === "android") return true;
+  return vibrateAvailable;
+}
+
 export function triggerHaptic(deps?: {
   enabled?: boolean;
   userAgent?: string;

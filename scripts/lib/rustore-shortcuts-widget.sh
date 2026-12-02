@@ -18,6 +18,8 @@ rustore_patch_capacitor_shortcuts_widget() {
     return 0
   fi
 
+  # Вибрация сундука в WebView. cap sync заново собирает манифест,
+  # поэтому android.permission.VIBRATE кладётся здесь, рядом с виджетом.
   echo "==> Ярлыки иконки и виджет рабочего стола"
   mkdir -p \
     "$android_dir/app/src/main/res" \
@@ -54,6 +56,19 @@ manifest_path = Path(sys.argv[1])
 main_path = Path(sys.argv[2]) if len(sys.argv) > 2 and sys.argv[2] else None
 text = manifest_path.read_text()
 changed = []
+
+vibrate = 'android.permission.VIBRATE'
+if f'android:name="{vibrate}"' not in text:
+    root = text.find("<manifest")
+    end = text.find(">", root)
+    if root < 0 or end < 0:
+        raise SystemExit("manifest root not found")
+    text = (
+        text[: end + 1]
+        + '\n    <uses-permission android:name="android.permission.VIBRATE" />'
+        + text[end + 1 :]
+    )
+    changed.append("VIBRATE")
 
 block = """
             <!-- CV_SHORTCUTS_WIDGET -->
