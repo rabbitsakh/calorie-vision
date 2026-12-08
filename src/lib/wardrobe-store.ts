@@ -4,7 +4,7 @@
  * Наряды в UserReward не пишем: те строки меняют шанс сундука и счётчик коллекции.
  */
 
-import { parseGrowthStage, type GrowthStage } from "@/lib/mascot-growth";
+import { GROWTH_STAGE_START, parseGrowthStage, type GrowthStage } from "@/lib/mascot-growth";
 import {
   isSeasonalOutfit,
   type WardrobeEquipped,
@@ -40,7 +40,7 @@ function keepEarned(key: string, value: unknown): value is string {
 }
 
 function emptyPrefs(): WardrobePrefs {
-  return { equipped: "auto", earned: {}, scene: "auto", growthStage: "sprout" };
+  return { equipped: "auto", earned: {}, scene: "auto", growthStage: GROWTH_STAGE_START };
 }
 
 /** Мусор (строка, массив, чужой id) становится пустым гардеробом. */
@@ -65,7 +65,7 @@ export function readWardrobe(json: unknown): WardrobePrefs {
     equipped: parseEquipped(record.equipped),
     earned,
     scene: parseSceneChoice(record.scene) ?? "auto",
-    growthStage: parseGrowthStage(record.growthStage) ?? "sprout",
+    growthStage: parseGrowthStage(record.growthStage) ?? GROWTH_STAGE_START,
   };
 }
 
@@ -89,7 +89,7 @@ export function mergeWardrobe(json: unknown, next: WardrobePrefs): Record<string
   wardrobe.equipped = clean.equipped;
   wardrobe.earned = { ...clean.earned };
   if (scene !== "auto") wardrobe.scene = scene;
-  if (growthStage !== "sprout") wardrobe.growthStage = growthStage;
+  if (growthStage !== GROWTH_STAGE_START) wardrobe.growthStage = growthStage;
   base.wardrobe = wardrobe;
   return base;
 }

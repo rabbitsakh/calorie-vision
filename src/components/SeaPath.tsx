@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { mascotArtUrl } from "@/lib/mascot-art";
 import { collectionItem } from "@/lib/collection-sets";
-import type { GrowthStage } from "@/lib/mascot-growth";
+import { GROWTH_STAGE_START, type GrowthStage } from "@/lib/mascot-growth";
 import { withBasePath } from "@/lib/paths";
 import {
   SEA_STOPS,
@@ -26,7 +26,7 @@ type Props = {
   stage?: GrowthStage;
 };
 
-export function SeaPath({ totalDays, ownedKeys, stage = "sprout" }: Props) {
+export function SeaPath({ totalDays, ownedKeys, stage = GROWTH_STAGE_START }: Props) {
   const progress = seaPathProgress(totalDays);
   const currentId = progress.current?.id ?? null;
   return (
@@ -100,7 +100,7 @@ function StopPin({
 export function SeaPathPanel() {
   const [totalDays, setTotalDays] = useState(0);
   const [ownedKeys, setOwnedKeys] = useState<string[]>([]);
-  const [stage, setStage] = useState<GrowthStage>("sprout");
+  const [stage, setStage] = useState<GrowthStage>(GROWTH_STAGE_START);
 
   useEffect(() => {
     let cancelled = false;
@@ -114,7 +114,7 @@ export function SeaPathPanel() {
         if (wardrobeRes.ok) {
           const view = (await wardrobeRes.json()) as WardrobeView;
           setTotalDays(view.growth?.totalDays ?? 0);
-          setStage(view.growth?.stage ?? "sprout");
+          setStage(view.growth?.stage ?? GROWTH_STAGE_START);
         }
         if (collectionRes.ok) {
           const collection = (await collectionRes.json()) as CollectionPayload;

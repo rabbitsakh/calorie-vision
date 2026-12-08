@@ -263,7 +263,7 @@ export function WardrobeScreen({ mode, view, onEquip, onScene, onSeen }: Wardrob
                     {/* eslint-disable-next-line @next/next/no-img-element -- кадр наряда из /public */}
                     <img
                       className="cv-wardrobe-card-img"
-                      src={withBasePath(mascotArtUrl("idle", item.id, view.growth?.stage ?? "sprout"))}
+                      src={withBasePath(mascotArtUrl("idle", item.id, view.growth?.stage ?? "fit1"))}
                       alt=""
                       width={104}
                       height={104}
@@ -391,7 +391,7 @@ export function WardrobeScreen({ mode, view, onEquip, onScene, onSeen }: Wardrob
                   // eslint-disable-next-line @next/next/no-img-element -- кадр секрета из /public
                   <img
                     className="cv-wardrobe-card-img"
-                    src={withBasePath(mascotArtUrl("idle", item.id, view.growth?.stage ?? "sprout"))}
+                    src={withBasePath(mascotArtUrl("idle", item.id, view.growth?.stage ?? "fit1"))}
                     alt=""
                     width={104}
                     height={104}

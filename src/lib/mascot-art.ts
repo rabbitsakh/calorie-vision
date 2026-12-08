@@ -71,28 +71,36 @@ function skinHasArt(skin: MascotSkinId, pose: MascotArtPoseId): boolean {
   return (MASCOT_ART_SEASONAL[skin] as readonly MascotArtPoseId[]).includes(pose);
 }
 
-function stageFolder(stage: Exclude<GrowthStage, "sprout">): string {
-  return stage === "bush" ? "stage-bush" : "stage-tree";
+/** Позы, которые лежат в /mascot/art/stage-fit{N}. */
+export const GROWTH_BODY_POSES: Record<GrowthStage, readonly MascotArtPoseId[]> = {
+  fit1: FULL,
+  fit2: FULL,
+  fit3: FULL,
+  fit4: FULL,
+};
+
+/**
+ * Кадр тела стадии. Нет позы — idle той же стадии, затем базовый /mascot/art/{pose}.webp.
+ */
+export function growthStageArtUrl(
+  stage: GrowthStage,
+  pose: MascotArtPoseId,
+  available: readonly string[] = GROWTH_BODY_POSES[stage],
+): string {
+  if (available.includes(pose)) return `/mascot/art/stage-${stage}/${pose}.webp`;
+  if (available.includes("idle")) return `/mascot/art/stage-${stage}/idle.webp`;
+  return `/mascot/art/${pose}.webp`;
 }
 
 /**
- * Росток: /mascot/art/{pose}.webp, сезон — своя папка, наряд — свои кадры.
- * Куст и дерево без наряда: /mascot/art/stage-bush|stage-tree/{pose}.webp.
- * Наряд на кусте и дереве: idle этой стадии, поза не снимает одежду.
+ * Базовый маскот без наряда: /mascot/art/stage-fit{N}/{pose}.webp.
+ * Наряд и сезон не зависят от стадии: у них свои кадры.
  */
 export function mascotArtUrl(
   pose: MascotArtPoseId,
   skin: MascotLookId = "default",
-  stage: GrowthStage = "sprout",
+  stage: GrowthStage = "fit1",
 ): string {
-  if (stage === "bush" || stage === "tree") {
-    const folder = stageFolder(stage);
-    if (isIllustratedOutfitId(skin)) {
-      return `/mascot/art/${skin}/${folder}/idle.webp`;
-    }
-    const still = (MASCOT_ART_FULL_POSES as readonly string[]).includes(pose) ? pose : "idle";
-    return `/mascot/art/${folder}/${still}.webp`;
-  }
   if (isMascotOutfitId(skin)) {
     const poses = MASCOT_OUTFIT_POSES[skin] as readonly string[];
     if (poses.includes(pose)) return `/mascot/art/${skin}/${pose}.webp`;
@@ -104,7 +112,10 @@ export function mascotArtUrl(
   if (skinHasArt(skin, pose)) {
     return `/mascot/art/${skin}/${pose}.webp`;
   }
-  return `/mascot/art/${pose}.webp`;
+  if (skin !== "default") {
+    return `/mascot/art/${pose}.webp`;
+  }
+  return growthStageArtUrl(stage, pose);
 }
 
 /** Art wins in auto for all sizes (SVG path removed). */

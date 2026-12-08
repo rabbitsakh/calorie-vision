@@ -15,12 +15,12 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test("секрет без спойлера и подпись ростка", async ({ page }) => {
+test("секрет без спойлера и подпись пухляша", async ({ page }) => {
   await page.goto("/wardrobe");
   await expect(page.getByRole("heading", { name: "Секреты" })).toBeVisible();
   const secrets = page.getByRole("button", { name: "Секретный наряд, не получен" });
   await expect(secrets).toHaveCount(3);
-  await expect(page.getByTestId("mascot-growth")).toContainText("Росток");
+  await expect(page.getByTestId("mascot-growth")).toContainText("Пухляш");
   const body = await page.locator("body").innerText();
   expect(body).not.toContain("5:00");
   expect(body).not.toContain("Ранняя пташка");

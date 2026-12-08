@@ -3,7 +3,7 @@ import { Prisma } from "@prisma/client";
 import { requireSession } from "@/lib/auth-session";
 import { baseItems } from "@/lib/collection-sets";
 import { sessionQualifiesForGymReward } from "@/lib/gym-rewards";
-import { stageRank, shownGrowthStage } from "@/lib/mascot-growth";
+import { growthPoints, stageRank, shownGrowthStage } from "@/lib/mascot-growth";
 import { OUTFIT_DEFS, outfitSeenKey } from "@/lib/mascot-outfits";
 import { parseSceneChoice } from "@/lib/mascot-scenes";
 import { cashierUnlocked, grantSecret, isEarlybirdMeal } from "@/lib/mascot-secrets";
@@ -78,6 +78,13 @@ async function countWaterHabitDays(userId: string, start: string, end: string): 
     _sum: { ml: true },
   });
   return rows.filter((row) => (row._sum.ml ?? 0) >= WATER_HABIT_DAY_ML).length;
+}
+
+/** Завершённые тренировки за всё время. Вес пользователя в рост не входит. */
+async function countCompletedWorkouts(userId: string): Promise<number> {
+  return prisma.workoutSession.count({
+    where: { userId, endedAt: { not: null } },
+  });
 }
 
 /** Те же критерии, что у значка gym_first: сессия закрыта и есть настоящий подход. */
@@ -178,10 +185,11 @@ async function loadView(userId: string, now = new Date()): Promise<WardrobeView>
     earned: prefs.earned,
   };
 
-  const [earlyHit, barcodeCount, streak] = await Promise.all([
+  const [earlyHit, barcodeCount, streak, completedWorkouts] = await Promise.all([
     prefs.earned.earlybird ? Promise.resolve(false) : hasEarlybirdMeal(userId, timeZone),
     prefs.earned.cashier ? Promise.resolve(0) : countBarcodeMeals(userId),
     buildStreakPayload(userId, today),
+    countCompletedWorkouts(userId),
   ]);
 
   const earn: Partial<Record<MascotOutfitId | SecretOutfitId, string>> = {
@@ -190,7 +198,10 @@ async function loadView(userId: string, now = new Date()): Promise<WardrobeView>
   if (earlyHit) earn.earlybird = today;
   if (!prefs.earned.cashier && cashierUnlocked(barcodeCount)) earn.cashier = today;
 
-  const shown = shownGrowthStage(streak.daysLoggedTotal, prefs.growthStage);
+  const shown = shownGrowthStage(
+    growthPoints(streak.daysLoggedTotal, completedWorkouts),
+    prefs.growthStage,
+  );
   const stageUp = stageRank(shown) > stageRank(prefs.growthStage);
   if (Object.keys(earn).length > 0 || stageUp) {
     prefs = await writePrefs(userId, (current) => ({
@@ -213,6 +224,7 @@ async function loadView(userId: string, now = new Date()): Promise<WardrobeView>
     equipped: prefs.equipped,
     seenIds,
     totalDays: streak.daysLoggedTotal,
+    completedWorkouts,
     scene: prefs.scene,
     growthStage: prefs.growthStage,
     justAdvanced: stageUp,

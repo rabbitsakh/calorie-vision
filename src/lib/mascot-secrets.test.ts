@@ -84,10 +84,8 @@ describe("секретные наряды", () => {
       assert.equal(outfits.has(id), false, id);
       assert.equal(rewards.has(id), false, id);
       assert.equal(collection.has(id), false, id);
-      for (const stage of ["idle", "stage-bush/idle", "stage-tree/idle"]) {
-        const file = join(process.cwd(), "public/mascot/art", id, `${stage}.webp`);
-        assert.equal(existsSync(file), true, file);
-      }
+      const file = join(process.cwd(), "public/mascot/art", id, "idle.webp");
+      assert.equal(existsSync(file), true, file);
     }
   });
 });

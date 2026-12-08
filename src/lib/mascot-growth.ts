@@ -1,17 +1,53 @@
 /**
- * Рост маскота по числу активных дней за всё время.
+ * Рост телосложения маскота.
+ * Очки = дни с записями + завершённые тренировки. От веса не зависит.
+ * Пороги: Пухляш 0, Разминка 7, В форме 30, Атлет 90.
  * Стадия не падает: если в гардеробе уже записана более старшая, показываем её.
+ *
+ * В uiPrefsJson.wardrobe.growthStage пишем fit1|fit2|fit3|fit4.
+ * Это свободная строка внутри JSON, не поле Prisma: миграция не нужна.
+ * Старый клиент не знает этих значений: его parseGrowthStage вернёт null
+ * и откатится к ростку, не упадёт. Уже записанные sprout|bush|tree
+ * читаются как fit1|fit2|fit3.
  */
 
-export type GrowthStage = "sprout" | "bush" | "tree";
+export type GrowthStage = "fit1" | "fit2" | "fit3" | "fit4";
 
-const RANK: Record<GrowthStage, number> = { sprout: 0, bush: 1, tree: 2 };
+export const GROWTH_STAGE_START: GrowthStage = "fit1";
 
-export function growthStage(totalDays: number): GrowthStage {
-  const days = Number.isFinite(totalDays) ? Math.floor(totalDays) : 0;
-  if (days >= 30) return "tree";
-  if (days >= 7) return "bush";
-  return "sprout";
+const RANK: Record<GrowthStage, number> = { fit1: 0, fit2: 1, fit3: 2, fit4: 3 };
+
+const LEGACY_STAGE: Record<string, GrowthStage> = {
+  sprout: "fit1",
+  bush: "fit2",
+  tree: "fit3",
+  fit1: "fit1",
+  fit2: "fit2",
+  fit3: "fit3",
+  fit4: "fit4",
+};
+
+const NEXT_AT: Partial<Record<GrowthStage, number>> = {
+  fit1: 7,
+  fit2: 30,
+  fit3: 90,
+};
+
+function whole(value: number): number {
+  return Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
+}
+
+/** Дни с записями и завершённые тренировки складываются. Вес не участвует. */
+export function growthPoints(activeDays: number, completedWorkouts = 0): number {
+  return whole(activeDays) + whole(completedWorkouts);
+}
+
+export function growthStage(points: number): GrowthStage {
+  const score = whole(points);
+  if (score >= 90) return "fit4";
+  if (score >= 30) return "fit3";
+  if (score >= 7) return "fit2";
+  return "fit1";
 }
 
 export function stageRank(stage: GrowthStage): number {
@@ -23,25 +59,28 @@ export function maxGrowthStage(current: GrowthStage, stored: GrowthStage | null 
   return RANK[stored] > RANK[current] ? stored : current;
 }
 
-export function shownGrowthStage(totalDays: number, stored?: GrowthStage | null): GrowthStage {
-  return maxGrowthStage(growthStage(totalDays), stored);
+export function shownGrowthStage(points: number, stored?: GrowthStage | null): GrowthStage {
+  return maxGrowthStage(growthStage(points), stored);
 }
 
 export function growthStageTitle(stage: GrowthStage): string {
-  if (stage === "tree") return "Деревце";
-  if (stage === "bush") return "Кустик";
-  return "Росток";
+  if (stage === "fit4") return "Атлет";
+  if (stage === "fit3") return "В форме";
+  if (stage === "fit2") return "Разминка";
+  return "Пухляш";
 }
 
-/** Мелкая подпись под маскотом. «Дней» здесь — про цель стадии, как в ТЗ. */
-export function growthCaption(totalDays: number, stage: GrowthStage): string {
-  const days = Number.isFinite(totalDays) ? Math.max(0, Math.floor(totalDays)) : 0;
-  if (stage === "tree") return `Деревце · ${days} дней`;
-  if (stage === "bush") return `Кустик · ${days} из 30 дней до деревца`;
-  return `Росток · ${days} из 7 дней до кустика`;
+/** Мелкая подпись под маскотом: название, «X из Y до следующей стадии» и откуда очки. */
+export function growthCaption(points: number, stage: GrowthStage): string {
+  const score = whole(points);
+  const title = growthStageTitle(stage);
+  const source = "дни с записями и тренировки";
+  const next = NEXT_AT[stage];
+  if (next == null) return `${title} · ${score} · ${source}`;
+  return `${title} · ${score} из ${next} до следующей стадии · ${source}`;
 }
 
 export function parseGrowthStage(value: unknown): GrowthStage | null {
-  if (value === "sprout" || value === "bush" || value === "tree") return value;
-  return null;
+  if (typeof value !== "string") return null;
+  return LEGACY_STAGE[value] ?? null;
 }

@@ -43,7 +43,7 @@ describe("wardrobe-store", () => {
         equipped: "earlybird",
         earned: { earlybird: "2026-06-01", sport: "2026-01-01" },
         scene: "shore",
-        growthStage: "bush",
+        growthStage: "fit2",
       },
     );
     assert.equal(merged.theme, "dark");
@@ -52,13 +52,13 @@ describe("wardrobe-store", () => {
       equipped: "earlybird",
       earned: { earlybird: "2026-06-01" },
       scene: "shore",
-      growthStage: "bush",
+      growthStage: "fit2",
     });
     const back = mergeWardrobe(merged, {
       equipped: "default",
       earned: {},
       scene: "auto",
-      growthStage: "sprout",
+      growthStage: "fit1",
     });
     assert.deepEqual((back.wardrobe as { scene?: string; growthStage?: string; note?: string }), {
       note: "keep",
@@ -75,5 +75,16 @@ describe("wardrobe-store", () => {
     assert.equal(readWardrobe({ wardrobe: { equipped: "default" } }).equipped, "default");
     assert.equal(readWardrobe({ wardrobe: { equipped: "sport" } }).equipped, "sport");
     assert.equal(parseEquipped("auto"), "auto");
+  });
+
+  test("старые стадии куста и дерева читаются как телосложение", () => {
+    assert.equal(readWardrobe({ wardrobe: { growthStage: "sprout" } }).growthStage, "fit1");
+    assert.equal(readWardrobe({ wardrobe: { growthStage: "bush" } }).growthStage, "fit2");
+    assert.equal(readWardrobe({ wardrobe: { growthStage: "tree" } }).growthStage, "fit3");
+    const merged = mergeWardrobe(
+      { wardrobe: { equipped: "auto", earned: {}, growthStage: "tree" } },
+      { equipped: "auto", earned: {}, scene: "auto", growthStage: "fit3" },
+    );
+    assert.equal((merged.wardrobe as { growthStage?: string }).growthStage, "fit3");
   });
 });
