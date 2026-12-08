@@ -6,7 +6,7 @@ import { AuthGate } from "@/components/AuthGate";
 import { WardrobeScreen } from "@/components/wardrobe/WardrobeScreen";
 import type { WardrobeEquipped } from "@/lib/mascot-outfits";
 import type { SceneChoice } from "@/lib/mascot-scenes";
-import type { MascotOutfitId, SecretOutfitId } from "@/lib/mascot-skin";
+import type { HolidayOutfitId, MascotOutfitId, SecretOutfitId } from "@/lib/mascot-skin";
 import { fetchWardrobe, markOutfitsSeen, saveEquipped, saveScene } from "@/lib/wardrobe-client";
 import { buildWardrobeView, emptyWardrobeFacts, type WardrobeView } from "@/lib/wardrobe-eligibility";
 
@@ -55,7 +55,7 @@ function UserWardrobe() {
     return null;
   }, []);
 
-  const onSeen = useCallback((ids: Array<MascotOutfitId | SecretOutfitId>) => {
+  const onSeen = useCallback((ids: Array<MascotOutfitId | SecretOutfitId | HolidayOutfitId>) => {
     setView((current) => {
       if (!current) return current;
       return {

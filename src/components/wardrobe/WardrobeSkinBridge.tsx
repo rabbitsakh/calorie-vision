@@ -9,7 +9,7 @@ import { GROWTH_STAGE_START, growthCaption, growthStageTitle, type GrowthStage }
 import { MascotSkinProvider } from "@/lib/mascot-skin-context";
 import type { WardrobeEquipped } from "@/lib/mascot-outfits";
 import type { SceneChoice, SceneId } from "@/lib/mascot-scenes";
-import { isMascotOutfitId, type MascotOutfitId } from "@/lib/mascot-skin";
+import { isHolidayOutfitId, isMascotOutfitId, type HolidayOutfitId, type MascotOutfitId } from "@/lib/mascot-skin";
 import { withBasePath } from "@/lib/paths";
 import { displayLookForEquipped, resolveSituationOutfit } from "@/lib/situation-outfit";
 import { useSituationSignals } from "@/lib/situation-signals";
@@ -49,7 +49,7 @@ function todayStamp(): string {
 type WardrobeToast = {
   href: string;
   text: string;
-  share: { id: MascotOutfitId; title: string } | null;
+  share: { id: MascotOutfitId | HolidayOutfitId; title: string } | null;
 };
 
 function stageToast(view: WardrobeView): WardrobeToast | null {
@@ -78,7 +78,10 @@ function toastCopy(view: WardrobeView): WardrobeToast | null {
     return {
       href: withBasePath(`/wardrobe?focus=${item.id}`),
       text: `Новый наряд: ${item.title} · Примерить`,
-      share: isMascotOutfitId(item.id) ? { id: item.id, title: item.title } : null,
+      share:
+        isMascotOutfitId(item.id) || isHolidayOutfitId(item.id)
+          ? { id: item.id, title: item.title }
+          : null,
     };
   }
   return { href: withBasePath("/wardrobe"), text: `Новые наряды: ${fresh.length}`, share: null };
@@ -197,7 +200,9 @@ export function WardrobeSkinBridge({ children }: { children: ReactNode }) {
             <Link href={toast.href} onClick={() => setToast(null)}>
               {toast.text}
             </Link>
-            {toast.share ? <ShareOutfitButton outfitId={toast.share.id} title={toast.share.title} /> : null}
+            {toast.share ? (
+              <ShareOutfitButton outfitId={toast.share.id} title={toast.share.title} stage={growthStage} />
+            ) : null}
           </div>
         </div>
       ) : null}

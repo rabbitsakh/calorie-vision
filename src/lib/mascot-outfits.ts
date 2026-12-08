@@ -5,15 +5,18 @@
 
 import { badgeDef } from "@/lib/badges";
 import {
+  HOLIDAY_OUTFIT_IDS,
+  MASCOT_ART_FULL_POSES,
   MASCOT_OUTFIT_IDS,
   MASCOT_OUTFIT_POSES,
   isMascotOutfitId,
+  type HolidayOutfitId,
   type MascotOutfitId,
   type SecretOutfitId,
 } from "@/lib/mascot-skin";
 import type { MascotArtPoseId } from "@/lib/mascot-art";
 
-export type OutfitGroup = "achievement" | "streak" | "chest" | "collection" | "season";
+export type OutfitGroup = "achievement" | "streak" | "chest" | "collection" | "season" | "holiday";
 
 export type OutfitRule =
   | { kind: "badge"; badgeKey: string }
@@ -24,11 +27,20 @@ export type OutfitRule =
 export type OutfitDef = {
   id: MascotOutfitId;
   title: string;
-  group: OutfitGroup;
+  group: Exclude<OutfitGroup, "holiday">;
   hint: string;
   rule: OutfitRule;
   poses: readonly MascotArtPoseId[];
   /** Куда ведёт «Как получить». */
+  actionHref: string;
+};
+
+export type HolidayOutfitDef = {
+  id: HolidayOutfitId;
+  title: string;
+  group: "holiday";
+  hint: string;
+  poses: readonly MascotArtPoseId[];
   actionHref: string;
 };
 
@@ -38,6 +50,7 @@ export const OUTFIT_GROUP_ORDER: readonly OutfitGroup[] = [
   "chest",
   "collection",
   "season",
+  "holiday",
 ];
 
 export const OUTFIT_GROUP_LABELS: Record<OutfitGroup, string> = {
@@ -46,9 +59,10 @@ export const OUTFIT_GROUP_LABELS: Record<OutfitGroup, string> = {
   chest: "За сундуки",
   collection: "За коллекцию",
   season: "Сезонные",
+  holiday: "Праздничные",
 };
 
-export type WardrobeEquipped = "auto" | "default" | MascotOutfitId | SecretOutfitId;
+export type WardrobeEquipped = "auto" | "default" | MascotOutfitId | SecretOutfitId | HolidayOutfitId;
 
 function badgeHint(badgeKey: string): string {
   const def = badgeDef(badgeKey);
@@ -150,17 +164,59 @@ const DEFS: Record<MascotOutfitId, OutfitDef> = {
 
 export const OUTFIT_DEFS: readonly OutfitDef[] = MASCOT_OUTFIT_IDS.map((id) => DEFS[id]);
 
+const HOLIDAY_COPY: Record<HolidayOutfitId, { title: string; hint: string; actionHref: string }> = {
+  newyear: {
+    title: "Новый год",
+    hint: "Запишите еду 31 декабря или 1 января",
+    actionHref: "/ration",
+  },
+  feb23: {
+    title: "23 февраля",
+    hint: "Запишите еду 23 февраля",
+    actionHref: "/ration",
+  },
+  march8: {
+    title: "8 марта",
+    hint: "Запишите еду 8 марта",
+    actionHref: "/ration",
+  },
+  halloween: {
+    title: "Хэллоуин",
+    hint: "Запишите еду 31 октября",
+    actionHref: "/ration",
+  },
+  birthday: {
+    title: "День рождения",
+    hint: "Укажите день рождения в профиле и запишите еду в этот день",
+    actionHref: "/profile",
+  },
+};
+
+export const HOLIDAY_DEFS: readonly HolidayOutfitDef[] = HOLIDAY_OUTFIT_IDS.map((id) => ({
+  id,
+  title: HOLIDAY_COPY[id].title,
+  group: "holiday" as const,
+  hint: HOLIDAY_COPY[id].hint,
+  poses: MASCOT_ART_FULL_POSES,
+  actionHref: HOLIDAY_COPY[id].actionHref,
+}));
+
 const BY_ID = new Map(OUTFIT_DEFS.map((def) => [def.id, def]));
+const HOLIDAY_BY_ID = new Map(HOLIDAY_DEFS.map((def) => [def.id, def]));
 
 export function outfitById(id: MascotOutfitId): OutfitDef {
   return BY_ID.get(id) ?? DEFS[id];
+}
+
+export function holidayById(id: HolidayOutfitId): HolidayOutfitDef {
+  return HOLIDAY_BY_ID.get(id) ?? HOLIDAY_DEFS[0]!;
 }
 
 export function isSeasonalOutfit(id: string): id is MascotOutfitId {
   return isMascotOutfitId(id) && outfitById(id).group === "season";
 }
 
-export function outfitSeenKey(id: MascotOutfitId | SecretOutfitId): string {
+export function outfitSeenKey(id: MascotOutfitId | SecretOutfitId | HolidayOutfitId): string {
   return `outfit:${id}`;
 }
 

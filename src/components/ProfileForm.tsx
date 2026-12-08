@@ -44,6 +44,40 @@ import { clearTimezoneCache } from "@/lib/use-timezone";
 import { ExportSettings } from "@/components/ExportSettings";
 import { MedicalDisclaimerNote } from "@/components/MedicalDisclaimerNote";
 import { ALLERGEN_OPTIONS } from "@/lib/allergens";
+import { parseBirthday } from "@/lib/birthday";
+
+const BIRTHDAY_MONTHS = [
+  { value: "01", label: "январь" },
+  { value: "02", label: "февраль" },
+  { value: "03", label: "март" },
+  { value: "04", label: "апрель" },
+  { value: "05", label: "май" },
+  { value: "06", label: "июнь" },
+  { value: "07", label: "июль" },
+  { value: "08", label: "август" },
+  { value: "09", label: "сентябрь" },
+  { value: "10", label: "октябрь" },
+  { value: "11", label: "ноябрь" },
+  { value: "12", label: "декабрь" },
+] as const;
+
+const BIRTHDAY_MONTH_DAYS = [0, 31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
+function daysInBirthdayMonth(month: string): number {
+  const index = Number(month);
+  if (!index) return 31;
+  return BIRTHDAY_MONTH_DAYS[index] ?? 31;
+}
+
+function birthdayDayOptions(month: string): string[] {
+  const count = daysInBirthdayMonth(month);
+  return Array.from({ length: count }, (_, index) => String(index + 1).padStart(2, "0"));
+}
+
+function birthdayPayload(month: string, day: string): string | null {
+  if (!month && !day) return null;
+  return parseBirthday(`${month}-${day}`);
+}
 
 type AccountResponse = {
   firstName: string;
@@ -55,6 +89,7 @@ type AccountResponse = {
   sex: Sex | null;
   heightCm: number | null;
   birthYear: number | null;
+  birthday?: string | null;
   activityLevel: ActivityLevel | null;
   fiberTargetG: number | null;
   sugarTargetG: number | null;
@@ -143,6 +178,8 @@ export function ProfileForm() {
   const [sex, setSex] = useState<Sex | "">("");
   const [heightCm, setHeightCm] = useState("");
   const [birthYear, setBirthYear] = useState("");
+  const [birthdayMonth, setBirthdayMonth] = useState("");
+  const [birthdayDay, setBirthdayDay] = useState("");
   const [activityLevel, setActivityLevel] = useState<ActivityLevel | "">("");
   const [fiberTargetG, setFiberTargetG] = useState("");
   const [sugarTargetG, setSugarTargetG] = useState("");
@@ -177,6 +214,9 @@ export function ProfileForm() {
     setSex(isSex(data.sex) ? data.sex : "");
     setHeightCm(data.heightCm ? String(data.heightCm) : "");
     setBirthYear(data.birthYear ? String(data.birthYear) : "");
+    const birthday = parseBirthday(data.birthday);
+    setBirthdayMonth(birthday ? birthday.slice(0, 2) : "");
+    setBirthdayDay(birthday ? birthday.slice(3, 5) : "");
     setActivityLevel(isActivityLevel(data.activityLevel) ? data.activityLevel : "");
     setFiberTargetG(data.fiberTargetG != null ? String(data.fiberTargetG) : "");
     setSugarTargetG(data.sugarTargetG != null ? String(data.sugarTargetG) : "");
@@ -274,6 +314,11 @@ export function ProfileForm() {
       setError("Нет сети — сохранение недоступно. Изменения появятся после связи.");
       return;
     }
+    if ((birthdayMonth || birthdayDay) && !birthdayPayload(birthdayMonth, birthdayDay)) {
+      setError("Укажите и день, и месяц рождения");
+      return;
+    }
+
     setSaving(true);
     setError(null);
     setMessage(null);
@@ -292,6 +337,7 @@ export function ProfileForm() {
           sex: sex || null,
           heightCm: heightCm && Number.isFinite(Number(heightCm)) ? Math.round(Number(heightCm)) : null,
           birthYear: birthYear && Number.isFinite(Number(birthYear)) ? Math.round(Number(birthYear)) : null,
+          birthday: birthdayPayload(birthdayMonth, birthdayDay),
           activityLevel: activityLevel || null,
           fiberTargetG:
             fiberTargetG.trim() && Number.isFinite(Number(fiberTargetG))
@@ -599,6 +645,44 @@ export function ProfileForm() {
                   value={heightCm}
                   onChange={(event) => setHeightCm(event.target.value)}
                 />
+              </div>
+              <div className="field sm:col-span-2">
+                <label htmlFor="birthday-month">День рождения (день и месяц)</label>
+                <div className="grid grid-cols-2 gap-2">
+                  <select
+                    id="birthday-month"
+                    value={birthdayMonth}
+                    onChange={(event) => {
+                      const month = event.target.value;
+                      setBirthdayMonth(month);
+                      if (birthdayDay && Number(birthdayDay) > daysInBirthdayMonth(month)) {
+                        setBirthdayDay("");
+                      }
+                    }}
+                    className="input"
+                  >
+                    <option value="">Не указан</option>
+                    {BIRTHDAY_MONTHS.map((month) => (
+                      <option key={month.value} value={month.value}>
+                        {month.label}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    id="birthday-day"
+                    aria-label="День рождения"
+                    value={birthdayDay}
+                    onChange={(event) => setBirthdayDay(event.target.value)}
+                    className="input"
+                  >
+                    <option value="">День</option>
+                    {birthdayDayOptions(birthdayMonth).map((day) => (
+                      <option key={day} value={day}>
+                        {Number(day)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
               <div className="field">
                 <label htmlFor="birthYear">Год рождения</label>

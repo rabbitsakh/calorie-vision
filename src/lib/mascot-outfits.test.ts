@@ -4,8 +4,8 @@ import { join } from "node:path";
 import { describe, test } from "node:test";
 import { badgeDef } from "./badges.ts";
 import { baseItems, COLLECTION_ITEMS } from "./collection-sets.ts";
-import { AUTO_WEAR_HINT, OUTFIT_DEFS, autoWearLabel } from "./mascot-outfits.ts";
-import { MASCOT_OUTFIT_IDS, MASCOT_SKIN_IDS } from "./mascot-skin.ts";
+import { AUTO_WEAR_HINT, HOLIDAY_DEFS, OUTFIT_DEFS, OUTFIT_GROUP_LABELS, autoWearLabel } from "./mascot-outfits.ts";
+import { HOLIDAY_OUTFIT_IDS, MASCOT_ART_FULL_POSES, MASCOT_OUTFIT_IDS, MASCOT_SKIN_IDS, SECRET_OUTFIT_IDS } from "./mascot-skin.ts";
 import { REWARD_DEFS } from "./rewards.ts";
 
 describe("mascot-outfits", () => {
@@ -18,8 +18,36 @@ describe("mascot-outfits", () => {
     for (const def of OUTFIT_DEFS) {
       const file = join(process.cwd(), "public/mascot/art", def.id, "idle.webp");
       assert.equal(existsSync(file), true, file);
-      assert.deepEqual(def.poses, ["idle"]);
+      assert.deepEqual([...def.poses], [...MASCOT_ART_FULL_POSES]);
     }
+  });
+
+  test("у каждого наряда есть кадры всех стадий и поз", () => {
+    const ids = [...MASCOT_OUTFIT_IDS, ...SECRET_OUTFIT_IDS, ...HOLIDAY_OUTFIT_IDS];
+    const stages = ["fit1", "fit2", "fit3", "fit4"];
+    for (const id of ids) {
+      for (const stage of stages) {
+        for (const pose of MASCOT_ART_FULL_POSES) {
+          const file = join(process.cwd(), "public/mascot/art", id, `stage-${stage}`, `${pose}.webp`);
+          assert.equal(existsSync(file), true, file);
+        }
+      }
+    }
+  });
+
+  test("праздничные вещи — отдельная группа", () => {
+    assert.equal(OUTFIT_GROUP_LABELS.holiday, "Праздничные");
+    assert.equal(HOLIDAY_DEFS.length, 5);
+    assert.deepEqual(
+      HOLIDAY_DEFS.map((def) => def.id),
+      [...HOLIDAY_OUTFIT_IDS],
+    );
+    assert.equal(HOLIDAY_DEFS.find((def) => def.id === "march8")?.hint, "Запишите еду 8 марта");
+    assert.equal(
+      HOLIDAY_DEFS.find((def) => def.id === "birthday")?.hint,
+      "Укажите день рождения в профиле и запишите еду в этот день",
+    );
+    assert.equal(HOLIDAY_DEFS.every((def) => def.group === "holiday"), true);
   });
 
   test("id не пересекаются со старыми скинами, наградами и коллекцией", () => {

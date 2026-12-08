@@ -3,6 +3,7 @@ import { requireSession } from "@/lib/auth-session";
 import { mealEntryCloneData } from "@/lib/meal-entry-clone";
 import { prisma } from "@/lib/prisma";
 import { grantGymChestForDate } from "@/lib/gym-reward-grant";
+import { grantHolidayOutfitsForMealDate } from "@/lib/holiday-grant";
 
 export async function POST(
   _request: NextRequest,
@@ -27,6 +28,7 @@ export async function POST(
       data: mealEntryCloneData(source),
     });
     await grantGymChestForDate(session.user.id, entry.date);
+    await grantHolidayOutfitsForMealDate(session.user.id, entry.date);
 
     return NextResponse.json({ entry });
   } catch (error) {

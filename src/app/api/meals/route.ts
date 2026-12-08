@@ -12,6 +12,7 @@ import {
   type SaveMealInput,
 } from "@/lib/save-meal";
 import { mealImagePathForUser } from "@/lib/upload";
+import { grantHolidayOutfitsForMealDate } from "@/lib/holiday-grant";
 import { grantGymChestForDate } from "@/lib/gym-reward-grant";
 import { saveMealOnce } from "@/lib/meal-idempotency";
 import { normalizeClientRequestId } from "@/lib/meal-request-id";
@@ -99,6 +100,7 @@ export async function POST(request: NextRequest) {
 
       const dates = [...new Set(fresh.map((row) => row.date))];
       await Promise.all(dates.map((date) => grantGymChestForDate(session.user.id, date)));
+      await Promise.all(dates.map((date) => grantHolidayOutfitsForMealDate(session.user.id, date)));
 
       return NextResponse.json({ entries: saved.map((row) => row.row) });
     }
@@ -114,6 +116,7 @@ export async function POST(request: NextRequest) {
       await rememberMealCorrectionIfNeeded(session.user.id, body);
       if (isMealConfirmInput(body)) trackMealConfirmed(session.user.id, 1);
       await grantGymChestForDate(session.user.id, validation.date);
+      await grantHolidayOutfitsForMealDate(session.user.id, validation.date);
     }
 
     return NextResponse.json({ entry: saved.row });

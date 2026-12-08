@@ -1,13 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import type { MascotOutfitId } from "@/lib/mascot-skin";
+import { mascotArtUrl } from "@/lib/mascot-art";
+import type { GrowthStage } from "@/lib/mascot-growth";
+import type { HolidayOutfitId, MascotOutfitId } from "@/lib/mascot-skin";
 import { withBasePath } from "@/lib/paths";
 import { paletteFromStyle, shareFontFromStyle, shareOutfitPng } from "@/lib/share-outfit";
 
 type ShareOutfitButtonProps = {
-  outfitId: MascotOutfitId;
+  outfitId: MascotOutfitId | HolidayOutfitId;
   title: string;
+  stage?: GrowthStage;
   className?: string;
 };
 
@@ -24,7 +27,7 @@ async function loadReferralCode(): Promise<string | null> {
 }
 
 /** Кнопка открытки. В тихом режиме тост не рисуется, сама кнопка в гардеробе остаётся. */
-export function ShareOutfitButton({ outfitId, title, className = "" }: ShareOutfitButtonProps) {
+export function ShareOutfitButton({ outfitId, title, stage = "fit1", className = "" }: ShareOutfitButtonProps) {
   const [busy, setBusy] = useState(false);
   const [hint, setHint] = useState<string | null>(null);
 
@@ -42,7 +45,7 @@ export function ShareOutfitButton({ outfitId, title, className = "" }: ShareOutf
       const result = await shareOutfitPng({
         outfitId,
         title,
-        imageUrl: withBasePath(`/mascot/art/${outfitId}/idle.webp`),
+        imageUrl: withBasePath(mascotArtUrl("idle", outfitId, stage)),
         referralCode: await loadReferralCode(),
         palette,
         fontFamily: shareFontFromStyle(style, getComputedStyle(document.body).fontFamily || "sans-serif"),

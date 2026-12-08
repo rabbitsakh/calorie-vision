@@ -67,6 +67,46 @@ describe("wardrobe-store", () => {
     });
   });
 
+  test("праздничные id и старые сезонные earned читаются", () => {
+    const read = readWardrobe({
+      birthday: "03-08",
+      wardrobe: {
+        equipped: "birthday",
+        earned: {
+          dedmoroz: "2025-12-24",
+          newyear: "2025-01-01",
+          birthday: "2026-03-08",
+          sport: "2026-01-01",
+          rain: "нет",
+        },
+      },
+    });
+    assert.equal(read.equipped, "birthday");
+    assert.deepEqual(read.earned, {
+      dedmoroz: "2025-12-24",
+      newyear: "2025-01-01",
+      birthday: "2026-03-08",
+    });
+    assert.equal(parseEquipped("newyear"), "newyear");
+    assert.equal(parseEquipped("halloween"), "halloween");
+    assert.equal(parseEquipped("march8"), "march8");
+    const merged = mergeWardrobe(
+      { birthday: "02-29", theme: "dark", wardrobe: { equipped: "auto", earned: { skier: "2026-01-02" } } },
+      {
+        equipped: "feb23",
+        earned: { feb23: "2026-02-23", skier: "2026-01-02", sport: "2026-06-01" },
+        scene: "auto",
+        growthStage: "fit1",
+      },
+    );
+    assert.equal(merged.birthday, "02-29");
+    assert.equal(merged.theme, "dark");
+    assert.deepEqual((merged.wardrobe as { earned: Record<string, string> }).earned, {
+      feb23: "2026-02-23",
+      skier: "2026-01-02",
+    });
+  });
+
   test("неизвестный equipped становится auto", () => {
     assert.equal(parseEquipped("winter"), "auto");
     assert.equal(parseEquipped("nope"), "auto");

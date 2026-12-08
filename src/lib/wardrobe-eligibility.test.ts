@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import type { MascotOutfitId } from "./mascot-skin.ts";
+import { holidayEarnUpdates, holidayIdsForDate } from "./holiday-outfits.ts";
 import {
+  buildWardrobeView,
   emptyWardrobeFacts,
   evaluateOutfits,
+  localDateKey,
   seasonWindow,
   type OutfitEval,
   type WardrobeFacts,
@@ -144,5 +147,85 @@ describe("wardrobe-eligibility", () => {
     assert.equal(row(fresh, "dedmoroz").owned, false);
     assert.equal(row(fresh, "skier").owned, false);
     assert.equal(row(fresh, "rain").owned, false);
+  });
+
+  test("праздник считается по часовому поясу, выдача только с едой и один раз", () => {
+    const march = new Date("2026-03-07T15:30:00Z");
+    assert.equal(localDateKey(march, MOSCOW), "2026-03-07");
+    assert.equal(localDateKey(march, SAKHALIN), "2026-03-08");
+    assert.deepEqual(holidayIdsForDate(localDateKey(march, MOSCOW), null), []);
+    assert.deepEqual(holidayIdsForDate(localDateKey(march, SAKHALIN), null), ["march8"]);
+
+    const newYearEve = new Date("2026-12-30T21:30:00Z");
+    assert.equal(localDateKey(newYearEve, MOSCOW), "2026-12-31");
+    assert.equal(localDateKey(newYearEve, "Europe/London"), "2026-12-30");
+    assert.deepEqual(holidayIdsForDate("2026-12-31", null), ["newyear"]);
+    assert.deepEqual(holidayIdsForDate("2027-01-01", null), ["newyear"]);
+    assert.deepEqual(holidayIdsForDate("2026-12-30", null), []);
+    assert.deepEqual(holidayIdsForDate("2027-01-02", null), []);
+
+    const feb = new Date("2026-02-22T21:30:00Z");
+    assert.equal(localDateKey(feb, MOSCOW), "2026-02-23");
+    assert.equal(localDateKey(feb, "Europe/London"), "2026-02-22");
+    assert.deepEqual(holidayIdsForDate(localDateKey(feb, MOSCOW), null), ["feb23"]);
+    assert.deepEqual(holidayIdsForDate(localDateKey(feb, "Europe/London"), null), []);
+
+    const halloween = new Date("2026-10-30T21:30:00Z");
+    assert.equal(localDateKey(halloween, MOSCOW), "2026-10-31");
+    assert.equal(localDateKey(halloween, "Europe/London"), "2026-10-30");
+    assert.deepEqual(holidayIdsForDate("2026-10-31", null), ["halloween"]);
+    assert.deepEqual(holidayIdsForDate("2026-10-30", null), []);
+
+    assert.deepEqual(holidayIdsForDate("2027-02-28", "02-29"), ["birthday"]);
+    assert.deepEqual(holidayIdsForDate("2027-02-27", "02-29"), []);
+    assert.deepEqual(holidayIdsForDate("2028-02-29", "02-29"), ["birthday"]);
+    assert.deepEqual(holidayIdsForDate("2028-02-28", "02-29"), []);
+    assert.deepEqual(holidayIdsForDate("2026-03-08", null), ["march8"]);
+    assert.deepEqual(holidayIdsForDate("2026-03-08", "03-08"), ["march8", "birthday"]);
+    assert.deepEqual(holidayIdsForDate("2026-06-15", null), []);
+
+    const earned = { march8: "2024-03-08" };
+    assert.deepEqual(
+      holidayEarnUpdates({ today: "2026-03-08", birthday: null, hasMealOnDate: false, earned }),
+      {},
+    );
+    assert.deepEqual(
+      holidayEarnUpdates({ today: "2026-03-08", birthday: null, hasMealOnDate: true, earned }),
+      {},
+    );
+    assert.deepEqual(
+      holidayEarnUpdates({ today: "2026-03-08", birthday: "03-08", hasMealOnDate: true, earned }),
+      { birthday: "2026-03-08" },
+    );
+    assert.deepEqual(
+      holidayEarnUpdates({
+        today: "2026-03-08",
+        birthday: "03-08",
+        hasMealOnDate: true,
+        earned: { ...earned, birthday: "2026-03-08" },
+      }),
+      {},
+    );
+  });
+
+  test("закрытая праздничная вещь объясняет, как её получить, и не надевается сама", () => {
+    const view = buildWardrobeView({
+      facts: facts({ earned: { dedmoroz: "2025-12-24", newyear: "2025-01-01" } }),
+      now: new Date("2026-12-31T09:00:00Z"),
+      equipped: "auto",
+      seenIds: new Set(),
+    });
+    assert.equal(view.autoSkin, "winter");
+    const newyear = view.items.find((item) => item.id === "newyear");
+    const march8 = view.items.find((item) => item.id === "march8");
+    const birthday = view.items.find((item) => item.id === "birthday");
+    assert.equal(newyear?.owned, true);
+    assert.equal(newyear?.group, "holiday");
+    assert.equal(newyear?.earnedAt, "2025-01-01");
+    assert.equal(march8?.owned, false);
+    assert.equal(march8?.hint, "Запишите еду 8 марта");
+    assert.equal(birthday?.owned, false);
+    assert.match(birthday?.hint ?? "", /день рождения/);
+    assert.equal(view.items.find((item) => item.id === "dedmoroz")?.owned, true);
   });
 });

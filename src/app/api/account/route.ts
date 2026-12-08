@@ -23,6 +23,8 @@ import { isCheerReward, isFrameReward, isStickerReward } from "@/lib/rewards";
 import { saveUploadedImage } from "@/lib/upload";
 import { isValidWaterTargetMl } from "@/lib/water-target";
 import { Prisma } from "@prisma/client";
+import { mergeBirthday, parseBirthday, readBirthday } from "@/lib/birthday";
+import { parseStoredJson } from "@/lib/wardrobe-store";
 
 export const dynamic = "force-dynamic";
 
@@ -74,6 +76,7 @@ export async function GET() {
           sex: true,
           heightCm: true,
           birthYear: true,
+          uiPrefsJson: true,
           activityLevel: true,
           fiberTargetG: true,
           sugarTargetG: true,
@@ -123,6 +126,7 @@ equippedCheerKey: true,
       sex: user.sex ?? null,
       heightCm: user.heightCm ?? null,
       birthYear: user.birthYear ?? null,
+      birthday: readBirthday(user.uiPrefsJson),
       activityLevel: user.activityLevel ?? null,
       fiberTargetG: user.fiberTargetG ?? null,
       sugarTargetG: user.sugarTargetG ?? null,
@@ -166,6 +170,7 @@ export async function PUT(request: NextRequest) {
       sex?: string | null;
       heightCm?: number | null;
       birthYear?: number | null;
+      birthday?: string | null;
       activityLevel?: string | null;
       fiberTargetG?: number | null;
       sugarTargetG?: number | null;
@@ -240,6 +245,19 @@ equippedCheerKey?: string | null;
       data.birthYear = body.birthYear && body.birthYear > 1900 && body.birthYear < currentYear
         ? Math.round(body.birthYear)
         : null;
+    }
+
+    let birthdayToStore: string | null | undefined;
+    if (body.birthday !== undefined) {
+      if (body.birthday == null || body.birthday === "") {
+        birthdayToStore = null;
+      } else {
+        const parsed = parseBirthday(body.birthday);
+        if (!parsed) {
+          return NextResponse.json({ error: "Укажите день и месяц рождения" }, { status: 400 });
+        }
+        birthdayToStore = parsed;
+      }
     }
 
     if (body.fiberTargetG !== undefined) {
@@ -484,6 +502,21 @@ equippedCheerKey?: string | null;
       data.email = email;
     }
 
+    if (birthdayToStore !== undefined) {
+      const nextBirthday = birthdayToStore;
+      await prisma.$transaction(async (tx) => {
+        const rows = await tx.$queryRawUnsafe<Array<{ uiPrefsJson: unknown }>>(
+          "SELECT uiPrefsJson FROM `User` WHERE id = ? FOR UPDATE",
+          session.user.id,
+        );
+        const stored = parseStoredJson(rows[0]?.uiPrefsJson ?? null);
+        await tx.user.update({
+          where: { id: session.user.id },
+          data: { uiPrefsJson: mergeBirthday(stored, nextBirthday) as Prisma.InputJsonValue },
+        });
+      });
+    }
+
     const user = await prisma.user.update({
       where: { id: session.user.id },
       data,
@@ -502,6 +535,7 @@ equippedCheerKey?: string | null;
         sex: true,
         heightCm: true,
         birthYear: true,
+        uiPrefsJson: true,
         activityLevel: true,
         fiberTargetG: true,
         sugarTargetG: true,
@@ -531,6 +565,7 @@ equippedCheerKey: true,
       sex: user.sex ?? null,
       heightCm: user.heightCm ?? null,
       birthYear: user.birthYear ?? null,
+      birthday: readBirthday(user.uiPrefsJson),
       activityLevel: user.activityLevel ?? null,
       fiberTargetG: user.fiberTargetG ?? null,
       sugarTargetG: user.sugarTargetG ?? null,

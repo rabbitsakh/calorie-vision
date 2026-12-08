@@ -122,7 +122,9 @@ test.describe("наряд по ситуации", () => {
     await page.clock.install({ time: new Date("2026-06-15T23:00:00+03:00") });
     await page.goto("/ration");
     const mascot = page.locator("img.mascot-art-img").first();
-    await expect(mascot).toHaveAttribute("src", /\/mascot\/art\/pajama\/idle\.webp/, { timeout: 20_000 });
+    await expect(mascot).toHaveAttribute("src", /\/mascot\/art\/pajama\/stage-fit\d\/idle\.webp/, {
+      timeout: 20_000,
+    });
 
     await page.goto("/wardrobe");
     const auto = page.getByRole("button", { name: /Авто · сейчас Соня/ });

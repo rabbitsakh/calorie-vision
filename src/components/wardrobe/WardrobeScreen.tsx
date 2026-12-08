@@ -12,15 +12,19 @@ import {
   OUTFIT_GROUP_ORDER,
   autoWearLabel,
   formatOutfitProgress,
+  holidayById,
   outfitById,
   type WardrobeEquipped,
 } from "@/lib/mascot-outfits";
 import { SCENE_IDS, SCENE_LABELS, sceneArtUrl, type SceneChoice } from "@/lib/mascot-scenes";
 import { secretById, type SecretItemView } from "@/lib/mascot-secrets";
 import {
+  isHolidayOutfitId,
+  isIllustratedOutfitId,
   isMascotOutfitId,
   isSecretOutfitId,
   MASCOT_SKINS,
+  type HolidayOutfitId,
   type MascotOutfitId,
   type SecretOutfitId,
 } from "@/lib/mascot-skin";
@@ -34,13 +38,14 @@ type WardrobeScreenProps = {
   view: WardrobeView;
   onEquip?: (value: WardrobeEquipped) => Promise<string | null>;
   onScene?: (value: SceneChoice) => Promise<string | null>;
-  onSeen?: (ids: Array<MascotOutfitId | SecretOutfitId>) => void;
+  onSeen?: (ids: Array<MascotOutfitId | SecretOutfitId | HolidayOutfitId>) => void;
 };
 
 function wearTitle(id: WardrobeEquipped): string {
   if (id === "auto") return "Авто";
   if (id === "default") return "Обычный";
   if (isSecretOutfitId(id)) return secretById(id).title;
+  if (isHolidayOutfitId(id)) return holidayById(id).title;
   return outfitById(id).title;
 }
 
@@ -51,7 +56,7 @@ function cardLabel(item: WardrobeItemView): string {
 }
 
 export function WardrobeScreen({ mode, view, onEquip, onScene, onSeen }: WardrobeScreenProps) {
-  const [preview, setPreview] = useState<MascotOutfitId | SecretOutfitId | null>(null);
+  const [preview, setPreview] = useState<MascotOutfitId | SecretOutfitId | HolidayOutfitId | null>(null);
   const [sheet, setSheet] = useState<WardrobeItemView | null>(null);
   const [secretSheet, setSecretSheet] = useState<SecretItemView | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -84,7 +89,7 @@ export function WardrobeScreen({ mode, view, onEquip, onScene, onSeen }: Wardrob
 
   useEffect(() => {
     const focus = new URLSearchParams(window.location.search).get("focus");
-    if (!focus || (!isMascotOutfitId(focus) && !isSecretOutfitId(focus))) return;
+    if (!focus || !isIllustratedOutfitId(focus)) return;
     const item = view.items.find((entry) => entry.id === focus);
     const secret = (view.secrets ?? []).find((entry) => entry.id === focus);
     if (!item?.owned && !secret?.owned) return;
@@ -98,7 +103,7 @@ export function WardrobeScreen({ mode, view, onEquip, onScene, onSeen }: Wardrob
     if (mode !== "user" || !onSeen) return;
     const root = gridRef.current;
     if (!root) return;
-    const pending = new Set<MascotOutfitId | SecretOutfitId>();
+    const pending = new Set<MascotOutfitId | SecretOutfitId | HolidayOutfitId>();
     let timer = 0;
     const flush = () => {
       const ids = [...pending];
@@ -110,7 +115,7 @@ export function WardrobeScreen({ mode, view, onEquip, onScene, onSeen }: Wardrob
         for (const entry of entries) {
           if (!entry.isIntersecting) continue;
           const id = (entry.target as HTMLElement).dataset.outfit;
-          if (id && (isMascotOutfitId(id) || isSecretOutfitId(id))) pending.add(id);
+          if (id && isIllustratedOutfitId(id)) pending.add(id);
         }
         window.clearTimeout(timer);
         timer = window.setTimeout(flush, 250);
@@ -277,7 +282,7 @@ export function WardrobeScreen({ mode, view, onEquip, onScene, onSeen }: Wardrob
                     ) : item.season ? (
                       <span className="cv-wardrobe-card-progress">{item.season.rangeLabel}</span>
                     ) : null}
-                    {showProgress && item.progress ? (
+                    {showProgress && item.progress && isMascotOutfitId(item.id) ? (
                       <>
                         <span className="cv-wardrobe-card-progress">
                           {formatOutfitProgress(item.id, item.progress)}
@@ -300,7 +305,11 @@ export function WardrobeScreen({ mode, view, onEquip, onScene, onSeen }: Wardrob
                     ) : null}
                   </button>
                     {mode === "user" && item.owned ? (
-                      <ShareOutfitButton outfitId={item.id} title={item.title} />
+                      <ShareOutfitButton
+                        outfitId={item.id}
+                        title={item.title}
+                        stage={view.growth?.stage ?? "fit1"}
+                      />
                     ) : null}
                   </div>
                 );
@@ -433,7 +442,9 @@ export function WardrobeScreen({ mode, view, onEquip, onScene, onSeen }: Wardrob
             <p>{sheet.hint}</p>
             {sheet.season && !sheet.season.active ? <p>{sheet.season.returnsLabel}</p> : null}
             {sheet.season?.active ? <p>{sheet.season.rangeLabel}</p> : null}
-            {sheet.progress ? <p>{formatOutfitProgress(sheet.id, sheet.progress)}</p> : null}
+            {sheet.progress && isMascotOutfitId(sheet.id) ? (
+              <p>{formatOutfitProgress(sheet.id, sheet.progress)}</p>
+            ) : null}
             <div className="cv-wardrobe-sheet-actions">
               {mode === "guest" ? (
                 <Link href={withBasePath("/login")} className="ds-btn ds-btn--primary">

@@ -4,6 +4,7 @@ import { requireDateKey } from "@/lib/dates";
 import { mealEntryCloneData } from "@/lib/meal-entry-clone";
 import { prisma } from "@/lib/prisma";
 import { grantGymChestForDate } from "@/lib/gym-reward-grant";
+import { grantHolidayOutfitsForMealDate } from "@/lib/holiday-grant";
 
 const MEAL_TYPES = ["BREAKFAST", "LUNCH", "DINNER", "SNACK"] as const;
 type MealType = (typeof MEAL_TYPES)[number];
@@ -65,6 +66,7 @@ export async function POST(request: NextRequest) {
       ),
     );
     await grantGymChestForDate(session.user.id, toDate);
+    await grantHolidayOutfitsForMealDate(session.user.id, toDate);
 
     return NextResponse.json({
       copied: created.length,
