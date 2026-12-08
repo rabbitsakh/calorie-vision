@@ -10,7 +10,9 @@ import {
 } from "@/lib/android-install";
 import { readHostedApkReleaseLabel } from "@/lib/read-apk-manifest";
 import { withBasePath } from "@/lib/paths";
+import { MetrikaLink } from "@/components/MetrikaLink";
 import { pageMetadata } from "@/lib/seo";
+import { METRIKA_GOALS } from "@/lib/yandex-metrika";
 
 export const metadata = pageMetadata("install");
 
@@ -22,7 +24,7 @@ export default function InstallPage() {
   const rustoreBadgeUrl = getRustoreBadgeUrl();
 
   return (
-    <main className="mx-auto flex min-h-[100dvh] w-full max-w-lg flex-col gap-6 px-4 py-8">
+    <main className="lb-install mx-auto flex min-h-[100dvh] w-full max-w-xl flex-col gap-6 px-4 py-8">
       <div>
         <p className="text-sm font-semibold uppercase tracking-wide text-[var(--accent)]">На телефон</p>
         <h1 className="mt-1 text-3xl font-bold tracking-tight text-[var(--foreground)]">Установка</h1>
@@ -42,12 +44,12 @@ export default function InstallPage() {
             Бесплатное приложение в официальном магазине — тот же дневник и зал. Обновления приходят
             сами, без Google Play.
           </p>
-          <a
+          <MetrikaLink
             href={rustoreBadgeUrl}
-            target="_blank"
-            rel="noopener noreferrer"
+            goal={METRIKA_GOALS.landingCtaInstall}
+            external
             className="landing-rustore-badge mt-3"
-            aria-label="Скачать из RuStore"
+            ariaLabel="Скачать из RuStore"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -57,7 +59,7 @@ export default function InstallPage() {
               height={68}
               decoding="async"
             />
-          </a>
+          </MetrikaLink>
         </section>
       ) : null}
 

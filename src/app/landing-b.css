@@ -1,0 +1,772 @@
+/* Лендинг концепта B «Фото → КБЖУ» и согласование /try, /go, /install. */
+
+.lb {
+  --lb-cream: #fff7ef;
+  --lb-ink: #14110f;
+  --lb-ink2: #3a322b;
+  --lb-muted: #6e6259;
+  --lb-mint: #0b7a72;
+  --lb-btn: #2dd4bf;
+  --lb-btn-ink: #06221f;
+  --lb-btn-deep: #0b5f59;
+  --lb-line: rgba(20, 17, 15, 0.09);
+  background: var(--lb-cream);
+  color: var(--lb-ink);
+  color-scheme: light;
+  min-height: 100svh;
+  overflow-x: clip;
+  padding-bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+}
+
+.lb-wrap {
+  margin: 0 auto;
+  max-width: 1200px;
+  padding: 0 20px;
+}
+
+.lb-nav {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  margin: 0 auto;
+  max-width: 1200px;
+  padding: 14px 20px;
+}
+
+.lb-logo {
+  align-items: center;
+  color: inherit;
+  display: flex;
+  font-size: 17px;
+  font-weight: 800;
+  gap: 10px;
+  min-width: 0;
+  text-decoration: none;
+}
+
+.lb-logo span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lb-nav-links {
+  display: none;
+  gap: 26px;
+}
+
+.lb-nav-links a {
+  color: var(--lb-ink2);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.lb-nav-actions {
+  align-items: center;
+  display: flex;
+  flex: none;
+  gap: 10px;
+}
+
+.lb-login {
+  color: var(--lb-btn-deep);
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+@media (max-width: 420px) {
+  .lb-login {
+    display: none;
+  }
+}
+
+.lb-hero {
+  display: grid;
+  gap: 22px;
+  margin: 0 auto;
+  max-width: 1200px;
+  padding: 6px 20px 28px;
+}
+
+.lb-eyebrow {
+  color: var(--lb-mint);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  margin: 0;
+  text-transform: uppercase;
+}
+
+.lb-title {
+  font-size: 29px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.08;
+  margin: 12px 0;
+}
+
+.lb-title span {
+  background: linear-gradient(transparent 62%, #ffd2a1 62%);
+}
+
+.lb-h2 {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.08;
+  margin: 10px 0 12px;
+}
+
+.lb-lead {
+  color: var(--lb-ink2);
+  font-size: 17px;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.lb-note {
+  color: var(--lb-muted);
+  font-size: 13px;
+  margin: 8px 0 0;
+}
+
+.lb-cta {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 22px 0 10px;
+}
+
+.lb-btn {
+  background: var(--lb-btn);
+  border: 0;
+  border-radius: 16px;
+  box-shadow: 0 6px 0 var(--lb-btn-deep);
+  color: var(--lb-btn-ink);
+  font-size: 17px;
+  font-weight: 800;
+  min-height: 56px;
+  padding: 0 22px;
+  text-decoration: none;
+  width: 100%;
+}
+
+a.btn.lb-btn,
+html a.btn.lb-btn {
+  background: var(--lb-btn);
+  border: 0;
+  color: var(--lb-btn-ink);
+}
+
+a.btn.lb-btn:hover,
+html a.btn.lb-btn:hover {
+  background: var(--lb-btn);
+  color: var(--lb-btn-ink);
+  opacity: 1;
+}
+
+.lb-btn-ghost,
+a.btn.lb-btn-ghost,
+html a.btn.lb-btn-ghost {
+  background: #fff;
+  border: 2px solid var(--lb-btn-deep);
+  box-shadow: none;
+  color: var(--lb-btn-deep);
+}
+
+a.btn.lb-btn-ghost:hover,
+html a.btn.lb-btn-ghost:hover {
+  background: #fff;
+  color: var(--lb-btn-deep);
+}
+
+.lb-btn-sm,
+a.btn.lb-btn-sm {
+  border-radius: 12px;
+  box-shadow: 0 4px 0 var(--lb-btn-deep);
+  font-size: 15px;
+  min-height: 42px;
+  padding: 0 16px;
+  width: auto;
+}
+
+.lb-btn:focus-visible {
+  outline: 3px solid var(--lb-ink);
+  outline-offset: 3px;
+}
+
+.lb-demo-wrap {
+  margin: 0;
+  min-width: 0;
+}
+
+.lb-demo {
+  aspect-ratio: 1 / 1.08;
+  background: #eee;
+  border-radius: 28px;
+  box-shadow: 0 18px 40px rgba(120, 70, 30, 0.18);
+  overflow: hidden;
+  position: relative;
+}
+
+.lb-demo img {
+  display: block;
+  height: 100%;
+  object-fit: cover;
+  width: 100%;
+}
+
+.lb-corner {
+  border: 4px solid var(--lb-btn);
+  height: 36px;
+  position: absolute;
+  width: 36px;
+}
+
+.lb-c1 { border-bottom: 0; border-right: 0; border-top-left-radius: 14px; left: 5%; top: 5%; }
+.lb-c2 { border-bottom: 0; border-left: 0; border-top-right-radius: 14px; right: 5%; top: 5%; }
+.lb-c3 { border-right: 0; border-top: 0; border-bottom-left-radius: 14px; bottom: 5%; left: 5%; }
+.lb-c4 { border-left: 0; border-top: 0; border-bottom-right-radius: 14px; bottom: 5%; right: 5%; }
+
+.lb-tag {
+  background: rgba(255, 255, 255, 0.95);
+  border-radius: 12px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15);
+  font-size: 13px;
+  font-weight: 800;
+  padding: 6px 10px;
+  position: absolute;
+}
+
+.lb-tag span {
+  color: var(--lb-mint);
+  font-weight: 700;
+}
+
+.lb-t1 { left: 8%; top: 28%; }
+.lb-t2 { bottom: 22%; left: 18%; }
+.lb-t3 { right: 7%; top: 18%; }
+
+.lb-sheet {
+  background: #fff;
+  border: 1px solid var(--lb-line);
+  border-radius: 28px;
+  box-shadow: 0 10px 30px rgba(120, 70, 30, 0.08);
+  margin: -42px 12px 0;
+  padding: 18px 18px 16px;
+  position: relative;
+  z-index: 2;
+}
+
+.lb-sheet-top {
+  align-items: baseline;
+  display: flex;
+  justify-content: space-between;
+}
+
+.lb-kcal {
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1;
+  margin: 0;
+}
+
+.lb-kcal small {
+  color: var(--lb-muted);
+  font-family: var(--font-body), sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.lb-example-badge {
+  background: #ff9f43;
+  border-radius: 6px;
+  color: #3b2100;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  padding: 2px 7px;
+  text-transform: uppercase;
+}
+
+.lb-macros {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 12px 0;
+}
+
+.lb-mac {
+  border-radius: 14px;
+  font-weight: 800;
+  margin: 0;
+  padding: 8px 10px;
+}
+
+.lb-mac small {
+  color: var(--lb-muted);
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.lb-mac-p { background: #fde3da; color: #b84a2e; }
+.lb-mac-f { background: #fff0d6; color: #9a5a00; }
+.lb-mac-c { background: #dcf1f7; color: #0b7495; }
+
+.lb-conf {
+  align-items: center;
+  color: var(--lb-ink2);
+  display: flex;
+  font-size: 14px;
+  font-weight: 700;
+  gap: 8px;
+  justify-content: space-between;
+}
+
+.lb-save {
+  background: var(--lb-btn);
+  border-radius: 12px;
+  color: var(--lb-btn-ink);
+  flex: none;
+  font-weight: 800;
+  padding: 8px 14px;
+}
+
+.lb-section {
+  padding: 56px 0;
+}
+
+.lb-card {
+  background: #fff;
+  border: 1px solid var(--lb-line);
+  border-radius: 28px;
+  box-shadow: 0 10px 30px rgba(120, 70, 30, 0.08);
+}
+
+.lb-ways {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 24px;
+}
+
+.lb-ways .lb-way:last-child {
+  grid-column: span 2;
+}
+
+.lb-way {
+  min-width: 0;
+  padding: 18px;
+}
+
+.lb-way-icon {
+  align-items: center;
+  border-radius: 14px;
+  display: grid;
+  height: 44px;
+  margin-bottom: 10px;
+  place-items: center;
+  width: 44px;
+}
+
+.lb-way-icon svg {
+  height: 24px;
+  width: 24px;
+}
+
+.lb-way h3,
+.lb-dcard h3,
+.lb-install h3,
+.lb-tcard h3 {
+  font-size: 17px;
+  font-weight: 800;
+  margin: 0 0 6px;
+}
+
+.lb-way p,
+.lb-dcard p {
+  color: var(--lb-ink2);
+  font-size: 14px;
+  margin: 0;
+}
+
+.lb-trust {
+  background: var(--lb-ink);
+  color: var(--lb-cream);
+}
+
+.lb-trust .lb-eyebrow {
+  color: var(--lb-btn);
+}
+
+.lb-trust .lb-lead {
+  color: #e3d6cb;
+}
+
+.lb-trust-grid,
+.lb-day-grid,
+.lb-install {
+  display: grid;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.lb-tcard {
+  background: #221d1a;
+  border-radius: 22px;
+  padding: 18px 20px;
+}
+
+.lb-tcard h3 {
+  color: #fff;
+}
+
+.lb-tcard p {
+  color: #bcaea2;
+  font-size: 15px;
+  margin: 0;
+}
+
+.lb-day {
+  background: var(--lb-cream);
+}
+
+.lb-dcard {
+  align-items: center;
+  display: flex;
+  gap: 14px;
+  padding: 18px;
+}
+
+.lb-dcard img {
+  border-radius: 18px;
+  flex: none;
+  height: 72px;
+  object-fit: cover;
+  width: 72px;
+}
+
+.lb-buddy {
+  align-items: center;
+  background: #eaf6f0;
+  border-radius: 24px;
+  display: flex;
+  gap: 14px;
+  margin-top: 22px;
+  padding: 14px 18px;
+}
+
+.lb-buddy img {
+  flex: none;
+  height: 84px;
+  object-fit: contain;
+  width: 84px;
+}
+
+.lb-buddy p {
+  color: var(--lb-ink2);
+  font-size: 15px;
+  margin: 0;
+}
+
+.lb-install .lb-card {
+  padding: 20px;
+}
+
+.lb-install h3 {
+  font-size: 18px;
+}
+
+.lb-install ol {
+  color: var(--lb-ink2);
+  font-size: 15px;
+  margin: 0 0 12px;
+  padding-left: 20px;
+}
+
+.lb-install li + li {
+  margin-top: 4px;
+}
+
+.lb-apk {
+  margin-top: 12px;
+}
+
+.lb-apk-link {
+  color: var(--lb-btn-deep);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.apk-download {
+  align-items: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.apk-download-meta {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  line-height: 1.4;
+  margin: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.lb .apk-download-meta {
+  color: var(--lb-muted);
+}
+
+.lb-faq {
+  background: var(--lb-cream);
+}
+
+.lb-faq-wrap {
+  max-width: 820px;
+}
+
+.lb-faq details {
+  border-top: 1px solid var(--lb-line);
+  padding: 16px 0;
+}
+
+.lb-faq summary {
+  cursor: pointer;
+  font-size: 17px;
+  font-weight: 800;
+  list-style: none;
+}
+
+.lb-faq summary::-webkit-details-marker {
+  display: none;
+}
+
+.lb-faq p {
+  color: var(--lb-ink2);
+  margin: 8px 0 0;
+}
+
+.lb-faq a {
+  color: var(--lb-btn-deep);
+}
+
+.lb-footer {
+  border-top: 1px solid var(--lb-line);
+  color: var(--lb-muted);
+  font-size: 14px;
+  padding: 28px 20px 40px;
+  text-align: center;
+}
+
+.lb-footer-brand {
+  color: var(--lb-ink);
+  font-weight: 800;
+  margin: 0 0 8px;
+}
+
+.lb-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  justify-content: center;
+  margin-bottom: 8px;
+}
+
+.lb-footer a {
+  color: var(--lb-btn-deep);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.lb-sticky {
+  background: rgba(255, 247, 239, 0.96);
+  border-top: 1px solid var(--lb-line);
+  bottom: 0;
+  display: flex;
+  left: 0;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  position: fixed;
+  right: 0;
+  z-index: 40;
+}
+
+.lb-sticky .lb-btn {
+  width: 100%;
+}
+
+.landing-rustore-badge {
+  display: inline-flex;
+  flex-shrink: 0;
+  line-height: 0;
+  margin-top: 4px;
+  text-decoration: none;
+}
+
+.landing-rustore-badge img {
+  display: block;
+  height: 48px;
+  width: auto;
+}
+
+.landing-rustore-badge:focus-visible {
+  border-radius: 8px;
+  outline: 3px solid var(--lb-ink, #14110f);
+  outline-offset: 3px;
+}
+
+body:has(.lb) {
+  background: #fff7ef;
+}
+
+@media (max-width: 899px) {
+  body:has(.lb) .cookie-consent {
+    bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (min-width: 900px) {
+  .lb {
+    padding-bottom: 0;
+  }
+
+  .lb-nav,
+  .lb-wrap {
+    padding-left: 32px;
+    padding-right: 32px;
+  }
+
+  .lb-nav {
+    padding-top: 18px;
+    padding-bottom: 18px;
+  }
+
+  .lb-nav-links {
+    display: flex;
+  }
+
+  .lb-hero {
+    align-items: center;
+    gap: 56px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    min-height: 640px;
+    padding: 20px 32px 64px;
+  }
+
+  .lb-title {
+    font-size: 54px;
+  }
+
+  .lb-h2 {
+    font-size: 40px;
+  }
+
+  .lb-cta {
+    align-items: center;
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .lb-cta .lb-btn {
+    width: auto;
+  }
+
+  .lb-demo {
+    justify-self: end;
+    max-width: 520px;
+    width: 100%;
+  }
+
+  .lb-demo-wrap {
+    padding: 0 0 36px 48px;
+    position: relative;
+  }
+
+  .lb-sheet {
+    bottom: 0;
+    left: 0;
+    margin: 0;
+    position: absolute;
+    width: 340px;
+  }
+
+  .lb-ways {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .lb-ways .lb-way:last-child {
+    grid-column: auto;
+  }
+
+  .lb-trust-grid,
+  .lb-day-grid,
+  .lb-install {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .lb-section {
+    padding: 88px 0;
+  }
+
+  .lb-sticky {
+    display: none;
+  }
+
+  body:has(.lb) .cookie-consent {
+    bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* /try и /go — та же кремовая сцена, без пустого поля под кнопками. */
+body:has(.guest-try),
+body:has(.go-landing),
+body:has(.lb-install) {
+  background: #fff7ef;
+}
+
+.guest-try,
+.go-landing {
+  background: transparent;
+  margin: 0 auto;
+  max-width: 40rem;
+}
+
+.guest-try-preview {
+  margin-top: 8px;
+}
+
+.guest-try-preview .lb-sheet {
+  margin: 14px 0 0;
+}
+
+.guest-try-next-kicker {
+  color: #0b7a72;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  margin: 18px 0 6px;
+  text-transform: uppercase;
+}
+
+.go-landing__cta-row {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.go-landing__points li {
+  border-radius: 22px;
+}
+
+.lb-install {
+  background: transparent;
+}

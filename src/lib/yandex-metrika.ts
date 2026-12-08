@@ -59,6 +59,22 @@ export const METRIKA_GOALS = {
   gamReviewRate: "gam_review_rate",
   /** G0 — user dismissed the review card. Param `reason`: later | rated | never. */
   gamReviewDismiss: "gam_review_dismiss",
+  /** Лендинг: главная кнопка и липкая кнопка в RuStore. */
+  landingCtaRustore: "landing_cta_rustore",
+  /** Лендинг: «Попробовать без установки» и кнопка в шапке. */
+  landingCtaTry: "landing_cta_try",
+  /** Блок установки на лендинге и бейдж на /install. */
+  landingCtaInstall: "landing_cta_install",
+  /** Блок «пять способов» попал в экран. */
+  landingScrollFeatures: "landing_scroll_features",
+  /** Гость на /try выбрал снимок. */
+  tryPhotoSelected: "try_photo_selected",
+  /** Гость на /try увидел результат распознавания. */
+  tryResultShown: "try_result_shown",
+  /** Кнопка RuStore на /go. */
+  goCtaRustore: "go_cta_rustore",
+  /** Скачивание APK. */
+  installApkDownload: "install_apk_download",
 } as const;
 
 const BLOCKED_METRIKA_PARAM_KEYS = new Set([

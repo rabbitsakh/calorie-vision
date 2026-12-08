@@ -1,5 +1,6 @@
 import type { Metadata, MetadataRoute } from "next";
 import { DEFAULT_RUSTORE_URL } from "@/lib/android-install";
+import { GUEST_QUOTA_LINE } from "@/lib/guest-recognize";
 import { absoluteSiteUrl } from "@/lib/site-url";
 
 export const SITE_NAME = "Calorie Vision";
@@ -62,7 +63,7 @@ export const SEO_PAGES: readonly SeoPage[] = [
     index: true,
     inSitemap: true,
     ogImage: DEFAULT_OG_IMAGE,
-    lastModified: "2026-11-22",
+    lastModified: "2026-12-02",
     changeFrequency: "weekly",
     priority: 1,
   },
@@ -70,11 +71,11 @@ export const SEO_PAGES: readonly SeoPage[] = [
     id: "try",
     path: "/try/",
     title: "Попробовать без входа",
-    description: "1–2 фото еды без регистрации: порция и КБЖУ за секунды.",
+    description: `${GUEST_QUOTA_LINE} Порция и КБЖУ за секунды.`,
     index: true,
     inSitemap: true,
     ogImage: "/og-try.png",
-    lastModified: "2026-11-13",
+    lastModified: "2026-12-02",
     changeFrequency: "monthly",
     priority: 0.9,
   },
@@ -87,7 +88,7 @@ export const SEO_PAGES: readonly SeoPage[] = [
     index: true,
     inSitemap: true,
     ogImage: "/og-install.png",
-    lastModified: "2026-11-22",
+    lastModified: "2026-12-02",
     changeFrequency: "monthly",
     priority: 0.85,
   },
@@ -100,7 +101,7 @@ export const SEO_PAGES: readonly SeoPage[] = [
     index: true,
     inSitemap: true,
     ogImage: "/og-go.png",
-    lastModified: "2026-11-30",
+    lastModified: "2026-12-02",
     changeFrequency: "monthly",
     priority: 0.8,
   },
@@ -258,7 +259,7 @@ export const LANDING_FAQ: readonly { question: string; answer: string }[] = [
   },
   {
     question: "Можно попробовать без аккаунта?",
-    answer: "Да — 1–2 фото без входа. Чтобы сохранить в дневник, войдите.",
+    answer: `Да — ${GUEST_QUOTA_LINE}`,
   },
   {
     question: "Где хранятся данные?",

@@ -14,7 +14,7 @@ export function BrandMark({ size = 56, className = "", decorative = true }: Bran
   return (
     // eslint-disable-next-line @next/next/no-img-element -- small brand mark; avoids layout shift in chrome
     <img
-      src={withBasePath("/brand-mark.png?v=1.12.2")}
+      src={withBasePath("/brand-mark.webp?v=b1")}
       width={size}
       height={size}
       alt={decorative ? "" : "Calorie Vision"}

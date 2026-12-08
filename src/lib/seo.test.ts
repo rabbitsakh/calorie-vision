@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
+import { GUEST_QUOTA_LINE } from "./guest-recognize.ts";
 import {
   LANDING_FAQ,
   OG_HEIGHT,
@@ -74,8 +75,10 @@ test("на лендинге SoftwareApplication, Organization и FAQ без вы
   assert.equal(faq.mainEntity.length, LANDING_FAQ.length);
 
   const landing = readFileSync(join(process.cwd(), "src/components/LandingPage.tsx"), "utf8");
+  assert.ok(landing.includes("LANDING_FAQ"));
+  const visible = `${landing}\n${LANDING_FAQ.map((item) => `${item.question}\n${item.answer}`).join("\n")}`;
   for (const item of LANDING_FAQ) {
-    assert.ok(landing.includes(item.question), item.question);
+    assert.ok(visible.includes(item.question), item.question);
   }
   for (const phrase of [
     "весь дневник — без подписки",
@@ -83,11 +86,13 @@ test("на лендинге SoftwareApplication, Organization и FAQ без вы
     "не лаборатория",
     "офлайн-очереди",
     "избранное или штрихкод",
-    "1–2 фото без входа",
+    GUEST_QUOTA_LINE,
     "Политике конфиденциальности",
   ]) {
-    assert.ok(landing.includes(phrase), phrase);
+    assert.ok(visible.includes(phrase), phrase);
   }
+  assert.doesNotMatch(visible, /сахалин/i);
+  assert.doesNotMatch(JSON.stringify(SEO_PAGES), /сахалин/i);
   assert.doesNotMatch(JSON.stringify(data), /aggregateRating|reviewCount|ratingValue/);
 });
 
@@ -112,4 +117,20 @@ test("OG-картинки посадочных — 1200×630", () => {
   assert.equal(ogImageUrl("install"), "/og-install.png");
   assert.equal(ogImageUrl("home"), "/og.png");
   assert.equal(ogImageUrl("privacy"), "/og.png");
+});
+
+test("квота гостя одна и та же на лендинге, /try и /go", () => {
+  assert.equal(
+    GUEST_QUOTA_LINE,
+    "2 фото в сутки без входа. Сохранить в дневник — после регистрации.",
+  );
+  for (const file of [
+    "src/components/LandingPage.tsx",
+    "src/components/GuestTryClient.tsx",
+    "src/components/GoLanding.tsx",
+    "src/lib/seo.ts",
+  ]) {
+    const source = readFileSync(join(process.cwd(), file), "utf8");
+    assert.ok(source.includes("GUEST_QUOTA_LINE"), file);
+  }
 });

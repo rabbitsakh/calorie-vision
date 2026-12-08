@@ -16,6 +16,8 @@ const buildCpus = Number.parseInt(process.env.NEXT_BUILD_CPUS ?? "2", 10);
 const distDir = process.env.NEXT_DIST_DIR?.trim() || ".next";
 
 const nextConfig = {
+  // Метаданные в начальном <head>, а не потоком в body (динамическая главная).
+  htmlLimitedBots: /.*/,
   ...(basePath ? { basePath } : {}),
   distDir,
   poweredByHeader: false,
