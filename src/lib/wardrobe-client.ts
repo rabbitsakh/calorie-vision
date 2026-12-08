@@ -4,7 +4,7 @@
  */
 
 import type { GrowthStage } from "@/lib/mascot-growth";
-import { parseGrowthStage } from "@/lib/mascot-growth";
+import { GROWTH_STAGE_START, parseGrowthStage } from "@/lib/mascot-growth";
 import type { WardrobeEquipped } from "@/lib/mascot-outfits";
 import { isSceneId, parseSceneChoice, type SceneChoice, type SceneId } from "@/lib/mascot-scenes";
 import { isMascotOutfitId } from "@/lib/mascot-skin";
@@ -20,6 +20,7 @@ export const WARDROBE_CHECKED_KEY = "cv.wardrobe.checkedAt";
 export const WARDROBE_TOAST_DAY_KEY = "cv.wardrobe.toastDay";
 export const WARDROBE_GROWTH_KEY = "cv.wardrobe.growth";
 export const WARDROBE_DAYS_KEY = "cv.wardrobe.totalDays";
+export const WARDROBE_POINTS_KEY = "cv.wardrobe.growthPoints";
 export const WARDROBE_SCENE_KEY = "cv.wardrobe.scene";
 export const WARDROBE_SCENES_KEY = "cv.wardrobe.scenes";
 export const WARDROBE_SYNC_EVENT = "cv-wardrobe-equipped";
@@ -76,7 +77,16 @@ export function publishOwned(ids: readonly string[]): void {
 }
 
 export function readCachedGrowth(): GrowthStage {
-  return parseGrowthStage(storage()?.getItem(WARDROBE_GROWTH_KEY)) ?? "sprout";
+  return parseGrowthStage(storage()?.getItem(WARDROBE_GROWTH_KEY)) ?? GROWTH_STAGE_START;
+}
+
+/** Очки роста. Пока сервер не ответил, берём кэш дней: тренировки догонят при синхронизации. */
+export function readCachedGrowthPoints(): number {
+  const raw = storage()?.getItem(WARDROBE_POINTS_KEY);
+  if (raw == null || raw === "") return readCachedTotalDays();
+  const value = Number(raw);
+  if (!Number.isFinite(value) || value < 0) return 0;
+  return Math.floor(value);
 }
 
 export function readCachedTotalDays(): number {
@@ -104,8 +114,12 @@ export function readCachedUnlockedScenes(): SceneId[] {
 function rememberWorld(view: WardrobeView): void {
   const box = storage();
   if (!box || !view.growth || !view.scene) return;
+  const points = Number.isFinite(view.growth.points)
+    ? Math.max(0, Math.floor(view.growth.points))
+    : view.growth.totalDays;
   box.setItem(WARDROBE_GROWTH_KEY, view.growth.stage);
   box.setItem(WARDROBE_DAYS_KEY, String(view.growth.totalDays));
+  box.setItem(WARDROBE_POINTS_KEY, String(points));
   box.setItem(WARDROBE_SCENE_KEY, view.scene.choice);
   box.setItem(WARDROBE_SCENES_KEY, JSON.stringify(view.scene.unlocked));
 }

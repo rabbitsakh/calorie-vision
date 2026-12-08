@@ -6,6 +6,8 @@ import { BrandMark } from "@/components/BrandMark";
 import { DateNavBar } from "@/components/DateNavBar";
 import { DailySummaryCard } from "@/components/DailySummaryCard";
 import { MomentHeroView } from "@/components/MomentHeroCard";
+import { growthCaption, parseGrowthStage, type GrowthStage } from "@/lib/mascot-growth";
+import { MascotSkinProvider } from "@/lib/mascot-skin-context";
 import { ChestArt, LeafChestStrip } from "@/components/LeafChestStrip";
 import { LEAF_FINE_PRINT, type LeafPublic } from "@/lib/leaf-chest";
 import { NavIcon } from "@/components/NavIcons";
@@ -125,12 +127,14 @@ const ICON = {
 };
 
 /**
- * Стенд живой карточки «Сегодня» для скриншотов: ?theme=light|dark&ideas=empty.
+ * Стенд живой карточки «Сегодня» для скриншотов: ?theme=light|dark&ideas=empty&stage=fit1.
  * Цифры считает buildMomentHero из переданных съеденного и цели, в дневник не пишет.
  */
 export function TodayHeroPreview() {
   const params = useSearchParams();
   const dark = params.get("theme") === "dark";
+  const stage = parseGrowthStage(params.get("stage"));
+  const stagePoints: Record<GrowthStage, number> = { fit1: 3, fit2: 12, fit3: 40, fit4: 100 };
   const ideasEmpty = params.get("ideas") === "empty";
   const hourRaw = params.get("hour");
   const hourParam = hourRaw == null ? Number.NaN : Number(hourRaw);
@@ -182,6 +186,11 @@ export function TodayHeroPreview() {
   const showSummary = params.get("summary") === "1";
 
   return (
+    <MascotSkinProvider
+      skinOverride={stage ? "default" : null}
+      growthStage={stage ?? "fit1"}
+      growthCaption={stage ? growthCaption(stagePoints[stage], stage) : ""}
+    >
     <div className={`cv-app-frame today-shot${dark ? " today-hero-force-dark" : ""}`} data-today-hero-shot="live">
       <main className="app-shell cv-app-main mx-auto flex w-full max-w-6xl flex-1 flex-col gap-1.5 px-2.5 py-1.5">
         <header className="app-chrome app-chrome--theater">
@@ -355,5 +364,6 @@ export function TodayHeroPreview() {
         />
       ) : null}
     </div>
+    </MascotSkinProvider>
   );
 }

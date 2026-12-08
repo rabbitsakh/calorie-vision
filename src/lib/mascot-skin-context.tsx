@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, type ReactNode } from "react";
-import type { GrowthStage } from "@/lib/mascot-growth";
+import { GROWTH_STAGE_START, type GrowthStage } from "@/lib/mascot-growth";
 import type { SceneChoice, SceneId } from "@/lib/mascot-scenes";
 import type { MascotLookId, MascotRendererMode } from "@/lib/mascot-skin";
 
@@ -18,7 +18,7 @@ type MascotSkinContextValue = {
 const MascotSkinContext = createContext<MascotSkinContextValue>({
   skinOverride: null,
   rendererOverride: null,
-  growthStage: "sprout",
+  growthStage: GROWTH_STAGE_START,
   growthCaption: "",
   sceneChoice: "auto",
   unlockedScenes: [],
@@ -27,7 +27,7 @@ const MascotSkinContext = createContext<MascotSkinContextValue>({
 export function MascotSkinProvider({
   skinOverride = null,
   rendererOverride = null,
-  growthStage = "sprout",
+  growthStage = GROWTH_STAGE_START,
   growthCaption = "",
   sceneChoice = "auto",
   unlockedScenes = [],

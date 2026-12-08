@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import { ShareOutfitButton } from "@/components/ShareOutfitCard";
 import { isGamificationQuiet } from "@/lib/gamification-quiet";
-import { growthCaption, growthStageTitle, type GrowthStage } from "@/lib/mascot-growth";
+import { GROWTH_STAGE_START, growthCaption, growthStageTitle, type GrowthStage } from "@/lib/mascot-growth";
 import { MascotSkinProvider } from "@/lib/mascot-skin-context";
 import type { WardrobeEquipped } from "@/lib/mascot-outfits";
 import type { SceneChoice, SceneId } from "@/lib/mascot-scenes";
@@ -17,9 +17,9 @@ import {
   hasPendingWardrobeEquip,
   readCachedEquipped,
   readCachedGrowth,
+  readCachedGrowthPoints,
   readCachedOwned,
   readCachedScene,
-  readCachedTotalDays,
   readCachedUnlockedScenes,
   readWardrobeToastDay,
   syncWardrobe,
@@ -53,7 +53,7 @@ type WardrobeToast = {
 };
 
 function stageToast(view: WardrobeView): WardrobeToast | null {
-  if (!view.growth?.justAdvanced || view.growth.stage === "sprout") return null;
+  if (!view.growth?.justAdvanced || view.growth.stage === GROWTH_STAGE_START) return null;
   if (isGamificationQuiet()) return null;
   if (readWardrobeToastDay() === todayStamp()) return null;
   writeWardrobeToastDay(todayStamp());
@@ -94,8 +94,8 @@ export function WardrobeSkinBridge({ children }: { children: ReactNode }) {
   const signals = useSituationSignals(pathname);
   const [equipped, setEquipped] = useState<WardrobeEquipped>("auto");
   const [owned, setOwned] = useState<string[]>([]);
-  const [growthStage, setGrowthStage] = useState<GrowthStage>("sprout");
-  const [totalDays, setTotalDays] = useState(0);
+  const [growthStage, setGrowthStage] = useState<GrowthStage>(GROWTH_STAGE_START);
+  const [growthScore, setGrowthScore] = useState(0);
   const [sceneChoice, setSceneChoice] = useState<SceneChoice>("auto");
   const [unlockedScenes, setUnlockedScenes] = useState<SceneId[]>([]);
   const [toast, setToast] = useState<WardrobeToast | null>(null);
@@ -105,7 +105,7 @@ export function WardrobeSkinBridge({ children }: { children: ReactNode }) {
     setEquipped(readCachedEquipped());
     setOwned(readCachedOwned());
     setGrowthStage(readCachedGrowth());
-    setTotalDays(readCachedTotalDays());
+    setGrowthScore(readCachedGrowthPoints());
     setSceneChoice(readCachedScene());
     setUnlockedScenes(readCachedUnlockedScenes());
     try {
@@ -120,7 +120,7 @@ export function WardrobeSkinBridge({ children }: { children: ReactNode }) {
       setEquipped(readCachedEquipped());
       setOwned((prev) => sameIds(prev, readCachedOwned()));
       setGrowthStage(readCachedGrowth());
-      setTotalDays(readCachedTotalDays());
+      setGrowthScore(readCachedGrowthPoints());
       setSceneChoice(readCachedScene());
       setUnlockedScenes(readCachedUnlockedScenes());
     };
@@ -186,7 +186,7 @@ export function WardrobeSkinBridge({ children }: { children: ReactNode }) {
     <MascotSkinProvider
       skinOverride={skinOverride}
       growthStage={growthStage}
-      growthCaption={worldReady ? growthCaption(totalDays, growthStage) : ""}
+      growthCaption={worldReady ? growthCaption(growthScore, growthStage) : ""}
       sceneChoice={sceneChoice}
       unlockedScenes={unlockedScenes}
     >

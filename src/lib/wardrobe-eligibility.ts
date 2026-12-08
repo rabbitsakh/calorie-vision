@@ -5,7 +5,13 @@
 
 import { badgeDef } from "@/lib/badges";
 import { toDateKeyTz } from "@/lib/dates";
-import { growthCaption, shownGrowthStage, type GrowthStage } from "@/lib/mascot-growth";
+import {
+  GROWTH_STAGE_START,
+  growthCaption,
+  growthPoints,
+  shownGrowthStage,
+  type GrowthStage,
+} from "@/lib/mascot-growth";
 import {
   OUTFIT_DEFS,
   isSeasonalOutfit,
@@ -231,6 +237,8 @@ export type WardrobeItemView = {
 export type GrowthView = {
   stage: GrowthStage;
   totalDays: number;
+  /** Дни с записями плюс завершённые тренировки. */
+  points: number;
   caption: string;
   justAdvanced: boolean;
 };
@@ -263,6 +271,7 @@ export function buildWardrobeView(input: {
   equipped: WardrobeEquipped;
   seenIds: ReadonlySet<string>;
   totalDays?: number;
+  completedWorkouts?: number;
   scene?: SceneChoice;
   growthStage?: GrowthStage;
   justAdvanced?: boolean;
@@ -270,7 +279,11 @@ export function buildWardrobeView(input: {
   const today = localDateKey(input.now, input.facts.timeZone);
   const evals = evaluateOutfits(input.facts, input.now);
   const totalDays = Number.isFinite(input.totalDays) ? Math.max(0, Math.floor(input.totalDays ?? 0)) : 0;
-  const stage = shownGrowthStage(totalDays, input.growthStage ?? "sprout");
+  const completedWorkouts = Number.isFinite(input.completedWorkouts)
+    ? Math.max(0, Math.floor(input.completedWorkouts ?? 0))
+    : 0;
+  const points = growthPoints(totalDays, completedWorkouts);
+  const stage = shownGrowthStage(points, input.growthStage ?? GROWTH_STAGE_START);
   const items = evals.map((row) => {
     const def = OUTFIT_DEFS.find((entry) => entry.id === row.id)!;
     const season =
@@ -303,8 +316,9 @@ export function buildWardrobeView(input: {
     growth: {
       stage,
       totalDays,
-      caption: growthCaption(totalDays, stage),
-      justAdvanced: Boolean(input.justAdvanced) && stage !== "sprout",
+      points,
+      caption: growthCaption(points, stage),
+      justAdvanced: Boolean(input.justAdvanced) && stage !== GROWTH_STAGE_START,
     },
     scene: {
       choice: input.scene ?? "auto",

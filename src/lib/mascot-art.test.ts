@@ -1,15 +1,16 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
+  growthStageArtUrl,
   mascotArtUrl,
   resolveMascotArtPose,
   shouldUseMascotArt,
 } from "./mascot-art";
 
 describe("mascot-art", () => {
-  test("mascotArtUrl points at public webp stills", () => {
-    assert.equal(mascotArtUrl("idle"), "/mascot/art/idle.webp");
-    assert.equal(mascotArtUrl("pet"), "/mascot/art/pet.webp");
+  test("mascotArtUrl points at the first fit stage for the bare mascot", () => {
+    assert.equal(mascotArtUrl("idle"), "/mascot/art/stage-fit1/idle.webp");
+    assert.equal(mascotArtUrl("pet"), "/mascot/art/stage-fit1/pet.webp");
   });
 
   test("mascotArtUrl uses seasonal folders for all poses", () => {
@@ -32,19 +33,27 @@ describe("mascot-art", () => {
     assert.equal(mascotArtUrl("empty", "feb23"), "/mascot/art/feb23/empty.webp");
   });
 
-  test("mascotArtUrl falls back to default for default skin", () => {
-    assert.equal(mascotArtUrl("streak", "default"), "/mascot/art/streak.webp");
-    assert.equal(mascotArtUrl("goal", "default"), "/mascot/art/goal.webp");
+  test("базовый маскот без наряда берёт stage-fit", () => {
+    assert.equal(mascotArtUrl("streak", "default"), "/mascot/art/stage-fit1/streak.webp");
+    assert.equal(mascotArtUrl("goal", "default", "fit1"), "/mascot/art/stage-fit1/goal.webp");
+    assert.equal(mascotArtUrl("cheer", "default", "fit2"), "/mascot/art/stage-fit2/cheer.webp");
+    assert.equal(mascotArtUrl("empty", "default", "fit3"), "/mascot/art/stage-fit3/empty.webp");
+    assert.equal(mascotArtUrl("pet", "default", "fit4"), "/mascot/art/stage-fit4/pet.webp");
+    assert.equal(mascotArtUrl("tip", "default", "fit4"), "/mascot/art/stage-fit4/tip.webp");
   });
 
-  test("куст и дерево: своё тело и idle наряда этой стадии", () => {
-    assert.equal(mascotArtUrl("cheer", "default", "bush"), "/mascot/art/stage-bush/cheer.webp");
-    assert.equal(mascotArtUrl("pet", "winter", "tree"), "/mascot/art/stage-tree/pet.webp");
-    assert.equal(mascotArtUrl("idle", "chef", "bush"), "/mascot/art/chef/stage-bush/idle.webp");
-    assert.equal(mascotArtUrl("goal", "chef", "tree"), "/mascot/art/chef/stage-tree/idle.webp");
-    assert.equal(mascotArtUrl("idle", "earlybird", "bush"), "/mascot/art/earlybird/stage-bush/idle.webp");
-    assert.equal(mascotArtUrl("idle", "chef", "sprout"), "/mascot/art/chef/idle.webp");
-    assert.equal(mascotArtUrl("cheer", "default"), "/mascot/art/cheer.webp");
+  test("нет кадра позы — idle той же стадии, потом база", () => {
+    assert.equal(growthStageArtUrl("fit2", "goal", ["idle", "cheer"]), "/mascot/art/stage-fit2/idle.webp");
+    assert.equal(growthStageArtUrl("fit3", "pet", []), "/mascot/art/pet.webp");
+    assert.equal(growthStageArtUrl("fit4", "streak", ["streak"]), "/mascot/art/stage-fit4/streak.webp");
+  });
+
+  test("наряд и сезон не подменяются телом стадии", () => {
+    assert.equal(mascotArtUrl("pet", "winter", "fit4"), "/mascot/art/winter/pet.webp");
+    assert.equal(mascotArtUrl("idle", "chef", "fit2"), "/mascot/art/chef/idle.webp");
+    assert.equal(mascotArtUrl("goal", "chef", "fit3"), "/mascot/art/chef/idle.webp");
+    assert.equal(mascotArtUrl("idle", "earlybird", "fit2"), "/mascot/art/earlybird/idle.webp");
+    assert.equal(mascotArtUrl("cheer", "default", "fit1"), "/mascot/art/stage-fit1/cheer.webp");
   });
 
   test("наряд без позы остаётся в своём idle", () => {
