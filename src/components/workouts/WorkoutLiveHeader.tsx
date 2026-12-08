@@ -18,12 +18,13 @@ type Props = {
 };
 
 function compareAria(view: LiveHeaderView): string {
-  const parts = [`Тоннаж ${view.tonnageLabel}`];
+  const parts: string[] = [];
+  if (view.showStrength && view.tonnageLabel) parts.push(`Тоннаж ${view.tonnageLabel}`);
   if (view.previousTonnageLabel) parts.push(view.previousTonnageLabel);
   if (view.deltaLabel) parts.push(`разница ${view.deltaLabel}`);
-  parts.push(`${view.setsLabel} подходов`);
+  if (view.setsLabel) parts.push(`${view.setsLabel} подходов`);
   if (view.durationLabel) parts.push(`длительность ${view.durationLabel} к прошлой`);
-  return parts.join(", ");
+  return parts.join(", ") || "Шапка тренировки";
 }
 
 export function WorkoutLiveHeader({
@@ -57,19 +58,23 @@ export function WorkoutLiveHeader({
         <p className="gym-live-sub__text">{subtitle}</p>
         {rest}
       </div>
+      {view.showStrength || view.setsLabel || view.durationLabel ? (
       <p className="gym-live-compare" aria-label={compareAria(view)}>
-        <span className="gym-live-compare__now">{view.tonnageLabel}</span>
+        {view.showStrength && view.tonnageLabel ? (
+          <span className="gym-live-compare__now">{view.tonnageLabel}</span>
+        ) : null}
         {view.previousTonnageLabel ? (
           <span className="gym-live-compare__was">{view.previousTonnageLabel}</span>
         ) : null}
         {view.deltaLabel ? (
           <span className={`gym-live-compare__delta is-${view.deltaTone ?? "flat"}`}>{view.deltaLabel}</span>
         ) : null}
-        <span className="gym-live-compare__sets">{view.setsLabel}</span>
+        {view.setsLabel ? <span className="gym-live-compare__sets">{view.setsLabel}</span> : null}
         {view.durationLabel ? <span className="gym-live-compare__time">{view.durationLabel}</span> : null}
       </p>
+      ) : null}
       <p className="gym-live-goal">
-        <span>{view.progressionLabel}</span>
+        {view.progressionLabel ? <span>{view.progressionLabel}</span> : null}
         {records ? (
           <span className="gym-live-goal__pr" aria-label={records}>
             🏆 {view.prCount}

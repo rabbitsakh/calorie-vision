@@ -61,7 +61,8 @@ describe("тоннаж и сравнение", () => {
     assert.equal(view.previousTonnageLabel, "было 7,9 т");
     assert.equal(view.deltaLabel, "−89,9%");
     assert.equal(view.deltaTone, "down");
-    assert.equal(view.durationLabel, "−6 мин");
+    assert.equal(view.durationLabel, null);
+    assert.equal(view.showStrength, true);
   });
 
   it("зелёный процент, когда текущий тоннаж больше", () => {
@@ -103,6 +104,31 @@ describe("тоннаж и сравнение", () => {
     assert.equal(view.deltaLabel, "+6,3%");
     assert.equal(view.durationLabel, null);
     assert.equal(formatDurationDelta(90, 60), "+1 мин");
+    assert.equal(formatDurationDelta(2, 77 * 60), null);
+  });
+
+  it("кардио без силовых скрывает килограммы, прогрессию и отрицательные минуты", () => {
+    const view = buildLiveHeaderView({
+      elapsedSec: 2,
+      prCount: 0,
+      previous: { tonnage: 0, elapsedSec: 77 * 60 },
+      exercises: [
+        exercise({
+          kind: "cardio",
+          sets: [],
+          lastSetCount: 0,
+          bestKg: null,
+          targetKg: null,
+        }),
+      ],
+    });
+    assert.equal(view.showStrength, false);
+    assert.equal(view.tonnageLabel, "");
+    assert.equal(view.previousTonnageLabel, null);
+    assert.equal(view.deltaLabel, null);
+    assert.equal(view.progressionLabel, "");
+    assert.equal(view.durationLabel, null);
+    assert.equal(view.setsLabel, "");
   });
 });
 
