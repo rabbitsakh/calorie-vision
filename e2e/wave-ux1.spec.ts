@@ -52,7 +52,7 @@ test("cookie-плашка не перекрывает таб-бар и кноп�
   expect(cookieBox!.y + cookieBox!.height).toBeLessThanOrEqual(tabBox!.y + 2);
 
   await page.goto("/");
-  const cta = page.getByRole("link", { name: "Начать бесплатно" });
+  const cta = page.getByRole("link", { name: "Скачать в RuStore" }).first();
   await expect(cta).toBeVisible();
   const ctaBox = await cta.boundingBox();
   const landingCookie = await page.locator(".cookie-consent").boundingBox();

@@ -6,6 +6,12 @@
 export const GUEST_RECOGNIZE_LIMIT = 2;
 export const GUEST_RECOGNIZE_WINDOW_MS = 24 * 60 * 60_000;
 
+/**
+ * Одна формулировка квоты для /, /try и /go.
+ * Число берётся из GUEST_RECOGNIZE_LIMIT, окно — сутки.
+ */
+export const GUEST_QUOTA_LINE = `${GUEST_RECOGNIZE_LIMIT} фото в сутки без входа. Сохранить в дневник — после регистрации.`;
+
 /** Текст, когда 2 гостевых фото на IP уже потрачены. */
 export function guestLimitExhaustedMessage(limit = GUEST_RECOGNIZE_LIMIT): string {
   return `Гостевой лимит исчерпан: без входа доступно ${limit} фото в сутки. Зарегистрируйтесь, чтобы продолжить и сохранять блюда в дневник.`;

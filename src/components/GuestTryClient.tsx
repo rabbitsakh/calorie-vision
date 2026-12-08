@@ -4,11 +4,13 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BrandMark } from "@/components/BrandMark";
 import { Button } from "@/components/ds/ui";
+import { ExampleKcalCard } from "@/components/ExampleKcalCard";
 import { formatCalorieEstimate } from "@/lib/calorie-estimate-range";
 import type { FoodRecognitionResult } from "@/lib/food-types";
 import {
   appendRecognizePhoto,
   GUEST_AFTER_RESULT_NOTE,
+  GUEST_QUOTA_LINE,
   GUEST_RECOGNIZE_LIMIT,
   guestLimitExhaustedMessage,
   guestMacroLine,
@@ -23,6 +25,7 @@ import {
 } from "@/lib/signup-attribution";
 import { PHOTO_SCALE_TIP_SHORT } from "@/lib/photo-scale-tip";
 import { saveGuestDiaryResult } from "@/lib/guest-diary-handoff";
+import { METRIKA_GOALS, trackMetrikaGoal } from "@/lib/yandex-metrika";
 
 const GUEST_USED_KEY = "cv-guest-recognize-used";
 const GUEST_LIMIT = GUEST_RECOGNIZE_LIMIT;
@@ -98,6 +101,7 @@ export function GuestTryClient() {
 
   const onFile = useCallback(async (file: File | null) => {
     if (!file || blocked) return;
+    trackMetrikaGoal(METRIKA_GOALS.tryPhotoSelected);
     setBusy(true);
     setError(null);
     setResult(null);
@@ -137,6 +141,11 @@ export function GuestTryClient() {
 
   const dishes = result ? flatten(result.recognition) : [];
 
+  useEffect(() => {
+    if (!result) return;
+    trackMetrikaGoal(METRIKA_GOALS.tryResultShown);
+  }, [result]);
+
   return (
     <main className="guest-try">
       <header className="guest-try-top">
@@ -152,9 +161,7 @@ export function GuestTryClient() {
       <section className="guest-try-hero">
         <p className="guest-try-kicker">Без регистрации</p>
         <h1 className="guest-try-title">Фото → КБЖУ</h1>
-        <p className="guest-try-lead">
-          {GUEST_LIMIT} фото бесплатно. Сохранить в дневник — после входа.
-        </p>
+        <p className="guest-try-lead">{GUEST_QUOTA_LINE}</p>
         <p className="guest-try-remain" aria-live="polite">
           Осталось: {remaining} из {GUEST_LIMIT}
         </p>
@@ -202,9 +209,14 @@ export function GuestTryClient() {
             {dishes.length === 0 ? <GuestNextLinks loginHref={loginHref} /> : null}
           </div>
         ) : (
-          <p className="guest-try-hint">
-            Тарелка, упаковка или этикетка — лучше при хорошем свете. {PHOTO_SCALE_TIP_SHORT}
-          </p>
+          <div className="guest-try-preview">
+            <p className="guest-try-next-kicker">Что будет дальше</p>
+            <p className="guest-try-hint">
+              Снимок уйдёт на распознавание: здесь появятся блюда и КБЖУ, как в примере. В дневник —
+              после регистрации. {PHOTO_SCALE_TIP_SHORT}
+            </p>
+            {dishes.length === 0 ? <ExampleKcalCard /> : null}
+          </div>
         )}
 
         {error ? (

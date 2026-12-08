@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { formatApkReleaseLabel, parseApkManifest } from "@/lib/apk-manifest";
+import { METRIKA_GOALS, trackMetrikaGoal } from "@/lib/yandex-metrika";
 
 type Props = {
   apkUrl: string;
@@ -48,7 +49,13 @@ export function ApkDownloadLink({
 
   return (
     <div className="apk-download">
-      <a href={apkUrl} className={className} download aria-describedby={label ? metaId : undefined}>
+      <a
+        href={apkUrl}
+        className={className}
+        download
+        aria-describedby={label ? metaId : undefined}
+        onClick={() => trackMetrikaGoal(METRIKA_GOALS.installApkDownload)}
+      >
         {children}
       </a>
       {label ? (

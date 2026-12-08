@@ -80,7 +80,7 @@ test.describe("кнопки-ссылки на лендинге", () => {
   test("подписи главных кнопок по вертикали в центре", async ({ page }) => {
     await page.goto("/");
     await dismissCookies(page);
-    for (const name of ["Начать бесплатно", "Попробовать без входа"]) {
+    for (const name of ["Скачать в RuStore", "Попробовать без установки"]) {
       await expectLabelCentered(page.getByRole("link", { name }).first());
     }
     const shot = process.env.APK_META_SCREENSHOT_DIR;

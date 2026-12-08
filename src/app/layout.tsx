@@ -24,6 +24,7 @@ import {
 import { getSiteOrigin } from "@/lib/site-url";
 import { resolveMetrikaId } from "@/lib/yandex-metrika";
 import "./globals.css";
+import "./landing-b.css";
 
 const siteOrigin = getSiteOrigin();
 
