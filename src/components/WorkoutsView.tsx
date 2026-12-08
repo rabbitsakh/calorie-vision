@@ -1276,6 +1276,8 @@ export function WorkoutsView({
     if (autoStartRef.current === detail.id) return;
     autoStartRef.current = detail.id;
     void patchClock("start");
+    // patchClock читает актуальный detail из этого же рендера.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [detail, showSummary]);
 
   useEffect(() => {

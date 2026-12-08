@@ -886,14 +886,17 @@ function ActionCard({
           source="chat"
           online={online}
           disabled={busy != null}
+          saveLabel={needsWater && !waterDone ? "Записать" : undefined}
           onQueued={(message) => {
             setLocalDone((prev) => ({ ...prev, meals: true }));
             setCardNote({ tone: "ok", text: message });
             onFlash(message);
+            if (needsWater && !waterDone) void apply("water");
           }}
           onSaved={(result) => {
             setLocalDone((prev) => ({ ...prev, meals: true }));
             notifyFoodSaved();
+            if (needsWater && !waterDone) void apply("water");
             const skipped = result.skipped > 0 ? ` · ${result.skipped} без калорий не записаны` : "";
             const text = `В дневник: ${result.savedCount}${skipped}`;
             setLastOkMessage(text);
@@ -1031,7 +1034,7 @@ function ActionCard({
                 {busy ? "…" : online ? "Подтвердить всё" : "Всё в очередь"}
               </button>
             ) : null}
-            {needsWater && !waterDone ? (
+            {needsWater && !waterDone && !(needsMeals && !mealsDone) ? (
               <button
                 type="button"
                 className="confirm-family-cta"

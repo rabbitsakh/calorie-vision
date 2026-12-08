@@ -31,6 +31,13 @@ import { stripDiaryPlanThrowaway } from "@/lib/assistant-honesty";
 import { enrichUnsetMealNutrition } from "@/lib/assistant-meal-nutrition";
 import { reviewTextMealNutrition, type NutritionIssueCode } from "@/lib/nutrition-consistency";
 import { enrichQuickMealsFromText, splitQuickPortion, type QuickMeal } from "@/lib/quick-log";
+import {
+  isPlainWaterDishName,
+  mergePlainWater,
+  replyFromMealCard,
+  stripFluffyOpener,
+  stripPlainWaterMentions,
+} from "@/lib/assistant-water-meal";
 
 export type AssistantMealParseEvent = {
   jsonDishCount: number;
@@ -127,16 +134,22 @@ export function logAssistantMealParse(event: AssistantMealParseEvent): void {
   console.info("[assistant-meal]", JSON.stringify(payload));
 }
 
+function withoutWaterDishes(meals: { name: string }[], missed: string[]): { total: number; missed: string[] } {
+  const food = meals.filter((meal) => !isPlainWaterDishName(meal.name));
+  const stillMissed = missed.filter((name) => !isPlainWaterDishName(name));
+  return { total: food.length + stillMissed.length, missed: stillMissed };
+}
+
 function proseDishCensus(
   reply: string,
   userMessage: string,
 ): { total: number; missed: string[] } {
-  const fromReply = parseStructuredMealsDetailed(reply);
-  const fromUser = parseStructuredMealsDetailed(userMessage);
-  const replyTotal = fromReply.meals.length + fromReply.missed.length;
-  const userTotal = fromUser.meals.length + fromUser.missed.length;
-  if (userTotal > replyTotal) return { total: userTotal, missed: fromUser.missed };
-  return { total: replyTotal, missed: fromReply.missed };
+  const fromReply = parseStructuredMealsDetailed(stripPlainWaterMentions(reply));
+  const fromUser = parseStructuredMealsDetailed(stripPlainWaterMentions(userMessage));
+  const replyCount = withoutWaterDishes(fromReply.meals, fromReply.missed);
+  const userCount = withoutWaterDishes(fromUser.meals, fromUser.missed);
+  if (userCount.total > replyCount.total) return userCount;
+  return replyCount;
 }
 
 function turnAsksForMeals(
@@ -281,6 +294,10 @@ export async function resolveAssistantTurnActions(opts: {
     actions = { ...actions, meals: alignAssistantMealUnits(sanity.meals, opts.userMessage) };
   }
 
+  if (!opts.previewPending) {
+    actions = mergePlainWater(actions, opts.userMessage);
+  }
+
   if (actions?.meals?.length) {
     reply = stripDiaryPlanThrowaway(reply);
   }
@@ -310,6 +327,8 @@ export async function resolveAssistantTurnActions(opts: {
       mealGap: { prose: parse.proseDishCount, card: parse.cardDishCount },
     };
   }
+  const spoken = replyFromMealCard(actions);
+  reply = spoken ?? stripFluffyOpener(reply);
   logAssistantMealParse(parse);
   return { reply, actions, parse };
 }

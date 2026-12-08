@@ -35,6 +35,8 @@ type SimpleFoodConfirmProps = {
   mealSlot?: FoodConfirmSlot | null;
   online?: boolean;
   disabled?: boolean;
+  /** Подпись основной кнопки. По умолчанию «Записать в дневник». */
+  saveLabel?: string;
   imageUrl?: string | null;
   eatenAt?: string;
   beforeSave?: () => string | null;
@@ -70,6 +72,7 @@ function SimpleFoodConfirm({
   mealSlot = null,
   online = true,
   disabled = false,
+  saveLabel,
   imageUrl,
   eatenAt,
   beforeSave,
@@ -335,7 +338,7 @@ function SimpleFoodConfirm({
             disabled={disabled || busy}
             onClick={() => void save()}
           >
-            {busy ? "Пишу…" : online ? "Записать в дневник" : "В очередь офлайн"}
+            {busy ? "Пишу…" : online ? (saveLabel ?? "Записать в дневник") : "В очередь офлайн"}
           </button>
           {rows.length < 8 ? (
             <button
