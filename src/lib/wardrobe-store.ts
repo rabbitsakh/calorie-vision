@@ -11,15 +11,17 @@ import {
 } from "@/lib/mascot-outfits";
 import { parseSceneChoice, type SceneChoice } from "@/lib/mascot-scenes";
 import {
+  isHolidayOutfitId,
   isIllustratedOutfitId,
   isSecretOutfitId,
+  type HolidayOutfitId,
   type MascotOutfitId,
   type SecretOutfitId,
 } from "@/lib/mascot-skin";
 
 const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
 
-export type EarnedOutfitId = MascotOutfitId | SecretOutfitId;
+export type EarnedOutfitId = MascotOutfitId | SecretOutfitId | HolidayOutfitId;
 
 export type WardrobePrefs = {
   equipped: WardrobeEquipped;
@@ -36,7 +38,7 @@ export function parseEquipped(value: unknown): WardrobeEquipped {
 
 function keepEarned(key: string, value: unknown): value is string {
   if (typeof value !== "string" || !DATE_KEY.test(value)) return false;
-  return isSeasonalOutfit(key) || isSecretOutfitId(key);
+  return isSeasonalOutfit(key) || isSecretOutfitId(key) || isHolidayOutfitId(key);
 }
 
 function emptyPrefs(): WardrobePrefs {
@@ -58,7 +60,7 @@ export function readWardrobe(json: unknown): WardrobePrefs {
   if (record.earned && typeof record.earned === "object" && !Array.isArray(record.earned)) {
     for (const [key, value] of Object.entries(record.earned as Record<string, unknown>)) {
       if (!keepEarned(key, value)) continue;
-      if (isSeasonalOutfit(key) || isSecretOutfitId(key)) earned[key] = value;
+      if (isSeasonalOutfit(key) || isSecretOutfitId(key) || isHolidayOutfitId(key)) earned[key] = value;
     }
   }
   return {

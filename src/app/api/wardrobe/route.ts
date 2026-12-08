@@ -4,12 +4,16 @@ import { requireSession } from "@/lib/auth-session";
 import { baseItems } from "@/lib/collection-sets";
 import { sessionQualifiesForGymReward } from "@/lib/gym-rewards";
 import { growthPoints, stageRank, shownGrowthStage } from "@/lib/mascot-growth";
+import { readBirthday } from "@/lib/birthday";
+import { holidayEarnUpdates, holidayIdsForDate } from "@/lib/holiday-outfits";
 import { OUTFIT_DEFS, outfitSeenKey } from "@/lib/mascot-outfits";
 import { parseSceneChoice } from "@/lib/mascot-scenes";
 import { cashierUnlocked, grantSecret, isEarlybirdMeal } from "@/lib/mascot-secrets";
 import {
+  HOLIDAY_OUTFIT_IDS,
   SECRET_OUTFIT_IDS,
   isIllustratedOutfitId,
+  type HolidayOutfitId,
   type MascotOutfitId,
   type SecretOutfitId,
 } from "@/lib/mascot-skin";
@@ -138,6 +142,7 @@ async function loadView(userId: string, now = new Date()): Promise<WardrobeView>
   const seenKeys = [
     ...OUTFIT_DEFS.map((def) => outfitSeenKey(def.id)),
     ...SECRET_OUTFIT_IDS.map((id) => outfitSeenKey(id)),
+    ...HOLIDAY_OUTFIT_IDS.map((id) => outfitSeenKey(id)),
   ];
 
   const [user, badges, openedChests, rewards, seenRows] = await Promise.all([
@@ -185,15 +190,29 @@ async function loadView(userId: string, now = new Date()): Promise<WardrobeView>
     earned: prefs.earned,
   };
 
-  const [earlyHit, barcodeCount, streak, completedWorkouts] = await Promise.all([
+  const birthday = readBirthday(user?.uiPrefsJson);
+  const holidayDue = holidayIdsForDate(today, birthday).filter((id) => !prefs.earned[id]);
+  const [earlyHit, barcodeCount, streak, completedWorkouts, mealToday] = await Promise.all([
     prefs.earned.earlybird ? Promise.resolve(false) : hasEarlybirdMeal(userId, timeZone),
     prefs.earned.cashier ? Promise.resolve(0) : countBarcodeMeals(userId),
     buildStreakPayload(userId, today),
     countCompletedWorkouts(userId),
+    holidayDue.length === 0
+      ? Promise.resolve(null)
+      : prisma.mealEntry.findFirst({
+          where: { userId, date: today },
+          select: { id: true },
+        }),
   ]);
 
-  const earn: Partial<Record<MascotOutfitId | SecretOutfitId, string>> = {
+  const earn: Partial<Record<MascotOutfitId | SecretOutfitId | HolidayOutfitId, string>> = {
     ...seasonalEarnUpdates(facts, now),
+    ...holidayEarnUpdates({
+      today,
+      birthday,
+      hasMealOnDate: Boolean(mealToday),
+      earned: prefs.earned,
+    }),
   };
   if (earlyHit) earn.earlybird = today;
   if (!prefs.earned.cashier && cashierUnlocked(barcodeCount)) earn.cashier = today;
@@ -327,7 +346,7 @@ export async function POST(request: NextRequest) {
       ? [
           ...new Set(
             body.seen.filter(
-              (id): id is MascotOutfitId | SecretOutfitId =>
+              (id): id is MascotOutfitId | SecretOutfitId | HolidayOutfitId =>
                 typeof id === "string" && isIllustratedOutfitId(id),
             ),
           ),
@@ -337,7 +356,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Нечего отмечать" }, { status: 400 });
     }
     await prisma.$transaction(
-      ids.slice(0, OUTFIT_DEFS.length + SECRET_OUTFIT_IDS.length).map((id) =>
+      ids.slice(0, OUTFIT_DEFS.length + SECRET_OUTFIT_IDS.length + HOLIDAY_OUTFIT_IDS.length).map((id) =>
         prisma.userRewardSeen.upsert({
           where: { userId_rewardKey: { userId: session.user.id, rewardKey: outfitSeenKey(id) } },
           create: { userId: session.user.id, rewardKey: outfitSeenKey(id) },

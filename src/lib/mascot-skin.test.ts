@@ -23,13 +23,13 @@ describe("mascot-skin", () => {
     assert.equal(eventSkinForDate(new Date(2026, 1, 13)), "valentine");
     assert.equal(eventSkinForDate(new Date(2026, 1, 15)), "valentine");
     assert.equal(eventSkinForDate(new Date(2026, 1, 16)), null);
-    assert.equal(eventSkinForDate(new Date(2026, 1, 20)), "feb23");
-    assert.equal(eventSkinForDate(new Date(2026, 1, 23)), "feb23");
-    assert.equal(eventSkinForDate(new Date(2026, 1, 24)), "feb23");
+    assert.equal(eventSkinForDate(new Date(2026, 1, 20)), null);
+    assert.equal(eventSkinForDate(new Date(2026, 1, 23)), null);
+    assert.equal(eventSkinForDate(new Date(2026, 1, 24)), null);
     assert.equal(eventSkinForDate(new Date(2026, 1, 19)), null);
-    assert.equal(eventSkinForDate(new Date(2026, 2, 1)), "march8");
-    assert.equal(eventSkinForDate(new Date(2026, 2, 8)), "march8");
-    assert.equal(eventSkinForDate(new Date(2026, 2, 10)), "march8");
+    assert.equal(eventSkinForDate(new Date(2026, 2, 1)), null);
+    assert.equal(eventSkinForDate(new Date(2026, 2, 8)), null);
+    assert.equal(eventSkinForDate(new Date(2026, 2, 10)), null);
     assert.equal(eventSkinForDate(new Date(2026, 2, 11)), null);
     assert.equal(eventSkinForDate(new Date(2026, 3, 12)), "cosmonaut");
     assert.equal(eventSkinForDate(new Date(2026, 3, 11)), "cosmonaut");
@@ -43,19 +43,27 @@ describe("mascot-skin", () => {
     assert.equal(eventSkinForDate(new Date(2026, 8, 1)), "knowledge");
     assert.equal(eventSkinForDate(new Date(2026, 8, 2)), "knowledge");
     assert.equal(eventSkinForDate(new Date(2026, 8, 3)), null);
-    assert.equal(eventSkinForDate(new Date(2026, 9, 28)), "halloween");
-    assert.equal(eventSkinForDate(new Date(2026, 10, 1)), "halloween");
-    assert.equal(eventSkinForDate(new Date(2026, 11, 25)), "newyear");
-    assert.equal(eventSkinForDate(new Date(2027, 0, 5)), "newyear");
+    assert.equal(eventSkinForDate(new Date(2026, 9, 28)), null);
+    assert.equal(eventSkinForDate(new Date(2026, 10, 1)), null);
+    assert.equal(eventSkinForDate(new Date(2026, 11, 25)), null);
+    assert.equal(eventSkinForDate(new Date(2027, 0, 5)), null);
     assert.equal(eventSkinForDate(new Date(2026, 6, 15)), null);
   });
 
-  test("resolveMascotSkin prefers events over seasons", () => {
-    assert.equal(resolveMascotSkin(new Date(2026, 11, 31)), "newyear");
-    assert.equal(resolveMascotSkin(new Date(2026, 9, 30)), "halloween");
+  test("праздничные вещи гардероба не надеваются сами по дате", () => {
+    assert.equal(resolveMascotSkin(new Date(2026, 11, 31)), "winter");
+    assert.equal(resolveMascotSkin(new Date(2026, 0, 1)), "winter");
+    assert.equal(resolveMascotSkin(new Date(2026, 1, 23)), "winter");
+    assert.equal(resolveMascotSkin(new Date(2026, 2, 8)), "spring");
+    assert.equal(resolveMascotSkin(new Date(2026, 9, 31)), "autumn");
+    assert.equal(eventSkinForDate(new Date(2026, 11, 31)), null);
+    assert.equal(eventSkinForDate(new Date(2026, 9, 31)), null);
+    assert.equal(eventSkinForDate(new Date(2026, 1, 23)), null);
+    assert.equal(eventSkinForDate(new Date(2026, 2, 8)), null);
+  });
+
+  test("resolveMascotSkin prefers remaining events over seasons", () => {
     assert.equal(resolveMascotSkin(new Date(2026, 1, 14)), "valentine");
-    assert.equal(resolveMascotSkin(new Date(2026, 1, 23)), "feb23");
-    assert.equal(resolveMascotSkin(new Date(2026, 2, 8)), "march8");
     assert.equal(resolveMascotSkin(new Date(2026, 3, 12)), "cosmonaut");
     assert.equal(resolveMascotSkin(new Date(2026, 4, 9)), "victory");
     assert.equal(resolveMascotSkin(new Date(2026, 8, 1)), "knowledge");

@@ -165,6 +165,8 @@ test("sw.js не забирает открытую вкладку и чисти�
   assert.match(swSource, /addEventListener\("push"/);
   assert.match(swSource, /addEventListener\("notificationclick"/);
   assert.match(swSource, /cv-rest-clear/);
+  assert.equal(swSource.includes("/mascot/art/"), false);
+  assert.equal(swSource.includes("stage-fit"), false);
 });
 
 test("подписка на пуш идёт через общий регистратор", () => {

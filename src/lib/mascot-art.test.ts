@@ -3,6 +3,7 @@ import { describe, test } from "node:test";
 import {
   growthStageArtUrl,
   mascotArtUrl,
+  outfitStageArtUrl,
   resolveMascotArtPose,
   shouldUseMascotArt,
 } from "./mascot-art";
@@ -18,19 +19,15 @@ describe("mascot-art", () => {
     assert.equal(mascotArtUrl("cheer", "winter"), "/mascot/art/winter/cheer.webp");
     assert.equal(mascotArtUrl("pet", "autumn"), "/mascot/art/autumn/pet.webp");
     assert.equal(mascotArtUrl("streak", "winter"), "/mascot/art/winter/streak.webp");
-    assert.equal(mascotArtUrl("goal", "halloween"), "/mascot/art/halloween/goal.webp");
     assert.equal(mascotArtUrl("empty", "spring"), "/mascot/art/spring/empty.webp");
     assert.equal(mascotArtUrl("tip", "summer"), "/mascot/art/summer/tip.webp");
   });
 
-  test("mascotArtUrl uses holiday event packs", () => {
-    assert.equal(mascotArtUrl("idle", "feb23"), "/mascot/art/feb23/idle.webp");
-    assert.equal(mascotArtUrl("cheer", "march8"), "/mascot/art/march8/cheer.webp");
+  test("mascotArtUrl uses remaining event packs that are not wardrobe items", () => {
     assert.equal(mascotArtUrl("pet", "valentine"), "/mascot/art/valentine/pet.webp");
     assert.equal(mascotArtUrl("tip", "cosmonaut"), "/mascot/art/cosmonaut/tip.webp");
     assert.equal(mascotArtUrl("streak", "victory"), "/mascot/art/victory/streak.webp");
     assert.equal(mascotArtUrl("goal", "knowledge"), "/mascot/art/knowledge/goal.webp");
-    assert.equal(mascotArtUrl("empty", "feb23"), "/mascot/art/feb23/empty.webp");
   });
 
   test("базовый маскот без наряда берёт stage-fit", () => {
@@ -48,22 +45,23 @@ describe("mascot-art", () => {
     assert.equal(growthStageArtUrl("fit4", "streak", ["streak"]), "/mascot/art/stage-fit4/streak.webp");
   });
 
-  test("наряд и сезон не подменяются телом стадии", () => {
+  test("наряд берёт кадр своей стадии, сезон остаётся в своей папке", () => {
     assert.equal(mascotArtUrl("pet", "winter", "fit4"), "/mascot/art/winter/pet.webp");
-    assert.equal(mascotArtUrl("idle", "chef", "fit2"), "/mascot/art/chef/idle.webp");
-    assert.equal(mascotArtUrl("goal", "chef", "fit3"), "/mascot/art/chef/idle.webp");
-    assert.equal(mascotArtUrl("idle", "earlybird", "fit2"), "/mascot/art/earlybird/idle.webp");
+    assert.equal(mascotArtUrl("idle", "chef", "fit2"), "/mascot/art/chef/stage-fit2/idle.webp");
+    assert.equal(mascotArtUrl("goal", "chef", "fit3"), "/mascot/art/chef/stage-fit3/goal.webp");
+    assert.equal(mascotArtUrl("cheer", "earlybird", "fit2"), "/mascot/art/earlybird/stage-fit2/cheer.webp");
+    assert.equal(mascotArtUrl("pet", "cashier", "fit4"), "/mascot/art/cashier/stage-fit4/pet.webp");
+    assert.equal(mascotArtUrl("idle", "newyear", "fit1"), "/mascot/art/newyear/stage-fit1/idle.webp");
+    assert.equal(mascotArtUrl("cheer", "march8", "fit2"), "/mascot/art/march8/stage-fit2/cheer.webp");
+    assert.equal(mascotArtUrl("goal", "birthday", "fit3"), "/mascot/art/birthday/stage-fit3/goal.webp");
+    assert.equal(mascotArtUrl("empty", "feb23", "fit4"), "/mascot/art/feb23/stage-fit4/empty.webp");
     assert.equal(mascotArtUrl("cheer", "default", "fit1"), "/mascot/art/stage-fit1/cheer.webp");
   });
 
-  test("наряд без позы остаётся в своём idle", () => {
-    assert.equal(mascotArtUrl("idle", "chef"), "/mascot/art/chef/idle.webp");
-    assert.equal(mascotArtUrl("cheer", "chef"), "/mascot/art/chef/idle.webp");
-    assert.equal(mascotArtUrl("pet", "sport"), "/mascot/art/sport/idle.webp");
-    assert.equal(mascotArtUrl("streak", "rain"), "/mascot/art/rain/idle.webp");
-    assert.equal(mascotArtUrl("goal", "dedmoroz"), "/mascot/art/dedmoroz/idle.webp");
-    assert.equal(mascotArtUrl("empty", "skier"), "/mascot/art/skier/idle.webp");
-    assert.equal(mascotArtUrl("tip", "hero"), "/mascot/art/hero/idle.webp");
+  test("нет кадра наряда — idle стадии, старый idle, затем тело", () => {
+    assert.equal(outfitStageArtUrl("chef", "fit2", "goal", ["idle", "cheer"]), "/mascot/art/chef/stage-fit2/idle.webp");
+    assert.equal(outfitStageArtUrl("sport", "fit3", "pet", []), "/mascot/art/sport/idle.webp");
+    assert.equal(outfitStageArtUrl("birthday", "fit4", "streak", [], false), "/mascot/art/stage-fit4/streak.webp");
     assert.equal(mascotArtUrl("cheer", "winter"), "/mascot/art/winter/cheer.webp");
   });
 

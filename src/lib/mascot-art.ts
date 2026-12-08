@@ -7,9 +7,7 @@ import type { MascotPose } from "@/lib/mascot-types";
 import type { MascotGesture } from "@/lib/mascot-liveness";
 import {
   MASCOT_ART_FULL_POSES,
-  MASCOT_OUTFIT_POSES,
   isIllustratedOutfitId,
-  isMascotOutfitId,
   type MascotLookId,
   type MascotRendererMode,
   type MascotSkinId,
@@ -93,21 +91,34 @@ export function growthStageArtUrl(
 }
 
 /**
+ * Кадр наряда на текущей стадии.
+ * Нет позы — idle той же стадии, затем /mascot/art/<id>/idle.webp, затем тело стадии.
+ */
+export function outfitStageArtUrl(
+  id: string,
+  stage: GrowthStage,
+  pose: MascotArtPoseId,
+  available: readonly string[] = MASCOT_ART_FULL_POSES,
+  legacyIdle = true,
+): string {
+  if (available.includes(pose)) return `/mascot/art/${id}/stage-${stage}/${pose}.webp`;
+  if (available.includes("idle")) return `/mascot/art/${id}/stage-${stage}/idle.webp`;
+  if (legacyIdle) return `/mascot/art/${id}/idle.webp`;
+  return growthStageArtUrl(stage, pose);
+}
+
+/**
  * Базовый маскот без наряда: /mascot/art/stage-fit{N}/{pose}.webp.
- * Наряд и сезон не зависят от стадии: у них свои кадры.
+ * Наряд (обычный, секретный, праздничный) берёт кадр своей стадии.
+ * Сезон и оставшиеся праздничные паки (14 февраля, космос, 9 мая, 1 сентября) — свои папки.
  */
 export function mascotArtUrl(
   pose: MascotArtPoseId,
   skin: MascotLookId = "default",
   stage: GrowthStage = "fit1",
 ): string {
-  if (isMascotOutfitId(skin)) {
-    const poses = MASCOT_OUTFIT_POSES[skin] as readonly string[];
-    if (poses.includes(pose)) return `/mascot/art/${skin}/${pose}.webp`;
-    return `/mascot/art/${skin}/idle.webp`;
-  }
   if (isIllustratedOutfitId(skin)) {
-    return `/mascot/art/${skin}/idle.webp`;
+    return outfitStageArtUrl(skin, stage, pose);
   }
   if (skinHasArt(skin, pose)) {
     return `/mascot/art/${skin}/${pose}.webp`;

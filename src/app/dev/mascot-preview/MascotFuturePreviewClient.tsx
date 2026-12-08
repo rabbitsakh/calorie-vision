@@ -12,6 +12,7 @@ import { emitMascotReaction } from "@/lib/mascot-reactions";
 import { MascotSaveReaction } from "@/components/MascotSaveReaction";
 import { playCelebrationChime } from "@/lib/celebration-chime";
 import type { MascotGesture } from "@/lib/mascot-liveness";
+import { parseGrowthStage } from "@/lib/mascot-growth";
 import { MascotSkinProvider } from "@/lib/mascot-skin-context";
 import { OUTFIT_DEFS } from "@/lib/mascot-outfits";
 import {
@@ -100,7 +101,11 @@ export default function MascotFuturePreviewPage() {
   const renderers = BASE_RENDERERS.filter((mode) => mode !== "rive" || rivePresent);
 
   return (
-    <MascotSkinProvider skinOverride={skin} rendererOverride={renderer}>
+    <MascotSkinProvider
+      skinOverride={skin}
+      rendererOverride={renderer}
+      growthStage={parseGrowthStage(searchParams.get("stage")) ?? "fit1"}
+    >
       <div className="min-h-screen bg-stone-100">
         <MascotSaveReaction />
         <header className="border-b border-stone-200 bg-white px-4 py-6 text-center">
@@ -109,7 +114,7 @@ export default function MascotFuturePreviewPage() {
           </p>
           <h1 className="mt-2 text-2xl font-extrabold text-stone-900">Живые анимации</h1>
           <p className="mx-auto mt-2 max-w-md text-sm text-stone-600">
-            Soft-3D art: сезоны и праздники (23 фев, 8 мар, 14 фев, космос, 9 мая, 1 сен). auto = art на md+.
+            Soft-3D art: сезоны и наряды по стадии фигуры. Праздники надеваются из гардероба.
           </p>
         </header>
 

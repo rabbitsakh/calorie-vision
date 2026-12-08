@@ -27,6 +27,7 @@ import { flattenRecognitionItems } from "@/lib/recognition-items";
 import { prisma } from "@/lib/prisma";
 import { knownCalories, recognitionCalorieLabel } from "@/lib/known-calories";
 import { buildMealCreateData, validateSaveMealInput, type SaveMealInput } from "@/lib/save-meal";
+import { grantHolidayOutfitsForMealDate } from "@/lib/holiday-grant";
 import { saveMealOnce } from "@/lib/meal-idempotency";
 import {
   normalizeShoppingName,
@@ -196,6 +197,7 @@ export async function toolSaveMeals(opts: {
         }),
     });
     const row = saved.row;
+    if (saved.created) await grantHolidayOutfitsForMealDate(opts.userId, validated.date);
     created.push({ id: row.id, dishName: row.dishName, calories: row.calories });
   }
   if (!created.length) {
@@ -1126,6 +1128,7 @@ export async function toolRecognizeAndSaveMeal(opts: {
           validated.date,
         ),
       });
+      await grantHolidayOutfitsForMealDate(opts.userId, validated.date);
       created.push({ id: row.id, dishName: row.dishName, calories: row.calories });
     }
     if (!created.length) {
@@ -1221,6 +1224,7 @@ export async function toolSavePhotoDrafts(opts: {
     const row = await prisma.mealEntry.create({
       data: buildMealCreateData(opts.userId, input, validated.date),
     });
+    await grantHolidayOutfitsForMealDate(opts.userId, validated.date);
     created.push({ id: row.id, dishName: row.dishName, calories: row.calories });
   }
   if (!created.length) {

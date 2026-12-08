@@ -17,7 +17,7 @@ export type MascotSkinId =
   | "victory"
   | "knowledge";
 
-/** Наряды гардероба. Не сезоны и не праздники: своих .riv нет, поз пока только idle. */
+/** Обычные наряды гардероба. Своих .riv нет. Кадры — по стадии фигуры, все 7 поз. */
 export const MASCOT_OUTFIT_IDS = [
   "sport",
   "swimmer",
@@ -44,13 +44,22 @@ export const SECRET_OUTFIT_IDS = ["earlybird", "beloved", "cashier"] as const;
 
 export type SecretOutfitId = (typeof SECRET_OUTFIT_IDS)[number];
 
-/** Сезонный скин, обычный наряд или секрет. Явный проп по-прежнему важнее провайдера. */
-export type MascotLookId = MascotSkinId | MascotOutfitId | SecretOutfitId;
+/**
+ * Праздничные вещи. Не надеваются сами по дате: их дают за запись еды
+ * и после этого можно носить в любой день. birthday — новый id.
+ */
+export const HOLIDAY_OUTFIT_IDS = ["newyear", "feb23", "march8", "halloween", "birthday"] as const;
+
+export type HolidayOutfitId = (typeof HOLIDAY_OUTFIT_IDS)[number];
+
+/** Сезонный скин, обычный наряд, секрет или праздничная вещь. */
+export type MascotLookId = MascotSkinId | MascotOutfitId | SecretOutfitId | HolidayOutfitId;
 
 export type MascotRendererMode = "auto" | "rive" | "art";
 
 const OUTFIT_ID_SET = new Set<string>(MASCOT_OUTFIT_IDS);
 const SECRET_ID_SET = new Set<string>(SECRET_OUTFIT_IDS);
+const HOLIDAY_ID_SET = new Set<string>(HOLIDAY_OUTFIT_IDS);
 
 export function isMascotOutfitId(value: string | null | undefined): value is MascotOutfitId {
   return Boolean(value && OUTFIT_ID_SET.has(value));
@@ -60,17 +69,16 @@ export function isSecretOutfitId(value: string | null | undefined): value is Sec
   return Boolean(value && SECRET_ID_SET.has(value));
 }
 
-/** Наряд с собственными кадрами: обычный или секретный. Своего .riv нет. */
-export function isIllustratedOutfitId(
-  value: string | null | undefined,
-): value is MascotOutfitId | SecretOutfitId {
-  return isMascotOutfitId(value) || isSecretOutfitId(value);
+export function isHolidayOutfitId(value: string | null | undefined): value is HolidayOutfitId {
+  return Boolean(value && HOLIDAY_ID_SET.has(value));
 }
 
-/** Сейчас у каждого наряда только idle. Нет позы — арт берёт idle этого же наряда. */
-export const MASCOT_OUTFIT_POSES: Record<MascotOutfitId, readonly ["idle"]> = Object.fromEntries(
-  MASCOT_OUTFIT_IDS.map((id) => [id, ["idle"] as const]),
-) as Record<MascotOutfitId, readonly ["idle"]>;
+/** Наряд с собственными кадрами: обычный, секретный или праздничный. Своего .riv нет. */
+export function isIllustratedOutfitId(
+  value: string | null | undefined,
+): value is MascotOutfitId | SecretOutfitId | HolidayOutfitId {
+  return isMascotOutfitId(value) || isSecretOutfitId(value) || isHolidayOutfitId(value);
+}
 
 export type MascotSkinMeta = {
   id: MascotSkinId;
@@ -108,6 +116,13 @@ export const MASCOT_ART_FULL_POSES = [
   "tip",
 ] as const;
 
+/** У каждого обычного наряда полный набор поз на каждой стадии фигуры. */
+export const MASCOT_OUTFIT_POSES: Record<MascotOutfitId, typeof MASCOT_ART_FULL_POSES> =
+  Object.fromEntries(MASCOT_OUTFIT_IDS.map((id) => [id, MASCOT_ART_FULL_POSES])) as Record<
+    MascotOutfitId,
+    typeof MASCOT_ART_FULL_POSES
+  >;
+
 /** Northern-hemisphere seasons (month 0–11). */
 export function seasonalSkinForMonth(month: number): MascotSkinId {
   if (month === 11 || month <= 1) return "winter";
@@ -122,20 +137,13 @@ export function eventSkinForDate(date: Date): MascotSkinId | null {
   const month = date.getMonth();
   const day = date.getDate();
 
-  // Valentine's Day: 13–15 Feb (before Defender week)
+  // Valentine's Day: 13–15 Feb
   if (month === 1 && day >= 13 && day <= 15) {
     return "valentine";
   }
 
-  // Defender of the Fatherland Day: 20–24 Feb
-  if (month === 1 && day >= 20 && day <= 24) {
-    return "feb23";
-  }
-
-  // International Women's Day: 1–10 Mar
-  if (month === 2 && day >= 1 && day <= 10) {
-    return "march8";
-  }
+  // 23 февраля, 8 марта, Хэллоуин и Новый год больше не надеваются сами:
+  // это вещи гардероба за запись еды в праздничный день.
 
   // Cosmonautics Day: 11–13 Apr
   if (month === 3 && day >= 11 && day <= 13) {
@@ -152,16 +160,6 @@ export function eventSkinForDate(date: Date): MascotSkinId | null {
     return "knowledge";
   }
 
-  // Halloween: 25 Oct – 2 Nov
-  if ((month === 9 && day >= 25) || (month === 10 && day <= 2)) {
-    return "halloween";
-  }
-
-  // New Year: 20 Dec – 10 Jan
-  if ((month === 11 && day >= 20) || (month === 0 && day <= 10)) {
-    return "newyear";
-  }
-
   return null;
 }
 
@@ -176,7 +174,7 @@ export function parseMascotLookId(raw: string | null | undefined): MascotLookId 
   if (skin) return skin;
   if (!raw) return null;
   const key = raw.trim().toLowerCase();
-  if (isMascotOutfitId(key) || isSecretOutfitId(key)) return key;
+  if (isMascotOutfitId(key) || isSecretOutfitId(key) || isHolidayOutfitId(key)) return key;
   return null;
 }
 

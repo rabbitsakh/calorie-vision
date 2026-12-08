@@ -13,17 +13,20 @@ import {
   type GrowthStage,
 } from "@/lib/mascot-growth";
 import {
+  HOLIDAY_DEFS,
   OUTFIT_DEFS,
   isSeasonalOutfit,
   type OutfitDef,
+  type OutfitGroup,
   type WardrobeEquipped,
 } from "@/lib/mascot-outfits";
 import { unlockedScenes, type SceneChoice, type SceneId } from "@/lib/mascot-scenes";
 import { secretItemViews, type SecretItemView } from "@/lib/mascot-secrets";
 import {
   isIllustratedOutfitId,
-  isMascotOutfitId,
+  isSecretOutfitId,
   resolveMascotSkin,
+  type HolidayOutfitId,
   type MascotOutfitId,
   type MascotSkinId,
   type SecretOutfitId,
@@ -50,7 +53,7 @@ export type WardrobeFacts = {
   dedmorozMealDays: number;
   skierWorkouts: number;
   rainWaterDays: number;
-  earned: Partial<Record<MascotOutfitId | SecretOutfitId, string>>;
+  earned: Partial<Record<MascotOutfitId | SecretOutfitId | HolidayOutfitId, string>>;
 };
 
 export type OutfitEval = {
@@ -222,9 +225,9 @@ export function evaluateOutfits(facts: WardrobeFacts, now: Date): OutfitEval[] {
 }
 
 export type WardrobeItemView = {
-  id: MascotOutfitId;
+  id: MascotOutfitId | HolidayOutfitId;
   title: string;
-  group: OutfitDef["group"];
+  group: OutfitGroup;
   hint: string;
   owned: boolean;
   isNew: boolean;
@@ -303,6 +306,22 @@ export function buildWardrobeView(input: {
       season,
     };
   });
+  const holidayItems: WardrobeItemView[] = HOLIDAY_DEFS.map((def) => {
+    const earnedAt = input.facts.earned[def.id] ?? null;
+    const owned = Boolean(earnedAt);
+    return {
+      id: def.id,
+      title: def.title,
+      group: "holiday",
+      hint: def.hint,
+      owned,
+      isNew: owned && !input.seenIds.has(def.id),
+      earnedAt,
+      progress: null,
+      actionHref: def.actionHref,
+      season: null,
+    };
+  });
   const ownedIds = evals.filter((row) => row.owned).map((row) => row.id);
   const secrets = secretItemViews({
     earned: input.facts.earned,
@@ -312,7 +331,7 @@ export function buildWardrobeView(input: {
     equipped: input.equipped,
     autoSkin: autoSkinForDateKey(today),
     today,
-    items,
+    items: [...items, ...holidayItems],
     growth: {
       stage,
       totalDays,
@@ -345,8 +364,8 @@ export function seasonalEarnUpdates(
 export function canEquip(view: WardrobeView, equipped: WardrobeEquipped): boolean {
   if (equipped === "auto" || equipped === "default") return true;
   if (!isIllustratedOutfitId(equipped)) return false;
-  if (isMascotOutfitId(equipped)) {
-    return view.items.some((item) => item.id === equipped && item.owned);
+  if (isSecretOutfitId(equipped)) {
+    return view.secrets.some((item) => item.id === equipped && item.owned);
   }
-  return view.secrets.some((item) => item.id === equipped && item.owned);
+  return view.items.some((item) => item.id === equipped && item.owned);
 }
