@@ -1,8 +1,10 @@
 import localFont from "next/font/local";
 
 /**
- * Self-hosted variable fonts — deploy servers often get empty CSS from
- * fonts.googleapis.com (next/font/google then crashes on null match).
+ * Свои переменные шрифты: на сервере сборки fonts.googleapis.com часто
+ * отдаёт пустой CSS, и next/font/google падает.
+ * Файлы урезаны до кириллицы, латиницы и знаков препинания. Ось веса
+ * сохранена: отдельные начертания выходили тяжелее одного вариативного файла.
  */
 export const bodyFont = localFont({
   src: "../fonts/Manrope-Variable.woff2",

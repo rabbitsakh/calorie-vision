@@ -7,7 +7,7 @@ test.describe("guest critical path", () => {
   test("landing loads brand and CTA", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByText("Calorie Vision").first()).toBeVisible();
-    await expect(page.getByRole("link", { name: /Начать бесплатно|Войти/i }).first()).toBeVisible();
+    await expect(page.getByRole("link", { name: /Скачать в RuStore|Войти/i }).first()).toBeVisible();
   });
 
   test("login page heading and auth options", async ({ page }) => {

@@ -82,6 +82,7 @@ test.describe("ярлыки после входа", () => {
     await page.goto("/ration/?add=photo");
     const addFood = page.getByRole("dialog", { name: "Добавить еду" });
     await expect(addFood).toBeVisible();
+    // В пустом дневнике новичка та же подпись есть ещё и на карточке дня.
     await expect(addFood.getByRole("button", { name: "Сфотографировать" })).toBeVisible();
     await expect(page).not.toHaveURL(/add=/);
     await shot(page, "ideas5-photo-light");

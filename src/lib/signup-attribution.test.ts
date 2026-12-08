@@ -45,7 +45,7 @@ test("рекламная страница не вызывает гостевое
   const landing = readFileSync(join(process.cwd(), "src/components/GoLanding.tsx"), "utf8");
   const joined = `${page}\n${landing}`;
   assert.doesNotMatch(joined, /recognize\/guest|GuestTryClient|appendRecognizePhoto/);
-  assert.match(page, /Попробовать бесплатно|openGraph/);
-  assert.match(landing, /Попробовать бесплатно/);
+  assert.match(page, /Попробовать без установки|openGraph/);
+  assert.match(landing, /Попробовать без установки/);
   assert.match(landing, /rustore|RuStore|getRustoreUrl/i);
 });

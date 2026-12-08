@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { BrandMark } from "@/components/BrandMark";
-import { getRustoreBadgeUrl, RUSTORE_BADGE_SRC } from "@/lib/android-install";
+import { getRustoreBadgeUrl, getRustoreUrl, RUSTORE_BADGE_SRC } from "@/lib/android-install";
+import { GUEST_QUOTA_LINE } from "@/lib/guest-recognize";
+import { METRIKA_GOALS, trackMetrikaGoal } from "@/lib/yandex-metrika";
 import { withBasePath } from "@/lib/paths";
 import {
   hrefWithAttribution,
@@ -15,7 +17,7 @@ import {
 
 const POINTS = [
   { title: "Фото → КБЖУ", text: "Тарелка или этикетка. Калории, белки, жиры и углеводы за секунды." },
-  { title: "Дневник", text: "Результат можно сохранить после входа. Два фото в сутки — без регистрации." },
+  { title: "Дневник", text: "Результат можно сохранить после входа." },
   { title: "ИИ-тренер и зал", text: "Программы, карта мышц и черновик тренировки. Это журнал, не медсовет." },
 ];
 
@@ -31,7 +33,8 @@ export function GoLanding({ initial }: { initial: SignupAttribution | null }) {
 
   const tryHref = hrefWithAttribution("/try", attribution);
   const loginHref = hrefWithAttribution("/login", attribution);
-  const rustore = getRustoreBadgeUrl();
+  const rustore = getRustoreUrl();
+  const rustoreBadge = getRustoreBadgeUrl();
 
   return (
     <main className="go-landing">
@@ -51,20 +54,34 @@ export function GoLanding({ initial }: { initial: SignupAttribution | null }) {
         <p className="go-landing__lead">
           Сфотографируйте тарелку. Рядом — ИИ-тренер и зал: программы и карта мышц.
         </p>
-        <Link href={tryHref} className="btn btn-primary go-landing__cta">
-          Попробовать бесплатно
-        </Link>
-        <p className="go-landing__note">2 фото в сутки без входа. Сохранение в дневник — после регистрации.</p>
-        {rustore ? (
+        <div className="go-landing__cta-row">
+          {rustore ? (
+            <a
+              href={rustore}
+              className="btn lb-btn"
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => trackMetrikaGoal(METRIKA_GOALS.goCtaRustore)}
+            >
+              Скачать в RuStore
+            </a>
+          ) : null}
+          <Link href={tryHref} className="btn lb-btn lb-btn-ghost">
+            Попробовать без установки
+          </Link>
+        </div>
+        <p className="go-landing__note">{GUEST_QUOTA_LINE}</p>
+        {rustoreBadge ? (
           <a
-            href={rustore}
-            className="go-landing__store"
+            href={rustoreBadge}
+            className="go-landing__store landing-rustore-badge"
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Скачать из RuStore"
+            onClick={() => trackMetrikaGoal(METRIKA_GOALS.goCtaRustore)}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={withBasePath(RUSTORE_BADGE_SRC)} alt="Скачать из RuStore" width={188} height={68} />
+            <img src={withBasePath(RUSTORE_BADGE_SRC)} alt="" width={188} height={68} />
           </a>
         ) : null}
       </section>

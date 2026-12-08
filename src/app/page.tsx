@@ -6,6 +6,7 @@ import { homeRedirectForQuery } from "@/lib/deep-links";
 import { LandingPage } from "@/components/LandingPage";
 import { ReferralCapture } from "@/components/ReferralCapture";
 import { authOptions } from "@/lib/auth-options";
+import { plateSrcSet, PLATE_SIZES } from "@/lib/landing-plate";
 import { landingJsonLd, pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata("home");
@@ -24,6 +25,15 @@ export default async function HomePage({ searchParams }: HomeProps) {
 
   return (
     <>
+      <link
+        rel="preload"
+        as="image"
+        href={plateSrcSet("avif").split(" ")[0]}
+        imageSrcSet={plateSrcSet("avif")}
+        imageSizes={PLATE_SIZES}
+        type="image/avif"
+        fetchPriority="high"
+      />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: landingJsonLd() }} />
       <ReferralCapture />
       <DeepLinkCapture />

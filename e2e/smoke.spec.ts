@@ -9,6 +9,6 @@ test.describe("guest smoke", () => {
   test("landing shows brand and CTA", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByText("Calorie Vision").first()).toBeVisible();
-    await expect(page.getByRole("link", { name: /Начать бесплатно|Войти/i }).first()).toBeVisible();
+    await expect(page.getByRole("link", { name: /Скачать в RuStore|Войти/i }).first()).toBeVisible();
   });
 });
