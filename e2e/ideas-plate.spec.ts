@@ -32,13 +32,6 @@ test("тарелка есть у обеда и нет у торта, секто�
   await expect(page.getByTestId("cake-card").getByTestId("meal-plate")).toHaveCount(0);
 });
 
-test("радуга показывает 0 из 5 и 5 из 5", async ({ page }) => {
-  await page.goto("/e2e/ideas-plate?screen=rainbow");
-  await expect(page.getByText("0 из 5 цветов на этой неделе")).toBeVisible();
-  await expect(page.getByText("5 из 5 цветов на этой неделе")).toBeVisible();
-  await expect(page.getByText("фиолетовый").first()).toBeVisible();
-});
-
 test("чип «как обычно» повторяет одним нажатием", async ({ page }) => {
   await page.goto("/e2e/ideas-plate?screen=composer");
   const chip = page.getByTestId("usual-meal-chip");

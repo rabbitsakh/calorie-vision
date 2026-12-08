@@ -3,8 +3,6 @@
  * Низкая уверенность — тарелку не рисуем, лучше пусто, чем неверный сектор.
  */
 
-import { isDrinkMeal } from "@/lib/food-rainbow";
-
 export type PlateItem = {
   name: string;
   calories?: number | null;
@@ -67,6 +65,27 @@ export function normalizeFoodName(value: string): string {
 
 function hasRoot(name: string, roots: readonly string[]): boolean {
   return roots.some((root) => name.includes(root));
+}
+
+const DRINK_ROOTS = [
+  "кофе", "эспрессо", "капучино", "латте", "американо", "чай", "вода", "сок",
+  "какао", "компот", "морс", "лимонад", "кола", "квас", "молоко", "ряженк",
+  "айран", "смузи", "пиво", "вино", "кефир",
+];
+
+const DRINK_MEAL_WORDS = [
+  "салат", "суп", "каша", "борщ", "винегрет", "оливье", "греч", "рис", "куриц",
+  "омлет", "творог", "овсян", "макарон", "котлет", "пюре", "хлеб",
+];
+
+/** Напиток без еды рядом. «Кофе с творогом» остаётся едой. */
+function isDrinkMeal(name: string): boolean {
+  if (!hasRoot(name, DRINK_ROOTS)) return false;
+  if (hasRoot(name, ["борщ", "винегрет", "оливье"])) return false;
+  const words = name.split(/[^a-zа-я0-9]+/i).filter((word) => word.length > 0 && !["и", "с", "в", "на"].includes(word));
+  const foodWords = words.filter((word) => !DRINK_ROOTS.some((root) => word.includes(root)));
+  if (foodWords.length === 0) return true;
+  return !foodWords.some((word) => DRINK_MEAL_WORDS.some((root) => word.includes(root)));
 }
 
 function hasProtein(name: string): boolean {

@@ -28,7 +28,6 @@ const SLIDES_INPUT = {
   streak: 6,
   avgWaterMl: 1400,
   outfits: [{ title: "Дождевик", earnedAt: "2026-06-04" }],
-  rainbowCount: 3,
   hideNumbers: false,
 };
 

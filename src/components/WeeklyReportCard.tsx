@@ -6,7 +6,6 @@ import { ShareWeekButton } from "@/components/ShareWeekButton";
 import { WeekStories } from "@/components/WeekStories";
 import { useCalmPrefs } from "@/components/use-calm-prefs";
 import { energyAria, energyBand } from "@/lib/energy-display";
-import { rainbowFilled, type RainbowMeal } from "@/lib/food-rainbow";
 import { resolveWeekRitualWindow, weekRitualCopy } from "@/lib/motivation-voice";
 import { withBasePath } from "@/lib/paths";
 import { weekStartMonday } from "@/lib/streak-utils";
@@ -83,11 +82,9 @@ export function WeeklyReportCard({ endDate, today, embedded = false, preview }: 
     const weekStart = weekStartMonday(endDate);
     let streak = 0;
     let outfits: Array<{ title: string; earnedAt: string | null }> = [];
-    let rainbowCount: number | null = null;
-    const [streakResp, wardrobeResp, mealsResp] = await Promise.all([
+    const [streakResp, wardrobeResp] = await Promise.all([
       fetch(withBasePath(`/api/streak?today=${endDate}`)).catch(() => null),
       fetch(withBasePath("/api/wardrobe")).catch(() => null),
-      fetch(withBasePath(`/api/meals?weekEnd=${endDate}`)).catch(() => null),
     ]);
     if (streakResp?.ok) {
       const json = (await streakResp.json()) as { streak?: number };
@@ -101,10 +98,6 @@ export function WeeklyReportCard({ endDate, today, embedded = false, preview }: 
         .filter((item) => item.owned && item.title)
         .map((item) => ({ title: item.title!, earnedAt: item.earnedAt ?? null }));
     }
-    if (mealsResp?.ok) {
-      const json = (await mealsResp.json()) as { meals?: RainbowMeal[] };
-      rainbowCount = rainbowFilled(json.meals ?? []).length;
-    }
     return visibleWeekSlides(
       buildWeekStories({
         weekStart,
@@ -113,9 +106,8 @@ export function WeeklyReportCard({ endDate, today, embedded = false, preview }: 
         calorieTarget: data?.calorieTarget ?? null,
         streak,
         avgWaterMl: data?.avgWaterMl ?? 0,
-        outfits,
-        rainbowCount,
-        hideNumbers,
+      outfits,
+      hideNumbers,
       }),
     );
   }

@@ -4,7 +4,6 @@ import { useEffect } from "react";
 import { BottomComposer } from "@/components/BottomComposer";
 import { FoodConfirmCard } from "@/components/FoodConfirmCard";
 import { MealPlateMark } from "@/components/MealPlateMark";
-import { RainbowWeekCard } from "@/components/RainbowWeekCard";
 import type { RecognitionResponse } from "@/types";
 import type { UsualMealSuggestion } from "@/lib/usual-meal";
 
@@ -35,14 +34,6 @@ const USUAL: UsualMealSuggestion = {
   portionGrams: 300,
 };
 
-const FULL_WEEK = [
-  { name: "огурец" },
-  { name: "помидор" },
-  { name: "банан" },
-  { name: "морковь" },
-  { name: "черника" },
-];
-
 export function IdeasPlatePreview({ screen, theme }: { screen: string; theme: "light" | "dark" }) {
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
@@ -70,15 +61,6 @@ export function IdeasPlatePreview({ screen, theme }: { screen: string; theme: "l
           <MealPlateMark input={{ name: "Торт наполеон", calories: 450, protein: 5, fat: 22, carbs: 48 }} />
           <p className="text-sm text-[var(--muted-strong)]">Без тарелки — уверенность низкая</p>
         </article>
-      </main>
-    );
-  }
-
-  if (screen === "rainbow") {
-    return (
-      <main className="flex min-h-screen flex-col gap-4 bg-[var(--background)] px-3 py-4">
-        <RainbowWeekCard endDate="2026-12-02" previewMeals={[]} />
-        <RainbowWeekCard endDate="2026-12-02" previewMeals={FULL_WEEK} />
       </main>
     );
   }

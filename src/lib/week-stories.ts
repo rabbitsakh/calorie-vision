@@ -4,13 +4,12 @@
  */
 
 import { energyBand, formatEnergyKcal } from "@/lib/energy-display";
-import { rainbowCaption } from "@/lib/food-rainbow";
 import { pluralDays } from "@/lib/russian-text";
 import { weekStartMonday } from "@/lib/streak-utils";
 import { formatWaterLiters } from "@/lib/water-display";
 
 export type WeekStorySlide = {
-  id: "best" | "streak" | "water" | "outfit" | "rainbow";
+  id: "best" | "streak" | "water" | "outfit";
   kicker: string;
   title: string;
   body: string;
@@ -28,8 +27,6 @@ export type WeekStoryInput = {
   streak: number;
   avgWaterMl: number;
   outfits: ReadonlyArray<{ title: string; earnedAt: string | null }>;
-  /** null — радуги нет в данных, слайд не показываем. */
-  rainbowCount: number | null;
   hideNumbers: boolean;
 };
 
@@ -104,19 +101,6 @@ export function buildWeekStories(input: WeekStoryInput): WeekStorySlide[] {
       kicker: "Наряд",
       title: outfit.title,
       body: "Новый на этой неделе",
-      detail: null,
-      exact: null,
-      tone: "neutral",
-    });
-  }
-
-  if (input.rainbowCount != null) {
-    const count = Math.max(0, Math.min(5, Math.round(input.rainbowCount)));
-    slides.push({
-      id: "rainbow",
-      kicker: "Радуга",
-      title: rainbowCaption(count),
-      body: count >= 5 ? "Все пять цветов собраны" : "Цвета овощей и фруктов",
       detail: null,
       exact: null,
       tone: "neutral",

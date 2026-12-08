@@ -18,15 +18,14 @@ const base = {
   streak: 6,
   avgWaterMl: 1500,
   outfits: [{ title: "Дождевик", earnedAt: "2026-06-04" }],
-  rainbowCount: 3 as number | null,
   hideNumbers: false,
 };
 
-test("пять слайдов, без цифр слово вместо ккал, радуга и чужой наряд пропускаются", () => {
+test("четыре слайда, без цифр слово вместо ккал, чужой наряд пропускается", () => {
   const slides = buildWeekStories(base);
   assert.deepEqual(
     slides.map((slide) => slide.id),
-    ["best", "streak", "water", "outfit", "rainbow"],
+    ["best", "streak", "water", "outfit"],
   );
   assert.match(slides[0]?.body ?? "", /1\s?840/);
   const quiet = buildWeekStories({ ...base, hideNumbers: true });
@@ -37,7 +36,6 @@ test("пять слайдов, без цифр слово вместо ккал,
   const thin = buildWeekStories({
     ...base,
     outfits: [{ title: "Старый", earnedAt: "2026-05-01" }],
-    rainbowCount: null,
   });
   assert.deepEqual(
     thin.map((slide) => slide.id),

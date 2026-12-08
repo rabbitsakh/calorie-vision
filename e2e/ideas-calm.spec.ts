@@ -48,7 +48,8 @@ test("истории недели листаются кнопками и кла�
   await page.keyboard.press("ArrowRight");
   await expect(dialog.getByText("Дождевик")).toBeVisible();
   await page.keyboard.press("ArrowRight");
-  await expect(dialog.getByText(/из 5 цветов/)).toBeVisible();
+  await expect(dialog.getByText("Дождевик")).toBeVisible();
+  await expect(dialog.getByText(/из 5 цветов/)).toHaveCount(0);
   await page.keyboard.press("Escape");
 });
 
