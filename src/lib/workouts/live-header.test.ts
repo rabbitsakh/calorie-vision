@@ -128,7 +128,7 @@ describe("тоннаж и сравнение", () => {
     assert.equal(view.deltaLabel, null);
     assert.equal(view.progressionLabel, "");
     assert.equal(view.durationLabel, null);
-    assert.equal(view.setsLabel, "");
+    assert.equal(view.setsLabel, "0 из 1");
   });
 });
 
