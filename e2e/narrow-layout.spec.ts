@@ -181,7 +181,7 @@ test.describe("узкие экраны, тёмная тема", () => {
       await expect(head.getByText("было 7,9 т")).toBeVisible();
       await expect(head.getByText("+6,8%")).toBeVisible();
       await expect(head.getByText("12 из 16")).toBeVisible();
-      await expect(head.getByText("−6 мин")).toBeVisible();
+      await expect(head.getByText("−6 мин")).toHaveCount(0);
       await expect(head.getByText("Прогрессия 1 из 2")).toBeVisible();
       await expect(head.getByText("🏆 1")).toBeVisible();
       await expect(page.getByRole("button", { name: "−15" })).toBeVisible();
