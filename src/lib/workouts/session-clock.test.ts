@@ -10,6 +10,7 @@ import {
   normalizeSessionClockTimes,
   sessionClockStatus,
   sessionElapsedSec,
+  shouldAutoStartWorkoutClock,
 } from "./session-clock.ts";
 
 describe("sessionElapsedSec", () => {
@@ -159,6 +160,14 @@ describe("живые часы на экране", () => {
     } finally {
       t.mock.timers.reset();
     }
+  });
+
+  it("часы стартуют с открытия тренировки, а не с первого подхода", () => {
+    assert.equal(shouldAutoStartWorkoutClock("idle"), true);
+    assert.equal(shouldAutoStartWorkoutClock(null), true);
+    assert.equal(shouldAutoStartWorkoutClock("running"), false);
+    assert.equal(shouldAutoStartWorkoutClock("paused"), false);
+    assert.equal(shouldAutoStartWorkoutClock("finished"), false);
   });
 
   it("экран тренировки берёт часы от старта, не из расхода", () => {

@@ -28,6 +28,7 @@ import { notifyWorkoutDayChanged } from "@/lib/workout-day-refresh";
 import {
   applyResume,
   liveWorkoutElapsedLabel,
+  shouldAutoStartWorkoutClock,
 } from "@/lib/workouts/session-clock";
 import {
   browserResumeStorage,
@@ -643,6 +644,7 @@ export function WorkoutsView({
    * Resume/reopen must never call this — goal sets would be re-appended.
    */
   const leverAppliedRef = useRef(new Set<string>());
+  const autoStartRef = useRef<string | null>(null);
 
   const applyLeverGoalsOnOpen = useCallback(async (session: SessionDetail) => {
     if (leverAppliedRef.current.has(session.id) || hasLeverAppliedForSession(session.id)) {
@@ -1210,6 +1212,18 @@ export function WorkoutsView({
       return;
     }
 
+    const clockSnapshot = detail;
+    if (clock === "start") {
+      const now = new Date().toISOString();
+      setDetail({
+        ...detail,
+        clockStatus: "running",
+        startedAt: detail.startedAt ?? now,
+        pausedAt: null,
+        endedAt: null,
+      });
+    }
+
     try {
       const data = await readJson<{
         session: SessionDetail;
@@ -1235,6 +1249,7 @@ export function WorkoutsView({
         writeWorkoutResumeId(browserResumeStorage(), null);
       }
     } catch (err) {
+      if (clock === "start") setDetail(clockSnapshot);
       if (clock === "finish" && isLikelyOfflineError(err)) {
         enqueueWorkoutFinishDraft(detail.id);
         setDetail({
@@ -1254,6 +1269,14 @@ export function WorkoutsView({
       setError(err instanceof Error ? err.message : "Не удалось обновить таймер");
     }
   };
+
+  useEffect(() => {
+    if (!detail || showSummary) return;
+    if (detail.endedAt || !shouldAutoStartWorkoutClock(detail.clockStatus)) return;
+    if (autoStartRef.current === detail.id) return;
+    autoStartRef.current = detail.id;
+    void patchClock("start");
+  }, [detail, showSummary]);
 
   useEffect(() => {
     const q = exerciseName.trim();
