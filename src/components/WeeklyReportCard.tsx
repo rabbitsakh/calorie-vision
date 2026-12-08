@@ -6,13 +6,15 @@ import { ShareWeekButton } from "@/components/ShareWeekButton";
 import { WeekStories } from "@/components/WeekStories";
 import { useCalmPrefs } from "@/components/use-calm-prefs";
 import { energyAria, energyBand } from "@/lib/energy-display";
-import { rainbowFilled, type RainbowMeal } from "@/lib/food-rainbow";
 import { resolveWeekRitualWindow, weekRitualCopy } from "@/lib/motivation-voice";
 import { withBasePath } from "@/lib/paths";
+import { formatDateShort } from "@/lib/dates";
 import { weekStartMonday } from "@/lib/streak-utils";
 import {
   buildWeekStories,
+  canOpenWeekStories,
   shouldAutoOpenWeekStory,
+  visibleWeekSlides,
   weekStorySeenKey,
   type WeekStorySlide,
 } from "@/lib/week-stories";
@@ -81,11 +83,9 @@ export function WeeklyReportCard({ endDate, today, embedded = false, preview }: 
     const weekStart = weekStartMonday(endDate);
     let streak = 0;
     let outfits: Array<{ title: string; earnedAt: string | null }> = [];
-    let rainbowCount: number | null = null;
-    const [streakResp, wardrobeResp, mealsResp] = await Promise.all([
+    const [streakResp, wardrobeResp] = await Promise.all([
       fetch(withBasePath(`/api/streak?today=${endDate}`)).catch(() => null),
       fetch(withBasePath("/api/wardrobe")).catch(() => null),
-      fetch(withBasePath(`/api/meals?weekEnd=${endDate}`)).catch(() => null),
     ]);
     if (streakResp?.ok) {
       const json = (await streakResp.json()) as { streak?: number };
@@ -99,21 +99,23 @@ export function WeeklyReportCard({ endDate, today, embedded = false, preview }: 
         .filter((item) => item.owned && item.title)
         .map((item) => ({ title: item.title!, earnedAt: item.earnedAt ?? null }));
     }
-    if (mealsResp?.ok) {
-      const json = (await mealsResp.json()) as { meals?: RainbowMeal[] };
-      rainbowCount = rainbowFilled(json.meals ?? []).length;
-    }
-    return buildWeekStories({
-      weekStart,
-      weekEnd: endDate,
-      closest: data?.closestToTarget ?? null,
-      calorieTarget: data?.calorieTarget ?? null,
-      streak,
-      avgWaterMl: data?.avgWaterMl ?? 0,
+    return visibleWeekSlides(
+      buildWeekStories({
+        weekStart,
+        weekEnd: endDate,
+        closest: data?.closestToTarget ?? null,
+        calorieTarget: data?.calorieTarget ?? null,
+        streak,
+        avgWaterMl: data?.avgWaterMl ?? 0,
       outfits,
-      rainbowCount,
       hideNumbers,
-    });
+      }),
+    );
+  }
+
+  function openStories(slides: WeekStorySlide[]) {
+    if (!canOpenWeekStories(slides)) return;
+    setStories(visibleWeekSlides(slides));
   }
 
   useEffect(() => {
@@ -130,7 +132,7 @@ export function WeeklyReportCard({ endDate, today, embedded = false, preview }: 
     } catch {
       // без хранилища автопоказ не повторяем в этой сессии
     }
-    void loadStories().then((slides) => setStories(slides));
+    void loadStories().then((slides) => openStories(slides));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- открываем один раз на данные недели
   }, [data, endDate, preview, today]);
 
@@ -198,7 +200,7 @@ export function WeeklyReportCard({ endDate, today, embedded = false, preview }: 
               className="btn btn-secondary min-h-11 px-3 text-xs"
               data-testid="week-story-open"
               onClick={() => {
-                void loadStories().then((slides) => setStories(slides));
+                void loadStories().then((slides) => openStories(slides));
               }}
             >
               История недели
@@ -288,7 +290,7 @@ export function WeeklyReportCard({ endDate, today, embedded = false, preview }: 
               <p className="text-sm font-semibold text-[var(--foreground)]">
                 <WeekEnergy kcal={data.closestToTarget.calories} target={data.calorieTarget} hide={hideNumbers} />
               </p>
-              <p className="text-xs text-[var(--muted)]">{data.closestToTarget.date}</p>
+              <p className="text-xs text-[var(--muted)]">{formatDateShort(data.closestToTarget.date)}</p>
             </div>
           ) : null}
           {data.hardestDay ? (
@@ -298,7 +300,7 @@ export function WeeklyReportCard({ endDate, today, embedded = false, preview }: 
                 <WeekEnergy kcal={data.hardestDay.calories} target={data.calorieTarget} hide={hideNumbers} />
               </p>
               <p className="text-xs text-[var(--muted)]">
-                {data.hardestDay.date} · один день не ломает тренд
+                {formatDateShort(data.hardestDay.date)} · один день не ломает тренд
               </p>
             </div>
           ) : null}

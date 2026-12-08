@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   dateRangeEnding,
+  formatDateShort,
   formatDateWords,
   formatTimeShort,
+  formatUserDayLabel,
   formatYearMonth,
   getMonthGrid,
   isDateKey,
@@ -39,6 +41,15 @@ test("validates YYYY-MM-DD date keys", () => {
 
 test("formats stored date keys as Russian words", () => {
   assert.equal(formatDateWords("2026-09-01"), "1 сентября 2026 г.");
+});
+
+test("короткая дата без года и с сегодня/вчера", () => {
+  assert.equal(formatDateShort("2026-11-30"), "30 нояб.");
+  assert.equal(formatDateShort("2026-12-07"), "7 дек.");
+  assert.equal(formatUserDayLabel("2026-12-07", "2026-12-07"), "Сегодня, 7 дек.");
+  assert.equal(formatUserDayLabel("2026-12-06", "2026-12-07"), "Вчера, 6 дек.");
+  assert.equal(formatUserDayLabel("2026-11-30", "2026-12-07"), "30 нояб.");
+  assert.equal(formatUserDayLabel("не-дата", "2026-12-07"), "не-дата");
 });
 
 test("shifts date keys and builds inclusive ranges", () => {

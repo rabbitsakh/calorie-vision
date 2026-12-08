@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useOptionalRationDay } from "@/components/RationDayProvider";
 import {
+  formatDateShort,
   mondayOfWeek,
   shiftDateKey,
   weekdayShort,
@@ -290,7 +291,7 @@ export function WeeklyPlan({
                   selected ? "bg-[var(--accent-soft)]/50 ring-1 ring-[var(--accent)]/30" : "hover:bg-[var(--surface-mist)]"
                 }`}
                 onClick={() => onSelectDate?.(dayRow.date)}
-                aria-label={`${weekdayShort(dayRow.date)} ${dayRow.date}: ${dayRow.calories} ккал`}
+                aria-label={`${weekdayShort(dayRow.date)} ${formatDateShort(dayRow.date)}: ${dayRow.calories} ккал`}
               >
                 <span className="text-[0.65rem] font-semibold uppercase text-[var(--muted)]">
                   {weekdayShort(dayRow.date)}

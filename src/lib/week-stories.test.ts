@@ -2,9 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   buildWeekStories,
+  canOpenWeekStories,
   isWeekStoryWindow,
   shouldAutoOpenWeekStory,
+  visibleWeekSlides,
   weekStorySeenKey,
+  type WeekStorySlide,
 } from "./week-stories.ts";
 
 const base = {
@@ -15,15 +18,14 @@ const base = {
   streak: 6,
   avgWaterMl: 1500,
   outfits: [{ title: "Дождевик", earnedAt: "2026-06-04" }],
-  rainbowCount: 3 as number | null,
   hideNumbers: false,
 };
 
-test("пять слайдов, без цифр слово вместо ккал, радуга и чужой наряд пропускаются", () => {
+test("четыре слайда, без цифр слово вместо ккал, чужой наряд пропускается", () => {
   const slides = buildWeekStories(base);
   assert.deepEqual(
     slides.map((slide) => slide.id),
-    ["best", "streak", "water", "outfit", "rainbow"],
+    ["best", "streak", "water", "outfit"],
   );
   assert.match(slides[0]?.body ?? "", /1\s?840/);
   const quiet = buildWeekStories({ ...base, hideNumbers: true });
@@ -34,12 +36,28 @@ test("пять слайдов, без цифр слово вместо ккал,
   const thin = buildWeekStories({
     ...base,
     outfits: [{ title: "Старый", earnedAt: "2026-05-01" }],
-    rainbowCount: null,
   });
   assert.deepEqual(
     thin.map((slide) => slide.id),
     ["best", "streak", "water"],
   );
+});
+
+test("пустые слайды не открывают просмотр", () => {
+  const blank = {
+    id: "best",
+    kicker: "   ",
+    title: "",
+    body: "",
+    detail: null,
+    exact: null,
+    tone: "neutral",
+  } as WeekStorySlide;
+  assert.equal(canOpenWeekStories(null), false);
+  assert.equal(canOpenWeekStories([]), false);
+  assert.equal(canOpenWeekStories([blank]), false);
+  assert.equal(visibleWeekSlides([blank, buildWeekStories(base)[1]!]).length, 1);
+  assert.equal(canOpenWeekStories(buildWeekStories(base)), true);
 });
 
 test("автопоказ только в конце недели и один раз на эту неделю", () => {

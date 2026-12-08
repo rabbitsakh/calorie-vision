@@ -6,7 +6,6 @@ import { announce, saveErrorMessage, savedFoodMessage } from "@/lib/live-announc
 import { formatMacro, nutritionBaseline, scaleNutritionByPortion, type NutritionValues } from "@/lib/nutrition";
 import { MEAL_TYPE_LABELS, type MealType, type RecognitionResponse } from "@/types";
 import { ConfirmDishRow } from "@/components/ConfirmDishRow";
-import { HungerScale } from "@/components/HungerScale";
 import { dateKeyAndTimeToIso, toTimeInputValue } from "@/lib/dates";
 import { getImageUrl, withBasePath } from "@/lib/paths";
 import { RECOGNITION_SOURCE_LABELS } from "@/lib/food-types";
@@ -217,8 +216,6 @@ export function FoodConfirmSheet({
   const [allergensReady, setAllergensReady] = useState(!allergens);
   const [autoHold, setAutoHold] = useState(autoSaveConfident && !suspendAutoSave);
   const [autoOn, setAutoOn] = useState(autoSaveConfident);
-  const [hungerBefore, setHungerBefore] = useState<number | null>(null);
-  const [hungerAfter, setHungerAfter] = useState<number | null>(null);
   const autoTriedRef = useRef(false);
   const autoCommitRef = useRef(false);
 
@@ -724,8 +721,6 @@ export function FoodConfirmSheet({
       barcode: dish.original.barcode,
       brand: dish.original.brand,
       lookupMode: dish.original.lookupMode,
-      ...(hungerBefore != null ? { hungerBefore } : {}),
-      ...(hungerAfter != null ? { hungerAfter } : {}),
     };
   }
 
@@ -1235,14 +1230,6 @@ export function FoodConfirmSheet({
             </button>
           ))}
         </div>
-
-        <HungerScale
-          before={hungerBefore}
-          after={hungerAfter}
-          onBefore={setHungerBefore}
-          onAfter={setHungerAfter}
-          disabled={formDisabled}
-        />
 
         <div className="flex flex-col gap-4">
           <div className="confirm-dish-list" aria-label="Позиции на фото">

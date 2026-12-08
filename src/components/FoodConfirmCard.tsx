@@ -16,7 +16,7 @@ import {
   type FoodConfirmSource,
   type FoodConfirmUnit,
 } from "@/lib/food-confirm";
-import { HungerScale } from "@/components/HungerScale";
+import { formatUserDayLabel } from "@/lib/dates";
 import { useCalmPrefs } from "@/components/use-calm-prefs";
 import { postConfirmedMeals } from "@/lib/food-confirm-save";
 import { enqueueFailedSave } from "@/lib/meal-draft-queue";
@@ -29,10 +29,14 @@ const SLOTS = Object.keys(MEAL_TYPE_LABELS) as MealType[];
 type SimpleFoodConfirmProps = {
   dishes: FoodConfirmDish[];
   date: string;
+  /** Сегодняшний день профиля: подпись станет «Сегодня, 7 дек.». */
+  today?: string | null;
   source: FoodConfirmSource;
   mealSlot?: FoodConfirmSlot | null;
   online?: boolean;
   disabled?: boolean;
+  /** Подпись основной кнопки. По умолчанию «Записать в дневник». */
+  saveLabel?: string;
   imageUrl?: string | null;
   eatenAt?: string;
   beforeSave?: () => string | null;
@@ -63,10 +67,12 @@ function blankDish(source: FoodConfirmSource, mealSlot: FoodConfirmSlot | null):
 function SimpleFoodConfirm({
   dishes,
   date,
+  today,
   source,
   mealSlot = null,
   online = true,
   disabled = false,
+  saveLabel,
   imageUrl,
   eatenAt,
   beforeSave,
@@ -82,8 +88,6 @@ function SimpleFoodConfirm({
   const [local, setLocal] = useState(dishes);
   const [ownSlot, setOwnSlot] = useState<FoodConfirmSlot | null>(mealSlot);
   const [busy, setBusy] = useState(false);
-  const [hungerBefore, setHungerBefore] = useState<number | null>(null);
-  const [hungerAfter, setHungerAfter] = useState<number | null>(null);
   const requestIdsRef = useRef<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [warnings, setWarnings] = useState<string[]>([]);
@@ -135,8 +139,6 @@ function SimpleFoodConfirm({
     const inputs = foodConfirmToSaveInputs(prepared.ready, date, eatenAt).map((input, index) => ({
       ...input,
       clientRequestId: requestIdsRef.current[index],
-      ...(hungerBefore != null ? { hungerBefore } : {}),
-      ...(hungerAfter != null ? { hungerAfter } : {}),
     }));
     if (!online) {
       enqueueFailedSave(date, inputs.length > 1 ? { entries: inputs } : inputs[0]!);
@@ -162,7 +164,7 @@ function SimpleFoodConfirm({
         <img src={imageUrl} alt="" className="confirm-family-hero" />
       ) : null}
       <p className="confirm-family-skim">
-        {source === "barcode" ? "Штрихкод" : source === "photo" ? "Фото" : "Чат"} · {date} ·{" "}
+        {source === "barcode" ? "Штрихкод" : source === "photo" ? "Фото" : "Чат"} · {formatUserDayLabel(date, today)} ·{" "}
         {FOOD_CONFIRM_PORTION_SKIM}
       </p>
       <div className="mb-2 flex flex-wrap gap-1" role="radiogroup" aria-label="Приём пищи">
@@ -322,13 +324,6 @@ function SimpleFoodConfirm({
       {warningsLive.length && !warnings.length ? (
         <p className="mt-1.5 text-[length:var(--type-caption-size)] font-semibold text-amber-800">{warningsLive[0]}</p>
       ) : null}
-      <HungerScale
-        before={hungerBefore}
-        after={hungerAfter}
-        onBefore={setHungerBefore}
-        onAfter={setHungerAfter}
-        disabled={disabled || busy}
-      />
       {warnings.map((line) => (
         <p key={line} className="mt-1 text-[length:var(--type-caption-size)] font-semibold text-amber-800">
           {line}
@@ -343,7 +338,7 @@ function SimpleFoodConfirm({
             disabled={disabled || busy}
             onClick={() => void save()}
           >
-            {busy ? "Пишу…" : online ? "Записать в дневник" : "В очередь офлайн"}
+            {busy ? "Пишу…" : online ? (saveLabel ?? "Записать в дневник") : "В очередь офлайн"}
           </button>
           {rows.length < 8 ? (
             <button

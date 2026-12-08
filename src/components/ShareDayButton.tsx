@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { formatDateShort } from "@/lib/dates";
 import { withBasePath } from "@/lib/paths";
 import { formatWaterLiters } from "@/lib/water-display";
 
@@ -102,7 +103,7 @@ export function ShareDayButton({
         await navigator.share({
           files: [file],
           title: "Calorie Vision",
-          text: `Мой день ${date} в Calorie Vision`,
+          text: `Мой день ${formatDateShort(date)} в Calorie Vision`,
         });
         setHint("Отправлено");
       } else {

@@ -55,6 +55,8 @@ export type LiveHeaderView = {
   progressionDone: number;
   progressionTotal: number;
   prCount: number;
+  /** Силовые килограммы и прогрессия. У чистого кардио их нет. */
+  showStrength: boolean;
 };
 
 const KG_EPS = 0.26;
@@ -222,13 +224,19 @@ export function formatTonnageDelta(
   return { label: `${sign}${rounded}%`, tone };
 }
 
-/** Разница длительности в минутах. Нет часов у прошлой — не с чем сравнивать. */
+/** Разница длительности в минутах. Отрицательную не показываем: это не «минус 77 минут тренировки». */
 export function formatDurationDelta(currentSec: number, previousSec: number): string | null {
   if (!(previousSec > 0) || !Number.isFinite(currentSec) || currentSec < 0) return null;
   const deltaMin = Math.round((currentSec - previousSec) / 60);
-  if (deltaMin === 0) return "0 мин";
-  const sign = deltaMin > 0 ? "+" : "−";
-  return `${sign}${Math.abs(deltaMin)} мин`;
+  if (deltaMin <= 0) return null;
+  return `+${deltaMin} мин`;
+}
+
+export function liveHeaderHasStrength(exercises: readonly LiveHeaderExercise[]): boolean {
+  return exercises.some((exercise) => {
+    const spec = fieldsForKind(parseExerciseKind(exercise.kind));
+    return spec.usesWeight || spec.countsTowardLoad;
+  });
 }
 
 export function formatRecordBadge(count: number): string | null {
@@ -254,18 +262,24 @@ export function buildLiveHeaderView(input: {
   const tonnage = liveTonnageKg(input.exercises);
   const sets = liveSetPlan(input.exercises);
   const progression = progressionCounts(input.exercises);
-  const delta = input.previous ? formatTonnageDelta(tonnage, input.previous.tonnage) : null;
+  const showStrength = liveHeaderHasStrength(input.exercises);
+  const delta = showStrength && input.previous ? formatTonnageDelta(tonnage, input.previous.tonnage) : null;
   const prCount = Number.isFinite(input.prCount) && input.prCount > 0 ? Math.floor(input.prCount) : 0;
   return {
-    tonnageLabel: formatTonnageKg(tonnage),
-    previousTonnageLabel: input.previous ? `было ${formatTonnageKg(input.previous.tonnage)}` : null,
+    showStrength,
+    tonnageLabel: showStrength ? formatTonnageKg(tonnage) : "",
+    previousTonnageLabel:
+      showStrength && input.previous ? `было ${formatTonnageKg(input.previous.tonnage)}` : null,
     deltaLabel: delta?.label ?? null,
     deltaTone: delta?.tone ?? null,
-    setsLabel: `${sets.done} из ${sets.plan}`,
+    setsLabel: sets.plan > 0 || sets.done > 0 ? `${sets.done} из ${sets.plan}` : "",
     durationLabel: input.previous
       ? formatDurationDelta(input.elapsedSec, input.previous.elapsedSec)
       : null,
-    progressionLabel: `Прогрессия ${progression.done} из ${progression.total}`,
+    progressionLabel:
+      showStrength && progression.total > 0
+        ? `Прогрессия ${progression.done} из ${progression.total}`
+        : "",
     progressionDone: progression.done,
     progressionTotal: progression.total,
     prCount,

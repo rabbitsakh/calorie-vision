@@ -41,7 +41,7 @@ import {
 import { prepareAssistantImage } from "@/lib/assistant-image-client";
 import { subscribeConnectivity } from "@/lib/connectivity";
 import { resolveAssistantDate } from "@/lib/assistant-date";
-import { formatDateInput, isDateKey, requireDateKey } from "@/lib/dates";
+import { formatDateInput, formatUserDayLabel, isDateKey, requireDateKey } from "@/lib/dates";
 import { notifyFoodSaved } from "@/lib/open-food-camera";
 import { notifyWaterLogged } from "@/lib/open-water-quick";
 import { setOptimisticWaterTotal } from "@/lib/ration-day-cache-optimistic";
@@ -369,6 +369,7 @@ function ActionCard({
     resolveAssistantDate(actions.targetDate, today) ??
     (actions.targetDate && isDateKey(actions.targetDate) ? actions.targetDate : null) ??
     date;
+  const dayLabel = formatUserDayLabel(applyDate, today);
   const [busy, setBusy] = useState<string | null>(null);
   const [localDone, setLocalDone] = useState({
     meals: false,
@@ -662,14 +663,14 @@ function ActionCard({
         markOk(
           toolResult?.message ??
             data?.result?.message ??
-            `Пустая тренировка · ${applyDate}`,
+            `Пустая тренировка · ${dayLabel}`,
         );
         onApplied(emptyUndo());
       } else {
         setLocalDone((prev) => ({ ...prev, [kind]: true }));
         setStartFallback(null);
         markOk(
-          toolResult?.message ?? data?.result?.message ?? `Тренировка начата · ${applyDate}`,
+          toolResult?.message ?? data?.result?.message ?? `Тренировка начата · ${dayLabel}`,
         );
         onApplied(emptyUndo());
       }
@@ -831,7 +832,7 @@ function ActionCard({
                       ? "Удаление · уже записано"
                       : patchOnly
                         ? "Правка · уже записано"
-                        : `День ${applyDate} · уже записано`
+                        : `${dayLabel} · уже записано`
       : planOnly
         ? "План зала · подтверди запись"
         : shoppingOnly
@@ -848,7 +849,7 @@ function ActionCard({
                     ? "Удаление · подтверди"
                     : patchOnly
                       ? "Правка · подтверди"
-                      : `День ${applyDate} · подтверди запись`;
+                      : `${dayLabel} · подтверди запись`;
 
   return (
     <div className="confirm-family mt-2 text-[12px] leading-snug text-[var(--ink)]">
@@ -881,17 +882,21 @@ function ActionCard({
         <FoodConfirmCard
           dishes={foodConfirmFromQuickMeals(draftMeals.length ? draftMeals : actions.meals ?? [])}
           date={applyDate}
+          today={today}
           source="chat"
           online={online}
           disabled={busy != null}
+          saveLabel={needsWater && !waterDone ? "Записать" : undefined}
           onQueued={(message) => {
             setLocalDone((prev) => ({ ...prev, meals: true }));
             setCardNote({ tone: "ok", text: message });
             onFlash(message);
+            if (needsWater && !waterDone) void apply("water");
           }}
           onSaved={(result) => {
             setLocalDone((prev) => ({ ...prev, meals: true }));
             notifyFoodSaved();
+            if (needsWater && !waterDone) void apply("water");
             const skipped = result.skipped > 0 ? ` · ${result.skipped} без калорий не записаны` : "";
             const text = `В дневник: ${result.savedCount}${skipped}`;
             setLastOkMessage(text);
@@ -922,17 +927,17 @@ function ActionCard({
       ) : null}
       {actions.startWorkout ? (
         <p className="mt-1.5 text-[12px] font-medium text-[var(--muted-strong)]">
-          Старт тренировки по плану · {applyDate}
+          Старт тренировки по плану · {dayLabel}
         </p>
       ) : null}
       {actions.repeatWorkout || startFallback?.repeat ? (
         <p className="mt-1.5 text-[12px] font-medium text-[var(--muted-strong)]">
-          Повторить последнюю завершённую · на {applyDate}
+          Повторить последнюю завершённую · на {dayLabel}
         </p>
       ) : null}
       {actions.startEmptyWorkout || startFallback?.empty ? (
         <p className="mt-1.5 text-[12px] font-medium text-[var(--muted-strong)]">
-          Пустая тренировка · {applyDate}
+          Пустая тренировка · {dayLabel}
         </p>
       ) : null}
       {needsPatchWorkout ? (
@@ -1029,7 +1034,7 @@ function ActionCard({
                 {busy ? "…" : online ? "Подтвердить всё" : "Всё в очередь"}
               </button>
             ) : null}
-            {needsWater && !waterDone ? (
+            {needsWater && !waterDone && !(needsMeals && !mealsDone) ? (
               <button
                 type="button"
                 className="confirm-family-cta"
@@ -2152,7 +2157,7 @@ export function AssistantChat() {
       ) : null}
 
       <form
-        className="assistant-scene-composer flex gap-1.5"
+        className="assistant-scene-composer flex items-center gap-1.5"
         onSubmit={(e) => {
           e.preventDefault();
           void send(draft);
@@ -2174,7 +2179,7 @@ export function AssistantChat() {
         />
         <button
           type="button"
-          className="btn btn-secondary min-h-[4.5rem] self-stretch px-2.5 text-[length:var(--type-caption-size)]"
+          className="btn btn-secondary assistant-composer-btn px-2.5 text-sm"
           disabled={busy || !online}
           title="Фото еды"
           onClick={() => fileRef.current?.click()}
@@ -2189,10 +2194,10 @@ export function AssistantChat() {
               ? "План, рацион, вода, вес, «начни тренировку»…"
               : "Нет сети — отправка отключена"
           }
-          className="input min-h-[4.5rem] flex-1 resize-y py-2.5 text-[13px] leading-snug"
+          className="input assistant-composer-field flex-1 text-base"
           disabled={busy || !online}
           maxLength={6000}
-          rows={4}
+          rows={1}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey) {
               e.preventDefault();
@@ -2202,7 +2207,7 @@ export function AssistantChat() {
         />
         <button
           type="submit"
-          className="btn btn-primary min-h-[4.5rem] self-stretch px-3 text-[12px]"
+          className="btn btn-primary assistant-composer-btn px-3 text-sm"
           disabled={busy || !online || (!draft.trim() && !photo)}
         >
           →

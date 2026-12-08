@@ -63,6 +63,11 @@ export function liveWorkoutElapsedLabel(clock: SessionClock, nowMs = Date.now())
 
 export type ClockStatus = "idle" | "running" | "paused" | "finished";
 
+/** Живые часы включаются вместе с экраном тренировки, не после первого подхода. */
+export function shouldAutoStartWorkoutClock(status: string | null | undefined): boolean {
+  return status == null || status === "idle";
+}
+
 export function sessionClockStatus(clock: SessionClock): ClockStatus {
   if (toMs(clock.endedAt) != null) return "finished";
   if (toMs(clock.startedAt) == null) return "idle";

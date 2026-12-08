@@ -1,11 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { HungerScale } from "@/components/HungerScale";
 import { plateBalance, plateIsVisible, type PlateInput, type PlateItem } from "@/lib/food-plate";
-import { hungerCaption } from "@/lib/hunger-scale";
 import { decodeHtmlEntities } from "@/lib/html-text";
-import { withBasePath } from "@/lib/paths";
 import type { MealEntry } from "@/types";
 import "@/styles/ideas-plate.css";
 
@@ -79,56 +75,13 @@ function plateInputFromEntry(entry: MealEntry, items?: PlateItem[]): PlateInput 
   };
 }
 
-/** Тарелка и подпись голода на карточке. Плашка «до еды» живёт несколько секунд. */
+/** Тарелка на карточке блюда. */
 export function MealEntryMarks({
   entry,
-  offerHunger = false,
   items,
-  patchIds,
 }: {
   entry: MealEntry;
-  offerHunger?: boolean;
   items?: PlateItem[];
-  /** Одно фото — голод пишется на все позиции сразу. */
-  patchIds?: string[];
 }) {
-  const [picked, setPicked] = useState<number | null>(null);
-  const before = picked ?? entry.hungerBefore ?? null;
-  const caption = hungerCaption(before, entry.hungerAfter);
-
-  async function pick(value: number) {
-    setPicked(value);
-    const ids = patchIds && patchIds.length > 0 ? patchIds : [entry.id];
-    try {
-      const responses = await Promise.all(
-        ids.map((id) =>
-          fetch(withBasePath(`/api/meals/${id}`), {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ hungerBefore: value }),
-          }),
-        ),
-      );
-      if (responses.some((response) => !response.ok)) setPicked(null);
-    } catch {
-      setPicked(null);
-    }
-  }
-
-  return (
-    <>
-      <MealPlateMark input={plateInputFromEntry(entry, items)} />
-      {caption ? <p className="meal-hunger">{caption}</p> : null}
-      {offerHunger && before == null ? (
-        <HungerScale
-          before={null}
-          after={null}
-          onBefore={(value) => void pick(value)}
-          onAfter={() => {}}
-          beforeOnly
-          beforeLegend="Голод до еды?"
-        />
-      ) : null}
-    </>
-  );
+  return <MealPlateMark input={plateInputFromEntry(entry, items)} />;
 }
