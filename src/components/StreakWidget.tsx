@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useOptionalRationDay } from "@/components/RationDayProvider";
 import { freezeBannerCopy } from "@/lib/motivation-voice";
 import { trackStreakFreezeGoal } from "@/lib/metrika-funnel";
+import { formatDateShort } from "@/lib/dates";
 import { withBasePath } from "@/lib/paths";
 import { hidePanelToday, isPanelHiddenToday, showPanelToday } from "@/lib/panel-visibility";
 import { pluralDays } from "@/lib/russian-text";
@@ -395,7 +396,7 @@ export function StreakWidget({
               <div
                 key={date}
                 className="flex min-w-0 flex-1 flex-col items-center gap-0.5"
-                title={`${date}: ${paused ? "пауза" : logged ? "есть записи" : frozen ? "заморожено" : "нет записей"}`}
+                title={`${formatDateShort(date)}: ${paused ? "пауза" : logged ? "есть записи" : frozen ? "заморожено" : "нет записей"}`}
               >
                 <div
                   className={`h-6 w-full rounded-sm transition-colors ${

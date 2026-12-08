@@ -16,6 +16,7 @@ import {
   type FoodConfirmSource,
   type FoodConfirmUnit,
 } from "@/lib/food-confirm";
+import { formatUserDayLabel } from "@/lib/dates";
 import { HungerScale } from "@/components/HungerScale";
 import { useCalmPrefs } from "@/components/use-calm-prefs";
 import { postConfirmedMeals } from "@/lib/food-confirm-save";
@@ -29,6 +30,8 @@ const SLOTS = Object.keys(MEAL_TYPE_LABELS) as MealType[];
 type SimpleFoodConfirmProps = {
   dishes: FoodConfirmDish[];
   date: string;
+  /** Сегодняшний день профиля: подпись станет «Сегодня, 7 дек.». */
+  today?: string | null;
   source: FoodConfirmSource;
   mealSlot?: FoodConfirmSlot | null;
   online?: boolean;
@@ -63,6 +66,7 @@ function blankDish(source: FoodConfirmSource, mealSlot: FoodConfirmSlot | null):
 function SimpleFoodConfirm({
   dishes,
   date,
+  today,
   source,
   mealSlot = null,
   online = true,
@@ -162,7 +166,7 @@ function SimpleFoodConfirm({
         <img src={imageUrl} alt="" className="confirm-family-hero" />
       ) : null}
       <p className="confirm-family-skim">
-        {source === "barcode" ? "Штрихкод" : source === "photo" ? "Фото" : "Чат"} · {date} ·{" "}
+        {source === "barcode" ? "Штрихкод" : source === "photo" ? "Фото" : "Чат"} · {formatUserDayLabel(date, today)} ·{" "}
         {FOOD_CONFIRM_PORTION_SKIM}
       </p>
       <div className="mb-2 flex flex-wrap gap-1" role="radiogroup" aria-label="Приём пищи">

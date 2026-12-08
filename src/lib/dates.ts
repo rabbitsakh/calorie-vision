@@ -142,6 +142,19 @@ export function formatDateShort(dateKey: string): string {
   }).format(parseDateInput(dateKey));
 }
 
+/**
+ * Дата для человека: «30 нояб.», а если известен сегодняшний день — «Сегодня, 7 дек.».
+ * Технический ключ YYYY-MM-DD наружу не отдаём.
+ */
+export function formatUserDayLabel(dateKey: string, today?: string | null): string {
+  const short = formatDateShort(dateKey);
+  if (!isDateKey(dateKey) || !today || !isDateKey(today)) return short;
+  if (dateKey === today) return `Сегодня, ${short}`;
+  if (dateKey === shiftDateKey(today, -1)) return `Вчера, ${short}`;
+  if (dateKey === shiftDateKey(today, 1)) return `Завтра, ${short}`;
+  return short;
+}
+
 export function formatDateTime(value: string | Date, timezone?: string | null): string {
   const date = typeof value === "string" ? new Date(value) : value;
   return new Intl.DateTimeFormat("ru-RU", {

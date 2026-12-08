@@ -9,6 +9,7 @@ import {
   summaryLoadHint,
   type SummaryExercise,
 } from "@/lib/workouts/session-summary";
+import { formatDateShort } from "@/lib/dates";
 import { formatWorkoutLoad } from "@/lib/workouts/format";
 import {
   ruleNextSessionTip,
@@ -348,7 +349,7 @@ export function WorkoutSessionSummary({
       const blob = await renderWorkoutSharePng(shareCard);
       const file = new File([blob], `workout-${date}.png`, { type: "image/png" });
       if (typeof navigator !== "undefined" && navigator.share && navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: "Тренировка", text: `Тренировка ${date}` });
+        await navigator.share({ files: [file], title: "Тренировка", text: `Тренировка ${formatDateShort(date)}` });
         setShareHint("Отправлено");
       } else {
         const url = URL.createObjectURL(blob);
@@ -425,7 +426,7 @@ export function WorkoutSessionSummary({
     <StageScreen
       eyebrow="Итог тренировки"
       headline={card.headline}
-      subline={`${card.elapsedLabel} · ${date}`}
+      subline={`${card.elapsedLabel} · ${formatDateShort(date)}`}
       lead={<GymCollectionWear tone="stage" />}
       metrics={metrics}
       primaryAction={
@@ -511,8 +512,8 @@ export function WorkoutSessionSummary({
         <Link
           href={assistantGymLink({
             prefill: tip
-              ? `После тренировки ${date}. ${tip} Подскажи план на следующий раз.`
-              : `После тренировки ${date}. Помоги с планом на следующий раз.`,
+              ? `После тренировки ${formatDateShort(date)}. ${tip} Подскажи план на следующий раз.`
+              : `После тренировки ${formatDateShort(date)}. Помоги с планом на следующий раз.`,
           })}
           className="btn btn-primary btn-compact"
         >

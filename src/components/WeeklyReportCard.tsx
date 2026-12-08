@@ -8,6 +8,7 @@ import { useCalmPrefs } from "@/components/use-calm-prefs";
 import { energyAria, energyBand } from "@/lib/energy-display";
 import { resolveWeekRitualWindow, weekRitualCopy } from "@/lib/motivation-voice";
 import { withBasePath } from "@/lib/paths";
+import { formatDateShort } from "@/lib/dates";
 import { weekStartMonday } from "@/lib/streak-utils";
 import {
   buildWeekStories,
@@ -289,7 +290,7 @@ export function WeeklyReportCard({ endDate, today, embedded = false, preview }: 
               <p className="text-sm font-semibold text-[var(--foreground)]">
                 <WeekEnergy kcal={data.closestToTarget.calories} target={data.calorieTarget} hide={hideNumbers} />
               </p>
-              <p className="text-xs text-[var(--muted)]">{data.closestToTarget.date}</p>
+              <p className="text-xs text-[var(--muted)]">{formatDateShort(data.closestToTarget.date)}</p>
             </div>
           ) : null}
           {data.hardestDay ? (
@@ -299,7 +300,7 @@ export function WeeklyReportCard({ endDate, today, embedded = false, preview }: 
                 <WeekEnergy kcal={data.hardestDay.calories} target={data.calorieTarget} hide={hideNumbers} />
               </p>
               <p className="text-xs text-[var(--muted)]">
-                {data.hardestDay.date} · один день не ломает тренд
+                {formatDateShort(data.hardestDay.date)} · один день не ломает тренд
               </p>
             </div>
           ) : null}
