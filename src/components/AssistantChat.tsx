@@ -2154,7 +2154,7 @@ export function AssistantChat() {
       ) : null}
 
       <form
-        className="assistant-scene-composer flex gap-1.5"
+        className="assistant-scene-composer flex items-center gap-1.5"
         onSubmit={(e) => {
           e.preventDefault();
           void send(draft);
@@ -2176,7 +2176,7 @@ export function AssistantChat() {
         />
         <button
           type="button"
-          className="btn btn-secondary min-h-[4.5rem] self-stretch px-2.5 text-[length:var(--type-caption-size)]"
+          className="btn btn-secondary assistant-composer-btn px-2.5 text-sm"
           disabled={busy || !online}
           title="Фото еды"
           onClick={() => fileRef.current?.click()}
@@ -2191,10 +2191,10 @@ export function AssistantChat() {
               ? "План, рацион, вода, вес, «начни тренировку»…"
               : "Нет сети — отправка отключена"
           }
-          className="input min-h-[4.5rem] flex-1 resize-y py-2.5 text-[13px] leading-snug"
+          className="input assistant-composer-field flex-1 text-base"
           disabled={busy || !online}
           maxLength={6000}
-          rows={4}
+          rows={1}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey) {
               e.preventDefault();
@@ -2204,7 +2204,7 @@ export function AssistantChat() {
         />
         <button
           type="submit"
-          className="btn btn-primary min-h-[4.5rem] self-stretch px-3 text-[12px]"
+          className="btn btn-primary assistant-composer-btn px-3 text-sm"
           disabled={busy || !online || (!draft.trim() && !photo)}
         >
           →

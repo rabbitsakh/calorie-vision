@@ -5432,10 +5432,36 @@ html[data-theme="dark"] .stats-stat-tile,
 }
 
 .assistant-scene-composer {
+  align-items: center;
   margin-top: 0.5rem;
   padding-top: 0.65rem;
   border-top: 1px solid var(--border-hairline);
   box-shadow: none;
+}
+
+.assistant-scene-composer .assistant-composer-btn,
+.assistant-scene-composer .assistant-composer-field {
+  box-sizing: border-box;
+  height: 2.75rem;
+  min-height: 2.75rem;
+  max-height: 2.75rem;
+}
+
+.assistant-scene-composer .assistant-composer-btn {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  padding-inline: 0.75rem;
+}
+
+.assistant-scene-composer .assistant-composer-field {
+  flex: 1 1 auto;
+  resize: none;
+  overflow: hidden;
+  padding-top: 0.55rem;
+  padding-bottom: 0.55rem;
+  line-height: 1.3;
 }
 
 .assistant-scene-chip {
