@@ -108,11 +108,13 @@ test.describe("надетый наряд", () => {
 
     await page.goto("/ration");
     const mascot = page.locator("img.mascot-art-img").first();
-    await expect(mascot).toHaveAttribute("src", /\/mascot\/art\/sport\/idle\.webp/, { timeout: 20_000 });
+    await expect(mascot).toHaveAttribute("src", /\/mascot\/art\/sport\/stage-fit\d\/idle\.webp/, {
+      timeout: 20_000,
+    });
     await page.reload();
     await expect(page.locator("img.mascot-art-img").first()).toHaveAttribute(
       "src",
-      /\/mascot\/art\/sport\/idle\.webp/,
+      /\/mascot\/art\/sport\/stage-fit\d\/idle\.webp/,
     );
 
     await page.goto("/wardrobe");
