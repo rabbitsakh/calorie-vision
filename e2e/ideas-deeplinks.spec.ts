@@ -80,8 +80,10 @@ test.describe("ярлыки после входа", () => {
 
   test("фото, старый meal и вода открываются, адрес чистится", async ({ page }) => {
     await page.goto("/ration/?add=photo");
-    await expect(page.getByRole("dialog", { name: "Добавить еду" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Сфотографировать" })).toBeVisible();
+    const addFood = page.getByRole("dialog", { name: "Добавить еду" });
+    await expect(addFood).toBeVisible();
+    // В пустом дневнике новичка та же подпись есть ещё и на карточке дня.
+    await expect(addFood.getByRole("button", { name: "Сфотографировать" })).toBeVisible();
     await expect(page).not.toHaveURL(/add=/);
     await shot(page, "ideas5-photo-light");
     await page.keyboard.press("Escape");
