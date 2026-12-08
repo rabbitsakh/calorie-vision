@@ -2,9 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   buildWeekStories,
+  canOpenWeekStories,
   isWeekStoryWindow,
   shouldAutoOpenWeekStory,
+  visibleWeekSlides,
   weekStorySeenKey,
+  type WeekStorySlide,
 } from "./week-stories.ts";
 
 const base = {
@@ -40,6 +43,23 @@ test("пять слайдов, без цифр слово вместо ккал,
     thin.map((slide) => slide.id),
     ["best", "streak", "water"],
   );
+});
+
+test("пустые слайды не открывают просмотр", () => {
+  const blank = {
+    id: "best",
+    kicker: "   ",
+    title: "",
+    body: "",
+    detail: null,
+    exact: null,
+    tone: "neutral",
+  } as WeekStorySlide;
+  assert.equal(canOpenWeekStories(null), false);
+  assert.equal(canOpenWeekStories([]), false);
+  assert.equal(canOpenWeekStories([blank]), false);
+  assert.equal(visibleWeekSlides([blank, buildWeekStories(base)[1]!]).length, 1);
+  assert.equal(canOpenWeekStories(buildWeekStories(base)), true);
 });
 
 test("автопоказ только в конце недели и один раз на эту неделю", () => {

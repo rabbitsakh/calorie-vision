@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState, type PointerEvent } from "react";
-import type { WeekStorySlide } from "@/lib/week-stories";
+import { createPortal } from "react-dom";
+import { visibleWeekSlides, type WeekStorySlide } from "@/lib/week-stories";
 import "@/styles/calm-rhythm.css";
 
 type WeekStoriesProps = {
@@ -15,32 +16,46 @@ function reduceMotionNow(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-/** Полноэкранные истории недели. Без автопроигрывания. */
+/** Полноэкранные истории недели. Без автопроигрывания. Пустой набор не рисуем. */
 export function WeekStories({ slides, onClose }: WeekStoriesProps) {
+  const visible = visibleWeekSlides(slides);
   const [index, setIndex] = useState(0);
   const [reduce, setReduce] = useState(false);
   const [shownExact, setShownExact] = useState(false);
-  const slide = slides[Math.min(index, Math.max(slides.length - 1, 0))];
+  const [mounted, setMounted] = useState(false);
+  const slide = visible[Math.min(index, Math.max(visible.length - 1, 0))];
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (visible.length > 0) return;
+    onClose();
+  }, [onClose, visible.length]);
 
   useEffect(() => {
     setReduce(reduceMotionNow());
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
-      if (event.key === "ArrowRight") setIndex((value) => Math.min(slides.length - 1, value + 1));
+      if (event.key === "ArrowRight") setIndex((value) => Math.min(visible.length - 1, value + 1));
       if (event.key === "ArrowLeft") setIndex((value) => Math.max(0, value - 1));
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose, slides.length]);
+  }, [onClose, visible.length]);
 
   useEffect(() => {
     setShownExact(false);
   }, [index]);
 
-  if (!slide) return null;
+  if (!slide || !mounted) return null;
+
+  const title = slide.title.trim() || "Пока нечего показать";
+  const body = slide.body.trim() || "За эту неделю мало записей — закройте и вернитесь к отчёту";
 
   function go(delta: number) {
-    setIndex((value) => Math.min(slides.length - 1, Math.max(0, value + delta)));
+    setIndex((value) => Math.min(visible.length - 1, Math.max(0, value + delta)));
   }
 
   function onPointerUp(event: PointerEvent<HTMLElement>) {
@@ -57,7 +72,7 @@ export function WeekStories({ slides, onClose }: WeekStoriesProps) {
     if (dx > 40) go(-1);
   }
 
-  return (
+  return createPortal(
     <section
       className="week-stories"
       role="dialog"
@@ -74,25 +89,25 @@ export function WeekStories({ slides, onClose }: WeekStoriesProps) {
     >
       <div className="week-stories__top">
         <p className="text-sm text-[var(--muted)]">
-          {index + 1} / {slides.length}
+          {index + 1} / {visible.length}
         </p>
         <button type="button" className="btn btn-secondary min-h-11 px-4 text-sm" onClick={onClose} data-testid="week-story-close">
           Закрыть
         </button>
       </div>
       <div className="week-stories__slide">
-        <p className="week-stories__kicker">{slide.kicker}</p>
-        <h2 className="week-stories__title">{slide.title}</h2>
+        <p className="week-stories__kicker">{slide.kicker.trim() || "Неделя"}</p>
+        <h2 className="week-stories__title">{title}</h2>
         <button
           type="button"
           className="week-stories__body min-h-11 text-left"
           data-tone={slide.tone}
-          aria-label={slide.exact ? `${slide.body}. ${slide.exact}` : slide.body}
+          aria-label={slide.exact ? `${body}. ${slide.exact}` : body}
           onClick={() => {
             if (slide.exact) setShownExact((value) => !value);
           }}
         >
-          {shownExact && slide.exact ? slide.exact : slide.body}
+          {shownExact && slide.exact ? slide.exact : body}
         </button>
         {slide.detail ? <p className="week-stories__detail">{slide.detail}</p> : null}
       </div>
@@ -107,19 +122,20 @@ export function WeekStories({ slides, onClose }: WeekStoriesProps) {
           Назад
         </button>
         <div className="week-stories__dots" aria-hidden>
-          {slides.map((item, dot) => (
-            <span key={item.id} className={`week-stories__dot${dot === index ? " week-stories__dot--on" : ""}`} />
+          {visible.map((item, dot) => (
+            <span key={`${item.id}-${dot}`} className={`week-stories__dot${dot === index ? " week-stories__dot--on" : ""}`} />
           ))}
         </div>
         <button
           type="button"
           className="btn btn-primary min-h-11 px-4 text-sm"
-          onClick={() => (index >= slides.length - 1 ? onClose() : go(1))}
+          onClick={() => (index >= visible.length - 1 ? onClose() : go(1))}
           data-testid="week-story-next"
         >
-          {index >= slides.length - 1 ? "Готово" : "Дальше"}
+          {index >= visible.length - 1 ? "Готово" : "Дальше"}
         </button>
       </div>
-    </section>
+    </section>,
+    document.body,
   );
 }

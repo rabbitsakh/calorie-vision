@@ -12,7 +12,9 @@ import { withBasePath } from "@/lib/paths";
 import { weekStartMonday } from "@/lib/streak-utils";
 import {
   buildWeekStories,
+  canOpenWeekStories,
   shouldAutoOpenWeekStory,
+  visibleWeekSlides,
   weekStorySeenKey,
   type WeekStorySlide,
 } from "@/lib/week-stories";
@@ -103,17 +105,24 @@ export function WeeklyReportCard({ endDate, today, embedded = false, preview }: 
       const json = (await mealsResp.json()) as { meals?: RainbowMeal[] };
       rainbowCount = rainbowFilled(json.meals ?? []).length;
     }
-    return buildWeekStories({
-      weekStart,
-      weekEnd: endDate,
-      closest: data?.closestToTarget ?? null,
-      calorieTarget: data?.calorieTarget ?? null,
-      streak,
-      avgWaterMl: data?.avgWaterMl ?? 0,
-      outfits,
-      rainbowCount,
-      hideNumbers,
-    });
+    return visibleWeekSlides(
+      buildWeekStories({
+        weekStart,
+        weekEnd: endDate,
+        closest: data?.closestToTarget ?? null,
+        calorieTarget: data?.calorieTarget ?? null,
+        streak,
+        avgWaterMl: data?.avgWaterMl ?? 0,
+        outfits,
+        rainbowCount,
+        hideNumbers,
+      }),
+    );
+  }
+
+  function openStories(slides: WeekStorySlide[]) {
+    if (!canOpenWeekStories(slides)) return;
+    setStories(visibleWeekSlides(slides));
   }
 
   useEffect(() => {
@@ -130,7 +139,7 @@ export function WeeklyReportCard({ endDate, today, embedded = false, preview }: 
     } catch {
       // без хранилища автопоказ не повторяем в этой сессии
     }
-    void loadStories().then((slides) => setStories(slides));
+    void loadStories().then((slides) => openStories(slides));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- открываем один раз на данные недели
   }, [data, endDate, preview, today]);
 
@@ -198,7 +207,7 @@ export function WeeklyReportCard({ endDate, today, embedded = false, preview }: 
               className="btn btn-secondary min-h-11 px-3 text-xs"
               data-testid="week-story-open"
               onClick={() => {
-                void loadStories().then((slides) => setStories(slides));
+                void loadStories().then((slides) => openStories(slides));
               }}
             >
               История недели

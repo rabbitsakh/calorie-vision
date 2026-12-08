@@ -126,6 +126,26 @@ export function buildWeekStories(input: WeekStoryInput): WeekStorySlide[] {
   return slides;
 }
 
+function slideText(value: string | null | undefined): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+/** Слайд, на котором есть что прочитать. Пустые заголовки просмотр не открывают. */
+export function weekSlideHasContent(slide: WeekStorySlide | null | undefined): boolean {
+  if (!slide) return false;
+  return Boolean(slideText(slide.kicker) || slideText(slide.title) || slideText(slide.body));
+}
+
+export function visibleWeekSlides(slides: readonly WeekStorySlide[] | null | undefined): WeekStorySlide[] {
+  if (!slides?.length) return [];
+  return slides.filter((slide) => weekSlideHasContent(slide));
+}
+
+/** Нет данных или все слайды пустые — полноэкранный просмотр не открываем. */
+export function canOpenWeekStories(slides: readonly WeekStorySlide[] | null | undefined): boolean {
+  return visibleWeekSlides(slides).length > 0;
+}
+
 /** Суббота, воскресенье и понедельник — конец недели, когда истории можно показать самим. */
 export function isWeekStoryWindow(dateKey: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return false;
