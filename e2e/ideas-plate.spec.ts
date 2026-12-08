@@ -9,17 +9,14 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test("шкала голода не блокирует запись", async ({ page }) => {
+test("запись блюда без шкалы голода", async ({ page }) => {
   await page.goto("/e2e/ideas-plate?screen=hunger");
-  await expect(page.getByTestId("hunger-scale")).toBeVisible();
-  await expect(page.getByRole("radio", { name: "1: совсем не голоден" })).toBeVisible();
-  await expect(page.getByRole("radio", { name: "5: очень голоден" })).toBeVisible();
+  await expect(page.getByTestId("hunger-scale")).toHaveCount(0);
+  await expect(page.getByText("До еды")).toHaveCount(0);
+  await expect(page.getByText("Как сейчас, после еды")).toHaveCount(0);
   const save = page.getByRole("button", { name: /Записать/ });
   await expect(save).toBeVisible();
-  await page.getByRole("radio", { name: "4: голоден" }).click();
   await expect(save).toBeEnabled();
-  await page.getByText("Как сейчас, после еды").click();
-  await expect(page.getByRole("radiogroup", { name: "Голод после еды" })).toBeVisible();
 });
 
 test("тарелка есть у обеда и нет у торта, секторы подписаны", async ({ page }) => {

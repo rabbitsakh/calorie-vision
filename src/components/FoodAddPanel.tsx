@@ -11,7 +11,6 @@ const BarcodeScanner = dynamic(
 );
 import { BarcodeContributeForm } from "@/components/BarcodeContributeForm";
 import { FoodConfirmCard } from "@/components/FoodConfirmCard";
-import { HungerScale } from "@/components/HungerScale";
 import "@/styles/ideas-plate.css";
 import { PhotoUploader, type PhotoUploaderHandle } from "@/components/PhotoUploader";
 import type { FoodRecognitionResult } from "@/lib/food-types";
@@ -990,26 +989,6 @@ export function FoodAddPanel({
                 Отменить
               </button>
             </div>
-            {autoToast.ids.length > 0 ? (
-              <HungerScale
-                before={null}
-                after={null}
-                beforeOnly
-                beforeLegend="Голод до еды?"
-                onBefore={(value) => {
-                  void Promise.all(
-                    autoToast.ids.map((id) =>
-                      fetch(withBasePath(`/api/meals/${id}`), {
-                        method: "PATCH",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ hungerBefore: value }),
-                      }),
-                    ),
-                  );
-                }}
-                onAfter={() => {}}
-              />
-            ) : null}
           </div>,
           document.body,
         )
