@@ -500,6 +500,7 @@ export function LeafChestStrip({
 
   return (
     <>
+      <div className="home-chest">
       <button
         id="chest-dock"
         type="button"
@@ -539,9 +540,10 @@ export function LeafChestStrip({
           </>
         ) : null}
       </button>
-      <div className="mt-1 flex flex-wrap items-center gap-3 px-1">
-        <CollectionEntryLink />
-        <HowCountedButton />
+      <div className="home-chest-links">
+        <CollectionEntryLink className="home-chest-link" />
+        <HowCountedButton className="home-chest-link" />
+      </div>
       </div>
       {creditToast ? (
         <p className="leaf-credit-toast" role="status">

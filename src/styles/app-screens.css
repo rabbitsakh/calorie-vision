@@ -562,21 +562,27 @@ select {
 .quick-log-strip__chip {
   justify-content: flex-start;
   text-align: left;
-  height: 44px;
+  height: auto;
+  min-height: 44px;
+  max-width: 100%;
   overflow: hidden;
   border-radius: var(--radius-pill);
   border: 1px solid var(--border-hairline);
   background: var(--card);
   box-shadow: var(--shadow-card);
   color: var(--foreground);
+  white-space: normal;
 }
 
 .quick-log-strip__name {
   min-width: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
   text-align: left;
+  line-height: 1.2;
 }
 
 .quick-log-strip__kcal {

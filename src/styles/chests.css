@@ -68,16 +68,89 @@ html[data-theme="dark"] {
 
 /* --- док на «Сегодня» --- */
 
+.home-chest {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.home-chest-links {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 0 0.15rem;
+}
+
+.home-chest-link {
+  min-height: 1.75rem !important;
+  padding: 0 !important;
+  font-size: 0.75rem !important;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.home-pair .home-chest {
+  height: 100%;
+}
+
 .home-pair .cv-chest-dock.leaf-strip {
   position: relative;
   display: flex;
-  flex-direction: row;
-  align-items: flex-start;
-  gap: 8px;
-  height: 100%;
-  min-height: 0;
-  padding: 8px 10px 10px;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  height: auto;
+  min-height: 9.5rem;
+  margin: 0;
+  padding: 0.75rem;
   overflow: hidden;
+}
+
+.home-pair .cv-chest-dock-art {
+  width: 36px;
+  height: 32px;
+}
+
+.home-pair .leaf-strip-head {
+  align-items: center;
+  min-width: 0;
+  gap: 0.35rem;
+}
+
+.home-pair .leaf-strip-title {
+  min-width: 0;
+  font-size: 0.95rem;
+}
+
+.home-pair .leaf-strip-count {
+  flex-shrink: 0;
+  margin-left: auto;
+  font-size: 0.75rem;
+}
+
+.home-pair .cv-chest-dock .leaf-strip-copy p,
+.home-pair .cv-chest-dock-line {
+  padding-right: 0;
+  -webkit-line-clamp: 3;
+}
+
+.home-pair .cv-chest-open-pill,
+.home-pair .cv-chest-dock-medal {
+  position: static;
+  margin-top: 0.15rem;
+}
+
+.home-pair .cv-chest-dock-medal {
+  width: 22px;
+  height: 22px;
+}
+
+.home-pair .cv-chest-dock.leaf-strip.cv-chest-dock--ready {
+  padding-bottom: 0.75rem;
 }
 
 .cv-chest-dock-art {
@@ -139,11 +212,11 @@ html[data-theme="dark"] {
 .cv-chest-dock--ready.cv-chest-dock--gold { border-color: var(--cv-chest-border-gold); box-shadow: 0 6px 16px rgb(122 74 0 / 18%); }
 
 .home-pair .cv-chest-dock.leaf-strip.cv-chest-dock--ready {
-  padding-bottom: 46px;
+  padding-bottom: 0.75rem;
 }
 
 .home-pair .cv-chest-dock--ready .cv-chest-dock-line {
-  padding-right: 108px;
+  padding-right: 0;
 }
 
 .cv-chest-open-pill {
