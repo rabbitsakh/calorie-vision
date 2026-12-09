@@ -131,7 +131,7 @@ describe("пропуск дня", () => {
       spark("2026-11-21", false, true),
     ]);
     const view = leafView(world, "2026-11-22");
-    assert.equal(view.line, "Вчера зал, позавчера завтрак — остался сегодняшний листок.");
+    assert.equal(view.line, "Вчера зал, позавчера завтрак. Листок на сегодня.");
     assert.equal(copyHasBannedWord(view.line), null);
     assert.equal(copyHasBannedWord(view.sheetHint), null);
     assert.equal(copyHasBannedWord(view.finePrint), null);

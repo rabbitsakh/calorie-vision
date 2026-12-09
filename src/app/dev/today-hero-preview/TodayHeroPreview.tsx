@@ -71,7 +71,7 @@ function chestPreview(kind: string | null): LeafPublic {
   }
   return {
     ...base,
-    line: "Вчера зал, позавчера завтрак — остался сегодняшний листок.",
+    line: "Вчера зал, позавчера завтрак. Листок на сегодня.",
     sheetHint: "Сделаешь и то и другое — в сундуке будет редкая вещь.",
     filled: 2,
     ready: false,

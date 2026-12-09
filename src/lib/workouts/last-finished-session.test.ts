@@ -104,5 +104,5 @@ test("pickRecentFinishedSessions returns up to limit", () => {
   );
   assert.equal(recent.length, 2);
   assert.equal(recent[0]?.id, "a");
-  assert.match(sessionRepeatChoiceLabel(recent[0]!), /10-10/);
+  assert.match(sessionRepeatChoiceLabel(recent[0]!), /10 окт/);
 });

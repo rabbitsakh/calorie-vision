@@ -6,10 +6,13 @@ import { MyPathSection } from "@/components/MyPathSection";
 import { SceneSkeleton } from "@/components/SceneSkeleton";
 import { StreakGlyph } from "@/components/StreakIcon";
 import { ShoppingListPanel } from "@/components/ShoppingListPanel";
-import { StatsBarChart } from "@/components/StatsBarChart";
+import dynamic from "next/dynamic";
 import { WeeklyPlan } from "@/components/WeeklyPlan";
 import { WeeklyReportCard } from "@/components/WeeklyReportCard";
-import { WeightForecastCard } from "@/components/WeightForecastCard";
+const StatsBarChart = dynamic(() => import("@/components/StatsBarChart").then((mod) => mod.StatsBarChart));
+const WeightForecastCard = dynamic(() =>
+  import("@/components/WeightForecastCard").then((mod) => mod.WeightForecastCard),
+);
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useCalmPrefs } from "@/components/use-calm-prefs";
 import { energyAria, energyBand } from "@/lib/energy-display";

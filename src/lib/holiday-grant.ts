@@ -4,7 +4,8 @@
  */
 
 import { Prisma } from "@prisma/client";
-import { readBirthday } from "@/lib/birthday";
+import { readBirthday, readBirthdayChangedOn } from "@/lib/birthday";
+import { toDateKeyTz } from "@/lib/dates";
 import { holidayEarnUpdates } from "@/lib/holiday-outfits";
 import { prisma } from "@/lib/prisma";
 import { mergeWardrobe, parseStoredJson, readWardrobe } from "@/lib/wardrobe-store";
@@ -16,12 +17,15 @@ export async function grantHolidayOutfitsForMealDate(userId: string, mealDate: s
     if (!DATE_KEY.test(mealDate)) return;
     const user = await prisma.user.findUnique({
       where: { id: userId },
-      select: { uiPrefsJson: true },
+      select: { uiPrefsJson: true, timezone: true },
     });
+    const today = toDateKeyTz(new Date(), user?.timezone ?? null);
+    if (mealDate !== today) return;
     const stored = parseStoredJson(user?.uiPrefsJson ?? null);
     const preview = holidayEarnUpdates({
       today: mealDate,
       birthday: readBirthday(stored),
+      birthdayChangedOn: readBirthdayChangedOn(stored),
       hasMealOnDate: true,
       earned: readWardrobe(stored).earned,
     });
@@ -37,6 +41,7 @@ export async function grantHolidayOutfitsForMealDate(userId: string, mealDate: s
       const updates = holidayEarnUpdates({
         today: mealDate,
         birthday: readBirthday(fresh),
+        birthdayChangedOn: readBirthdayChangedOn(fresh),
         hasMealOnDate: true,
         earned: current.earned,
       });

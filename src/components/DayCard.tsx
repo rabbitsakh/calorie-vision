@@ -167,9 +167,11 @@ export function DayCard({ selectedDate, today, facts, action }: Props) {
             </span>
             <span className="day-card__unit">{quiet ? "" : "ккал"}</span>
           </p>
-          <p className="day-card__accent" data-variant={copy.variant}>
-            {waiting ? "Считаем день" : quiet ? "число — по тапу" : copy.accent}
-          </p>
+          {waiting || quiet || copy.accent ? (
+            <p className="day-card__accent" data-variant={copy.variant}>
+              {waiting ? "Считаем день" : quiet ? "число — по тапу" : copy.accent}
+            </p>
+          ) : null}
         </div>
       </div>
       <div className="day-card__macros">

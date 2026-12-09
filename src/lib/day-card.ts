@@ -54,9 +54,9 @@ export function buildDayCardCopy(input: {
   const goal = input.calorieTarget != null && input.calorieTarget > 0 ? Math.round(input.calorieTarget) : null;
   let accent = "Итог";
   if (variant === "today") {
+    // Число «осталось» уже в кольце. Здесь только случай без нормы.
     if (goal == null) accent = "Осталось — укажите вес";
-    else if (eaten <= goal) accent = `Осталось ${formatKcalCount(goal - eaten)} ккал`;
-    else accent = `Сверх цели на ${formatKcalCount(eaten - goal)} ккал`;
+    else accent = "";
   } else if (variant === "ahead") {
     accent = "Впереди";
   }

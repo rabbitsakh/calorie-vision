@@ -201,6 +201,16 @@ describe("wardrobe-eligibility", () => {
       holidayEarnUpdates({
         today: "2026-03-08",
         birthday: "03-08",
+        birthdayChangedOn: "2026-03-08",
+        hasMealOnDate: true,
+        earned,
+      }),
+      {},
+    );
+    assert.deepEqual(
+      holidayEarnUpdates({
+        today: "2026-03-08",
+        birthday: "03-08",
         hasMealOnDate: true,
         earned: { ...earned, birthday: "2026-03-08" },
       }),

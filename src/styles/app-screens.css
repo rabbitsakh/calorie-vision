@@ -74,6 +74,20 @@ select {
   color: var(--accent-ink);
 }
 
+.app-chrome__brand-name {
+  display: inline;
+}
+
+@media (max-width: 420px) {
+  .app-chrome__brand-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+}
+
 .app-chrome__wordmark-sub {
   display: block;
   margin-top: 0.1rem;

@@ -40,7 +40,9 @@ test("validates YYYY-MM-DD date keys", () => {
 });
 
 test("formats stored date keys as Russian words", () => {
-  assert.equal(formatDateWords("2026-09-01"), "1 сентября 2026 г.");
+  const now = new Date(2026, 11, 8);
+  assert.equal(formatDateWords("2026-09-01", now), "1 сентября");
+  assert.equal(formatDateWords("2025-09-01", now), "1 сентября 2025 г.");
 });
 
 test("короткая дата без года и с сегодня/вчера", () => {

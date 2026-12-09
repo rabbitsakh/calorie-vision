@@ -259,7 +259,7 @@ export default function LoginForm() {
                 {ready.yandex ? (
                   <button
                     type="button"
-                    className="flex min-h-12 w-full items-center justify-center gap-3 rounded-xl bg-[#FC3F1D] px-4 py-3 font-medium text-white transition hover:bg-[#e53718]"
+                    className="flex min-h-12 w-full items-center justify-center gap-3 rounded-xl bg-[#9d220e] px-4 py-3 font-medium text-white transition hover:bg-[#861c0c]"
                     disabled={loading}
                     onClick={() => handleOauthLogin("yandex")}
                   >
@@ -327,7 +327,7 @@ export default function LoginForm() {
                 {hasSocial ? (
                   <button
                     type="button"
-                    className="text-sm font-semibold text-[var(--accent-ink)] hover:underline"
+                    className="inline-flex min-h-11 items-center text-sm font-semibold text-[var(--accent-ink)] hover:underline"
                     onClick={() => setShowEmail((value) => !value)}
                   >
                     {showEmail ? "Скрыть вход по email" : "Войти по email"}

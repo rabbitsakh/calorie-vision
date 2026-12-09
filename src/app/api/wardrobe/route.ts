@@ -4,7 +4,7 @@ import { requireSession } from "@/lib/auth-session";
 import { baseItems } from "@/lib/collection-sets";
 import { sessionQualifiesForGymReward } from "@/lib/gym-rewards";
 import { growthPoints, stageRank, shownGrowthStage } from "@/lib/mascot-growth";
-import { readBirthday } from "@/lib/birthday";
+import { readBirthday, readBirthdayChangedOn } from "@/lib/birthday";
 import { holidayEarnUpdates, holidayIdsForDate } from "@/lib/holiday-outfits";
 import { OUTFIT_DEFS, outfitSeenKey } from "@/lib/mascot-outfits";
 import { parseSceneChoice } from "@/lib/mascot-scenes";
@@ -136,7 +136,7 @@ async function countBarcodeMeals(userId: string): Promise<number> {
   });
 }
 
-async function loadView(userId: string, now = new Date()): Promise<WardrobeView> {
+async function loadView(userId: string, now = new Date(), persist = false): Promise<WardrobeView> {
   const badgeKeys = OUTFIT_DEFS.flatMap((def) => (def.rule.kind === "badge" ? [def.rule.badgeKey] : []));
   const sakhalinKeys = baseItems("sakhalin").map((item) => item.key);
   const seenKeys = [
@@ -210,6 +210,7 @@ async function loadView(userId: string, now = new Date()): Promise<WardrobeView>
     ...holidayEarnUpdates({
       today,
       birthday,
+      birthdayChangedOn: readBirthdayChangedOn(user?.uiPrefsJson),
       hasMealOnDate: Boolean(mealToday),
       earned: prefs.earned,
     }),
@@ -222,7 +223,7 @@ async function loadView(userId: string, now = new Date()): Promise<WardrobeView>
     prefs.growthStage,
   );
   const stageUp = stageRank(shown) > stageRank(prefs.growthStage);
-  if (Object.keys(earn).length > 0 || stageUp) {
+  if (persist && (Object.keys(earn).length > 0 || stageUp)) {
     prefs = await writePrefs(userId, (current) => ({
       ...current,
       earned: { ...current.earned, ...earn },
@@ -293,7 +294,7 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ error: "Не понял, какую сцену поставить" }, { status: 400 });
     }
 
-    const view = await loadView(session.user.id);
+    const view = await loadView(session.user.id, new Date(), true);
     if (equipped && !canEquip(view, equipped)) {
       return NextResponse.json({ error: "Этот наряд ещё не получен" }, { status: 403 });
     }
@@ -319,11 +320,14 @@ export async function POST(request: NextRequest) {
     const { session, response } = await requireSession();
     if (response) return response;
 
-    let body: { seen?: unknown; secret?: unknown };
+    let body: { seen?: unknown; secret?: unknown; claim?: unknown };
     try {
-      body = (await request.json()) as { seen?: unknown; secret?: unknown };
+      body = (await request.json()) as { seen?: unknown; secret?: unknown; claim?: unknown };
     } catch {
       return NextResponse.json({ error: "Не понял запрос" }, { status: 400 });
+    }
+    if (body.claim === true) {
+      return NextResponse.json(await loadView(session.user.id, new Date(), true));
     }
 
     if (body.secret != null) {

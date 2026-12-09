@@ -15,7 +15,17 @@ const buildCpus = Number.parseInt(process.env.NEXT_BUILD_CPUS ?? "2", 10);
 /** Build into a side dir (deploy zero-downtime), then atomically swap onto `.next`. */
 const distDir = process.env.NEXT_DIST_DIR?.trim() || ".next";
 
+/**
+ * Превью /dev и /e2e не входят в боевую сборку.
+ * Смоук Playwright собирает прод-сервер и открывает эти страницы — ему нужен флаг.
+ */
+const includeDevPages =
+  process.env.CV_INCLUDE_PREVIEW_PAGES === "1" || process.env.NODE_ENV !== "production";
+
 const nextConfig = {
+  pageExtensions: includeDevPages
+    ? ["tsx", "ts", "jsx", "js", "dev.tsx", "dev.ts"]
+    : ["tsx", "ts", "jsx", "js"],
   // Метаданные в начальном <head>, а не потоком в body (динамическая главная).
   htmlLimitedBots: /.*/,
   ...(basePath ? { basePath } : {}),

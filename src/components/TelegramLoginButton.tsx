@@ -70,7 +70,7 @@ export function TelegramLoginButton({
   return (
     <button
       type="button"
-      className="flex w-full items-center justify-center gap-3 rounded-xl bg-[#229ED9] px-4 py-3 font-medium text-white transition hover:bg-[#1b8fc7] disabled:cursor-not-allowed disabled:opacity-60"
+      className="flex min-h-12 w-full items-center justify-center gap-3 rounded-xl bg-[#0b5f86] px-4 py-3 font-medium text-white transition hover:bg-[#094f70] disabled:cursor-not-allowed disabled:opacity-60"
       disabled={disabled || !botId}
       onClick={() => void handleClick()}
       aria-label={`Продолжить с Telegram (@${botUsername.replace(/^@/, "")})`}

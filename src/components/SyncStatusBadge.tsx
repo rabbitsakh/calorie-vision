@@ -1,5 +1,6 @@
 "use client";
 
+import { useSession } from "next-auth/react";
 import { useEffect, useState } from "react";
 import { openOfflineQueueSheet } from "@/lib/outbox/sheet-signal";
 import { currentSyncStatus } from "@/lib/outbox/snapshot";
@@ -42,13 +43,21 @@ export function SyncStatusBadgeView({
 }
 
 export function SyncStatusBadge() {
+  const { status: sessionStatus } = useSession();
   const [status, setStatus] = useState<SyncStatus>({ kind: "saved" });
+  const [seenWork, setSeenWork] = useState(false);
 
   useEffect(() => {
-    const pull = () => setStatus(currentSyncStatus());
+    const pull = () => {
+      const next = currentSyncStatus();
+      if (next.kind !== "saved") setSeenWork(true);
+      setStatus(next);
+    };
     pull();
     return subscribeOutbox(pull);
   }, []);
 
+  // Гость без очереди не видит «Сохранено». У вошедшего пустая очередь — это и есть «сохранено».
+  if (sessionStatus !== "authenticated" && status.kind === "saved" && !seenWork) return null;
   return <SyncStatusBadgeView status={status} onClick={openOfflineQueueSheet} />;
 }

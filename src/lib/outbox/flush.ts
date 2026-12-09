@@ -4,6 +4,7 @@
  */
 
 import { isLikelyOfflineError } from "@/lib/connectivity";
+import { markOutboxSessionExpired } from "@/lib/outbox/session-expired";
 import { notifyChestQueueRefresh } from "@/lib/chest-queue-refresh";
 import {
   clearOfflineQueueFlushError,
@@ -192,6 +193,11 @@ function succeed(id: string, remove: () => void, result: OutboxFlushResult): Sen
 }
 
 function failHttp(id: string, status: number, error: string): SendOutcome {
+  if (status === 401) {
+    noteOutboxNetwork(id, "Сессия истекла");
+    markOutboxSessionExpired();
+    return "stop";
+  }
   noteOutboxHttp(id, status, error);
   if (status >= 500 || status === 408 || status === 429) return "stop";
   markOfflineQueueFlushError(id);

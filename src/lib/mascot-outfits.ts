@@ -188,7 +188,7 @@ const HOLIDAY_COPY: Record<HolidayOutfitId, { title: string; hint: string; actio
   birthday: {
     title: "День рождения",
     hint: "Укажите день рождения в профиле и запишите еду в этот день",
-    actionHref: "/profile",
+    actionHref: "/profile#birthday",
   },
 };
 

@@ -22,6 +22,13 @@ export function readBirthday(json: unknown): string | null {
   return parseBirthday((json as { birthday?: unknown }).birthday);
 }
 
+/** Дата смены дня рождения (YYYY-MM-DD). В этот день праздничная вещь не выдаётся. */
+export function readBirthdayChangedOn(json: unknown): string | null {
+  if (!json || typeof json !== "object" || Array.isArray(json)) return null;
+  const value = (json as { birthdayChangedOn?: unknown }).birthdayChangedOn;
+  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null;
+}
+
 /** null стирает ключ. Остальные поля JSON, включая гардероб, остаются. */
 export function mergeBirthday(json: unknown, birthday: string | null): Record<string, unknown> {
   const base =

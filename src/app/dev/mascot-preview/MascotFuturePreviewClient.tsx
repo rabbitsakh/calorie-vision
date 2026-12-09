@@ -18,7 +18,6 @@ import { OUTFIT_DEFS } from "@/lib/mascot-outfits";
 import {
   MASCOT_SKINS,
   MASCOT_SKIN_IDS,
-  mascotRivUrl,
   parseMascotLookId,
   resolveMascotSkin,
   type MascotLookId,
@@ -80,13 +79,7 @@ export default function MascotFuturePreviewPage() {
 
   useEffect(() => {
     let cancelled = false;
-    void Promise.all(
-      MASCOT_SKIN_IDS.map((id) =>
-        fetch(mascotRivUrl(id), { method: "HEAD" })
-          .then((res) => res.ok)
-          .catch(() => false),
-      ),
-    ).then((flags) => {
+    void Promise.resolve(MASCOT_SKIN_IDS.map(() => false)).then((flags) => {
       if (!cancelled) setRivePresent(flags.some(Boolean));
     });
     return () => {

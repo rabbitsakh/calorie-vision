@@ -20,8 +20,11 @@ test("утро до 11 показывает вес, воду и план", () =>
   assert.equal(state.workout, true);
 });
 
-test("с 11:00, после крестика и при срочном баннере карточки нет", () => {
+test("с 11:00, после полуночи, после крестика и при срочном баннере карточки нет", () => {
   assert.equal(morningCardState({ ...open, hour: 11 }).show, false);
+  assert.equal(morningCardState({ ...open, hour: 0 }).show, false);
+  assert.equal(morningCardState({ ...open, hour: 4 }).show, false);
+  assert.equal(morningCardState({ ...open, hour: 5 }).show, true);
   assert.equal(morningCardState({ ...open, hour: 10 }).show, true);
   assert.equal(morningCardState({ ...open, dismissed: true }).show, false);
   assert.equal(morningCardState({ ...open, urgent: true }).show, false);
