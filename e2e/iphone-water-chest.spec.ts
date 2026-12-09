@@ -113,7 +113,11 @@ test.describe("iPhone WebKit", () => {
     const skip = ceremony.getByRole("button", { name: "Хватит, покажи подарок" });
     const claim = ceremony.getByRole("button", { name: "Забрать" });
     // При reduced motion карточка появляется сама, кнопка «Хватит» уже скрыта.
-    if (await skip.isVisible()) await skip.click();
+    // Пока сцена играет, кнопка едет и Playwright не считает её стабильной:
+    // обычный click ждёт до конца теста. force открывает карточку сразу.
+    if (await skip.isVisible()) {
+      await skip.click({ force: true, timeout: 5_000 }).catch(() => undefined);
+    }
     await expect(claim).toBeVisible();
     await expect(ceremony.locator("h2")).not.toBeEmpty();
     await ceremony.getByRole("button", { name: "Забрать" }).click();
