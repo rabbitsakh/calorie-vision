@@ -137,6 +137,25 @@ test("снимки состояний: перебор, пустой день, в
 
 test("таб-бар не перекрывает значок синхронизации", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      "cv-outbox-v1",
+      JSON.stringify([
+        {
+          id: "e2e-pending",
+          queue: "water",
+          createdAt: "2026-12-01T00:00:00.000Z",
+          clientRequestId: "e2e-water",
+          dependsOn: null,
+          attempts: 0,
+          lastError: "ждёт",
+          nextAttemptAt: null,
+          terminal: true,
+          item: { ml: 200 },
+        },
+      ]),
+    );
+  });
   await page.goto("/collection/");
   const badge = page.locator("[data-sync-status]");
   await expect(badge).toBeVisible();

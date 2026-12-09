@@ -140,6 +140,7 @@ jobs:
           CV_TEST_DATABASE_URL: mysql://calorie:calorie_test@127.0.0.1:3306/calorie_vision_test
           DATABASE_URL: mysql://calorie:calorie_test@127.0.0.1:3306/calorie_vision_test
           NEXTAUTH_URL: http://127.0.0.1:3000
+          CV_INCLUDE_PREVIEW_PAGES: "1"
           FUNNEL_ANALYTICS: "off"
           SKIP_ENV_VALIDATION: "1"
           PLAYWRIGHT_BASE_URL: http://127.0.0.1:3000
