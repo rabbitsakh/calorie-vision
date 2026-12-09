@@ -1,4 +1,5 @@
 "use client";
+import { friendlyError } from "@/lib/read-api-json";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -518,7 +519,7 @@ export function WorkoutsView({
         setSessions(locals);
         setError(null);
       } else {
-        setError(err instanceof Error ? err.message : "Ошибка загрузки");
+        setError(friendlyError(err, "Ошибка загрузки"));
       }
     } finally {
       setLoading(false);
@@ -807,7 +808,7 @@ export function WorkoutsView({
           quietGymNudgeForToday(data.session.clockStatus !== "finished");
         }
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Ошибка загрузки");
+        setError(friendlyError(err, "Ошибка загрузки"));
         setActiveId(null);
         if (readWorkoutResumeId(browserResumeStorage()) === id) {
           writeWorkoutResumeId(browserResumeStorage(), null);
@@ -1110,7 +1111,7 @@ export function WorkoutsView({
       notifyWorkoutDayChanged(data.session.date);
       void loadList();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось сохранить время");
+      setError(friendlyError(err, "Не удалось сохранить время"));
     }
   };
 
@@ -1266,7 +1267,7 @@ export function WorkoutsView({
         setError("Итог сохранён на устройстве — отправим при связи");
         return;
       }
-      setError(err instanceof Error ? err.message : "Не удалось обновить таймер");
+      setError(friendlyError(err, "Не удалось обновить таймер"));
     }
   };
 
@@ -1375,7 +1376,7 @@ export function WorkoutsView({
         setError("Тренировка создана на устройстве — отправим при связи");
         return;
       }
-      setError(err instanceof Error ? err.message : "Не удалось создать");
+      setError(friendlyError(err, "Не удалось создать"));
     } finally {
       setBusy(false);
     }
@@ -1395,7 +1396,7 @@ export function WorkoutsView({
       await loadList();
       await openSession(data.session.id, { applyLever: true });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось повторить");
+      setError(friendlyError(err, "Не удалось повторить"));
     } finally {
       setBusy(false);
     }
@@ -1437,7 +1438,7 @@ export function WorkoutsView({
         setError("Шаблон запущен на устройстве — отправим при связи");
         return;
       }
-      setError(err instanceof Error ? err.message : "Не удалось начать шаблон");
+      setError(friendlyError(err, "Не удалось начать шаблон"));
     } finally {
       setBusy(false);
     }
@@ -1459,7 +1460,7 @@ export function WorkoutsView({
       setHubTab("programs");
       setEditingRoutineId(data.routine.id);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось сохранить шаблон");
+      setError(friendlyError(err, "Не удалось сохранить шаблон"));
     } finally {
       setBusy(false);
     }
@@ -1476,7 +1477,7 @@ export function WorkoutsView({
       );
       await loadRoutines();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось удалить");
+      setError(friendlyError(err, "Не удалось удалить"));
     }
   };
 
@@ -1664,7 +1665,7 @@ export function WorkoutsView({
           setError("Упражнение на устройстве — отправим при связи");
           return;
         }
-        setError(err instanceof Error ? err.message : "Не удалось добавить упражнение");
+        setError(friendlyError(err, "Не удалось добавить упражнение"));
       }
     } finally {
       setBusy(false);
@@ -1723,7 +1724,7 @@ export function WorkoutsView({
       if (lastSession) await refreshDetail(lastSession);
       else await openSession(detail.id);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось разобрать текст");
+      setError(friendlyError(err, "Не удалось разобрать текст"));
     } finally {
       setBusy(false);
     }
@@ -1991,7 +1992,7 @@ export function WorkoutsView({
         queueSetLocally();
         return true;
       }
-      const message = err instanceof Error ? err.message : "Не удалось добавить подход";
+      const message = friendlyError(err, "Не удалось добавить подход");
       setDraftErrors((prev) => ({ ...prev, [exerciseId]: message }));
       setError(message);
       return false;
@@ -2028,7 +2029,7 @@ export function WorkoutsView({
       await refreshDetail(data.session);
       return true;
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось сохранить подход");
+      setError(friendlyError(err, "Не удалось сохранить подход"));
       return false;
     }
   };
@@ -2242,7 +2243,7 @@ export function WorkoutsView({
       if (session) await refreshDetail(session);
       if (mode === "circuit") setCircuitRound(1);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось сменить режим");
+      setError(friendlyError(err, "Не удалось сменить режим"));
     }
   };
 
@@ -2275,7 +2276,7 @@ export function WorkoutsView({
       );
       await refreshDetail(data.session);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось связать суперсет");
+      setError(friendlyError(err, "Не удалось связать суперсет"));
     }
   };
 
@@ -2291,7 +2292,7 @@ export function WorkoutsView({
       );
       await refreshDetail(data.session);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось снять суперсет");
+      setError(friendlyError(err, "Не удалось снять суперсет"));
     }
   };
 
@@ -2307,7 +2308,7 @@ export function WorkoutsView({
       );
       await refreshDetail(data.session);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось переместить");
+      setError(friendlyError(err, "Не удалось переместить"));
     }
   };
 
@@ -2323,7 +2324,7 @@ export function WorkoutsView({
       );
       await refreshDetail(data.session);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось сохранить заметку");
+      setError(friendlyError(err, "Не удалось сохранить заметку"));
     }
   };
 
@@ -2345,7 +2346,7 @@ export function WorkoutsView({
       setProgress(data.progress);
       setCompare(data.compare ?? null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось сохранить заметку");
+      setError(friendlyError(err, "Не удалось сохранить заметку"));
     }
   };
 
@@ -2382,7 +2383,7 @@ export function WorkoutsView({
       notifyWorkoutDayChanged(data.session.date);
       void loadList();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось сменить дату");
+      setError(friendlyError(err, "Не удалось сменить дату"));
     }
   };
 
@@ -2443,7 +2444,7 @@ export function WorkoutsView({
         },
       }));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось загрузить историю");
+      setError(friendlyError(err, "Не удалось загрузить историю"));
     }
   };
 
@@ -2499,7 +2500,7 @@ export function WorkoutsView({
       setDeletedSets((prev) => [...prev, notice]);
     } catch (err) {
       setDetail(previous);
-      setError(err instanceof Error ? err.message : "Не удалось удалить подход");
+      setError(friendlyError(err, "Не удалось удалить подход"));
     }
   };
 
@@ -2520,7 +2521,7 @@ export function WorkoutsView({
       );
       await refreshDetail(data.session);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось переместить подход");
+      setError(friendlyError(err, "Не удалось переместить подход"));
     }
   };
 
@@ -2565,7 +2566,7 @@ export function WorkoutsView({
       await refreshDetail(data.session);
     } catch (err) {
       setDeletedSets((prev) => [...prev, notice]);
-      setError(err instanceof Error ? err.message : "Не удалось вернуть подход");
+      setError(friendlyError(err, "Не удалось вернуть подход"));
     }
   };
 
@@ -2593,7 +2594,7 @@ export function WorkoutsView({
       });
       await refreshDetail(data.session);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось удалить упражнение");
+      setError(friendlyError(err, "Не удалось удалить упражнение"));
     }
   };
 
@@ -2623,7 +2624,7 @@ export function WorkoutsView({
       clearRest();
       await loadList();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось удалить");
+      setError(friendlyError(err, "Не удалось удалить"));
     }
   };
 

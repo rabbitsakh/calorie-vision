@@ -172,6 +172,7 @@ function TabLink({
   return (
     <Link
       href={href}
+      prefetch={false}
       className={`mobile-tab-bar__link${active ? " mobile-tab-bar__link--active" : ""}`}
       aria-label={
         showQueueBadge

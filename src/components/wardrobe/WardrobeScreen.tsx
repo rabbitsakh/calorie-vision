@@ -404,6 +404,8 @@ export function WardrobeScreen({ mode, view, onEquip, onScene, onSeen }: Wardrob
                     alt=""
                     width={104}
                     height={104}
+                    loading="lazy"
+                    decoding="async"
                   />
                 ) : (
                   <span className="cv-secret-mark" aria-hidden>

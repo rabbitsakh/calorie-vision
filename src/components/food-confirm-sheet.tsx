@@ -42,7 +42,7 @@ import {
   scaleRecognitionToPortion,
   scaleRecognitionToDisplayPortion,
 } from "@/lib/recognition-nutrition";
-import { humanizeClientFetchError, readApiJson } from "@/lib/read-api-json";
+import { friendlyError, humanizeClientFetchError, readApiJson } from "@/lib/read-api-json";
 import {
   trackFirstMealSaveGoal,
   trackMealSavedGoal,
@@ -910,7 +910,7 @@ export function FoodConfirmSheet({
       });
     } catch (err) {
       persistClosedRef.current = false;
-      const message = err instanceof Error ? err.message : "Не удалось сохранить";
+      const message = friendlyError(err, "Не удалось сохранить");
       setError(message);
       if (autoCommitRef.current) setAutoHold(false);
       announce(saveErrorMessage(message));

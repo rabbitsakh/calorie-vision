@@ -1,4 +1,5 @@
 "use client";
+import { friendlyError } from "@/lib/read-api-json";
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -149,7 +150,7 @@ export function QuickLogSheet({ text, date, onClose }: Props) {
       triggerHaptic();
       setPhase({ kind: "saved", kcal: totals.kcal });
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Не удалось записать";
+      const message = friendlyError(err, "Не удалось записать");
       announce(saveErrorMessage(message));
       setPhase({ kind: "error", message });
     } finally {

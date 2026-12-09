@@ -53,9 +53,8 @@ function TelegramCallbackInner() {
     const authDate = data.auth_date?.trim();
 
     if (!id || !hash || !authDate) {
-      setError(
-        "Telegram не вернул данные входа. Если ошибка повторяется: добавьте в BotFather Login Widget callback https://calorievision.ru/api/auth/telegram/callback и TELEGRAM_CLIENT_SECRET, либо /setdomain → calorievision.ru.",
-      );
+      console.error("Telegram login: callback без id, hash или auth_date");
+      setError("Не получилось войти через Telegram. Попробуйте ещё раз или войдите по email.");
       return;
     }
 
@@ -99,7 +98,7 @@ function TelegramCallbackInner() {
         </div>
         {error ? (
           <>
-            <p className="mt-4 text-sm text-red-600">{error}</p>
+            <p className="mt-4 break-all text-sm text-red-600">{error}</p>
             <a href={withBasePath("/login")} className="btn btn-primary mt-6 inline-flex">
               Вернуться ко входу
             </a>

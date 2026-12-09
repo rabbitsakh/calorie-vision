@@ -1,4 +1,5 @@
 "use client";
+import { friendlyError } from "@/lib/read-api-json";
 
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
@@ -156,7 +157,7 @@ export function WeightQuickSheet() {
           queueOffline(dateKey, weightKg, measuredAt);
         }
       } else {
-        setError(err instanceof Error ? err.message : "Ошибка сохранения");
+        setError(friendlyError(err, "Ошибка сохранения"));
       }
     } finally {
       setSaving(false);
@@ -183,7 +184,7 @@ export function WeightQuickSheet() {
       if (isLikelyOfflineError(err)) {
         queueOffline(dateKey, nextKg, measuredAt, { confirmReplace: true });
       } else {
-        setError(err instanceof Error ? err.message : "Ошибка сохранения");
+        setError(friendlyError(err, "Ошибка сохранения"));
       }
     } finally {
       setSaving(false);

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { Prisma } from "@prisma/client";
 import { requireSession } from "@/lib/auth-session";
 import { prisma } from "@/lib/prisma";
+import { updateUserUiPrefs } from "@/lib/ui-prefs-lock";
 import { toDateKeyTz } from "@/lib/dates";
 import {
   finishStreakPause,
@@ -50,19 +50,20 @@ export async function POST(request: NextRequest) {
     };
     const user = await prisma.user.findUnique({
       where: { id: session.user.id },
-      select: { timezone: true, uiPrefsJson: true },
+      select: { timezone: true },
     });
     const today = todayFor(user?.timezone ?? null);
-    const existing = readStreakPauses(user?.uiPrefsJson);
-    let pauses = existing;
+    if (body.action !== "end" && body.action !== "start") {
+      return NextResponse.json({ error: "Нужно действие: начать или завершить" }, { status: 400 });
+    }
 
-    if (body.action === "end") {
-      const finished = finishStreakPause(existing, today);
-      if (!finished.ok) {
-        return NextResponse.json({ error: finished.error }, { status: 400 });
+    const patch = await updateUserUiPrefs(session.user.id, (current) => {
+      const existing = readStreakPauses(current);
+      if (body.action === "end") {
+        const finished = finishStreakPause(existing, today);
+        if (!finished.ok) return { error: finished.error, status: 400 };
+        return { next: mergeUiPrefs(current, { streakPauses: finished.pauses }) };
       }
-      pauses = finished.pauses;
-    } else if (body.action === "start") {
       const planned = planStreakPause({
         existing,
         start: typeof body.start === "string" ? body.start : "",
@@ -71,19 +72,13 @@ export async function POST(request: NextRequest) {
         today,
         createdAt: new Date().toISOString(),
       });
-      if (!planned.ok) {
-        return NextResponse.json({ error: planned.error }, { status: 400 });
-      }
-      pauses = [...existing, planned.pause];
-    } else {
-      return NextResponse.json({ error: "Нужно действие: начать или завершить" }, { status: 400 });
-    }
-
-    const next = mergeUiPrefs(user?.uiPrefsJson, { streakPauses: pauses });
-    await prisma.user.update({
-      where: { id: session.user.id },
-      data: { uiPrefsJson: next as Prisma.InputJsonValue },
+      if (!planned.ok) return { error: planned.error, status: 400 };
+      return { next: mergeUiPrefs(current, { streakPauses: [...existing, planned.pause] }) };
     });
+    if ("error" in patch) {
+      return NextResponse.json({ error: patch.error }, { status: patch.status });
+    }
+    const pauses = readStreakPauses(patch.next);
     return NextResponse.json({
       today,
       pauses,

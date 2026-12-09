@@ -1,4 +1,5 @@
 "use client";
+import { friendlyError } from "@/lib/read-api-json";
 
 import { useEffect, useState } from "react";
 import { getImageUrl, withBasePath } from "@/lib/paths";
@@ -61,7 +62,7 @@ export function MealPhotoPicker({
         setError("Ничего не нашли — попробуйте короче или иначе");
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Ошибка поиска");
+      setError(friendlyError(err, "Ошибка поиска"));
       setCandidates([]);
     } finally {
       setLoading(false);
@@ -89,7 +90,7 @@ export function MealPhotoPicker({
       onApplied(data.imagePath ?? null);
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось сохранить");
+      setError(friendlyError(err, "Не удалось сохранить"));
     } finally {
       setApplying(null);
     }
@@ -111,7 +112,7 @@ export function MealPhotoPicker({
       onApplied(null);
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось удалить");
+      setError(friendlyError(err, "Не удалось удалить"));
     } finally {
       setApplying(null);
     }

@@ -1,4 +1,5 @@
 "use client";
+import { friendlyError } from "@/lib/read-api-json";
 
 import { useSession } from "next-auth/react";
 import Link from "next/link";
@@ -676,7 +677,7 @@ function ActionCard({
       }
       return "ok";
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Ошибка";
+      const msg = friendlyError(err, "Ошибка");
       setCardNote({ tone: "err", text: msg });
       onFlash(msg);
       return "err";
@@ -1396,7 +1397,7 @@ export function AssistantChat() {
         if (result.ok) void refreshSnapshot(date);
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Ошибка");
+      setError(friendlyError(e, "Ошибка"));
     } finally {
       setBusy(false);
     }
@@ -1430,7 +1431,7 @@ export function AssistantChat() {
       void refreshSnapshot(date);
     } catch (err) {
       setUndoStack((prev) => pushUndoStack(prev, popped));
-      setError(err instanceof Error ? err.message : "Ошибка отмены");
+      setError(friendlyError(err, "Ошибка отмены"));
     } finally {
       setBusy(false);
     }
@@ -1509,7 +1510,7 @@ export function AssistantChat() {
         imageMime = encoded.mime;
       } catch (err) {
         setStatus(null);
-        setError(err instanceof Error ? err.message : "Фото не прочиталось");
+        setError(friendlyError(err, "Фото не прочиталось"));
         return;
       }
     }
@@ -1707,7 +1708,7 @@ export function AssistantChat() {
       }
       void refreshSnapshot(date);
     } catch (err) {
-      setError(friendlyAssistantError(err instanceof Error ? err.message : "Ошибка"));
+      setError(friendlyAssistantError(friendlyError(err, "Ошибка")));
       // Drop empty assistant shells (even with tools) so next send stays valid.
       setTurns((prev) => {
         const next = prev.filter((t) => {

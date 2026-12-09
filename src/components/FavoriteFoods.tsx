@@ -1,4 +1,5 @@
 "use client";
+import { friendlyError } from "@/lib/read-api-json";
 
 import { useCallback, useEffect, useState } from "react";
 import { AllergenHint } from "@/components/AllergenHint";
@@ -380,7 +381,7 @@ export function FavoriteFoods({
       );
       await load();
     } catch (err) {
-      setCsvStatus(err instanceof Error ? err.message : "Ошибка импорта");
+      setCsvStatus(friendlyError(err, "Ошибка импорта"));
     }
   }
 

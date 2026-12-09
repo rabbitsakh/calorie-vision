@@ -154,13 +154,15 @@ test("sw.js не забирает открытую вкладку и чисти�
   assert.equal(skipCalls.length, 1);
   const skipAt = swSource.indexOf("skipWaiting(");
   assert.match(swSource.slice(Math.max(0, skipAt - 180), skipAt), new RegExp(SW_SKIP_WAITING_TYPE));
-  assert.match(swSource, /cv-shell-v12/);
-  assert.match(swSource, /cv-static-v12/);
-  assert.equal(swSource.includes("cv-static-v11"), false);
+  assert.match(swSource, /cv-shell-v13/);
+  assert.match(swSource, /cv-static-v13/);
+  assert.equal(swSource.includes("cv-static-v12"), false);
   assert.match(swSource, new RegExp(`STATIC_CACHE_LIMIT = ${STATIC_CACHE_LIMIT}`));
   assert.match(swSource, new RegExp(`SHELL_CACHE_LIMIT = ${SHELL_CACHE_LIMIT}`));
   assert.match(swSource, /function trimCache/);
   assert.match(swSource, /\/ration"/);
+  assert.match(swSource, /\/wardrobe"/);
+  assert.match(swSource, /brand-mark\.webp/);
   assert.match(swSource, /\/collection"/);
   assert.match(swSource, /addEventListener\("push"/);
   assert.match(swSource, /addEventListener\("notificationclick"/);

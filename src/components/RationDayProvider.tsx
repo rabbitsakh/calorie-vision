@@ -1,4 +1,5 @@
 "use client";
+import { friendlyError } from "@/lib/read-api-json";
 
 import {
   createContext,
@@ -179,7 +180,7 @@ export function RationDayProvider({ date, today, children, onReady }: RationDayP
           setError(null);
           markReady();
         } else if (!quiet) {
-          setError(err instanceof Error ? err.message : "Ошибка загрузки");
+          setError(friendlyError(err, "Ошибка загрузки"));
         }
       } finally {
         if (gen === fetchGenRef.current && !quiet) {

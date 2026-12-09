@@ -3,14 +3,13 @@
 import { useEffect, useMemo, useState, type ComponentType } from "react";
 import { MascotArt } from "@/components/MascotArt";
 import type { MascotRiveProps } from "@/components/MascotRive";
-import { shouldUseMascotArt } from "@/lib/mascot-art";
+import { displayedAutoSkin, shouldUseMascotArt } from "@/lib/mascot-art";
 import { prefersReducedMascotMotion } from "@/lib/mascot-liveness";
 import { useMascotSkinOverrides } from "@/lib/mascot-skin-context";
 import {
   isIllustratedOutfitId,
   mascotRivUrl,
   resolveMascotRendererMode,
-  resolveMascotSkin,
   shouldUseMascotRive,
   type MascotLookId,
   type MascotRendererMode,
@@ -29,7 +28,7 @@ export type MascotRendererProps = Omit<MascotBaseProps, "skin"> & {
  */
 export function MascotRenderer({ skin, renderer, ...props }: MascotRendererProps) {
   const { skinOverride, rendererOverride } = useMascotSkinOverrides();
-  const resolvedSkin = skin ?? skinOverride ?? resolveMascotSkin();
+  const resolvedSkin = skin ?? skinOverride ?? displayedAutoSkin();
   const outfit = isIllustratedOutfitId(resolvedSkin);
   const mode = renderer ?? rendererOverride ?? resolveMascotRendererMode();
   const reducedMotion = prefersReducedMascotMotion();

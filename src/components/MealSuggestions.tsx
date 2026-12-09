@@ -1,4 +1,5 @@
 "use client";
+import { friendlyError } from "@/lib/read-api-json";
 
 import { useEffect, useState } from "react";
 import { AllergenHint } from "@/components/AllergenHint";
@@ -161,7 +162,7 @@ export function MealSuggestions({
       trackMealSavedGoal();
       onSaved?.();
     } catch (err) {
-      setAddError(err instanceof Error ? err.message : "Не удалось добавить");
+      setAddError(friendlyError(err, "Не удалось добавить"));
     } finally {
       setAddingIndex(null);
     }

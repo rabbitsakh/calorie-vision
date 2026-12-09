@@ -1,4 +1,5 @@
 "use client";
+import { friendlyError } from "@/lib/read-api-json";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { SceneSkeleton } from "@/components/SceneSkeleton";
@@ -243,7 +244,7 @@ export function WorkoutWeekPlan({
         setData(fallback);
         setError(null);
       } else {
-        setError(err instanceof Error ? err.message : "Не загрузилось");
+        setError(friendlyError(err, "Не загрузилось"));
       }
     } finally {
       setLoading(false);
@@ -284,7 +285,7 @@ export function WorkoutWeekPlan({
         await load();
         onPlanChanged?.();
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Не удалось убрать из плана");
+        setError(friendlyError(err, "Не удалось убрать из плана"));
       } finally {
         setRemovingKey(null);
       }
@@ -302,7 +303,7 @@ export function WorkoutWeekPlan({
       await load();
       onPlanChanged?.();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось вернуть в план");
+      setError(friendlyError(err, "Не удалось вернуть в план"));
       setPlanUndo(snapshot);
     }
   }, [planUndo, patchWeekdays, load, onPlanChanged]);

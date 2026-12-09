@@ -725,11 +725,12 @@ body:has(.lb) {
   }
 }
 
-/* /try и /go — та же кремовая сцена, без пустого поля под кнопками. */
+/* /try, /go и /install. Фон и цвет — токены темы, иначе в тёмной теме светлый текст на креме. */
 body:has(.guest-try),
 body:has(.go-landing),
 body:has(.lb-install) {
-  background: #fff7ef;
+  background: var(--background);
+  color: var(--foreground);
 }
 
 .guest-try,

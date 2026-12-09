@@ -1,4 +1,5 @@
 "use client";
+import { friendlyError } from "@/lib/read-api-json";
 
 import { useCallback, useEffect, useState } from "react";
 import { SceneSkeleton } from "@/components/SceneSkeleton";
@@ -44,7 +45,7 @@ export function WorkoutLibraryPanel({ onPick }: Props) {
       if (!resp.ok) throw new Error(json.error || "Ошибка");
       setEntries(json.entries ?? []);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не загрузилось");
+      setError(friendlyError(err, "Не загрузилось"));
     } finally {
       setLoading(false);
     }
@@ -74,7 +75,7 @@ export function WorkoutLibraryPanel({ onPick }: Props) {
       setName("");
       await load(q);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Ошибка");
+      setError(friendlyError(err, "Ошибка"));
     } finally {
       setBusy(false);
     }
@@ -93,7 +94,7 @@ export function WorkoutLibraryPanel({ onPick }: Props) {
       }
       await load(q);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Ошибка");
+      setError(friendlyError(err, "Ошибка"));
     } finally {
       setBusy(false);
     }

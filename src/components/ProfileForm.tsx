@@ -1,4 +1,5 @@
 "use client";
+import { friendlyError } from "@/lib/read-api-json";
 
 import { signOut, useSession } from "next-auth/react";
 import Link from "next/link";
@@ -248,7 +249,7 @@ export function ProfileForm() {
         setOfflineView(true);
         setError(null);
       } else {
-        setError(err instanceof Error ? err.message : "Ошибка загрузки");
+        setError(friendlyError(err, "Ошибка загрузки"));
       }
     } finally {
       setLoading(false);
@@ -367,7 +368,7 @@ export function ProfileForm() {
       await update();
       notifyDietTargetsChanged();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Ошибка сохранения");
+      setError(friendlyError(err, "Ошибка сохранения"));
     } finally {
       setSaving(false);
     }
@@ -400,7 +401,7 @@ export function ProfileForm() {
       setMessage("Фото обновлено");
       await update();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Ошибка загрузки фото");
+      setError(friendlyError(err, "Ошибка загрузки фото"));
     } finally {
       setUploading(false);
       event.target.value = "";
@@ -456,7 +457,7 @@ export function ProfileForm() {
       await clearCapacitorResumeToken();
       await signOut({ callbackUrl: withBasePath("/login") });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Ошибка удаления аккаунта");
+      setError(friendlyError(err, "Ошибка удаления аккаунта"));
       setDeleting(false);
     }
   }

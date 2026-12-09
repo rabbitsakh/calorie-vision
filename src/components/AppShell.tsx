@@ -196,6 +196,7 @@ export function AppShell({
                   <Link
                     key={item.href}
                     href={href}
+                    prefetch={false}
                     className={`app-chrome__nav-link${active ? " app-chrome__nav-link--active" : ""}`}
                   >
                     <NavIcon name={item.icon} className="h-4 w-4" />
@@ -206,6 +207,7 @@ export function AppShell({
               {foodAddEnabled ? (
                 <Link
                   href="/assistant"
+                  prefetch={false}
                   data-tour="assistant"
                   className={`app-chrome__nav-link${
                     pathname === "/assistant" || pathname.startsWith("/assistant/")

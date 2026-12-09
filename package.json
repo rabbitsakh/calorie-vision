@@ -1,6 +1,6 @@
 {
   "name": "calorie-vision",
-  "version": "3.6.17",
+  "version": "4.0.7",
   "private": true,
   "scripts": {
     "dev": "next dev",

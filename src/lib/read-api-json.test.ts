@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  friendlyError,
   humanizeClientFetchError,
   messageForApiHttpStatus,
+  OFFLINE_SHOW_LATER,
   readApiJson,
 } from "./read-api-json.ts";
 
@@ -47,6 +49,18 @@ describe("humanizeClientFetchError", () => {
     assert.equal(
       humanizeClientFetchError(new Error("Фото не найдено"), "fallback"),
       "Фото не найдено",
+    );
+  });
+
+  it("не показывает английский err.message", () => {
+    assert.equal(friendlyError(new Error("Unexpected token <"), "Ошибка"), "Не удалось получить ответ сервера. Попробуйте ещё раз.");
+    assert.equal(friendlyError(new Error("Unauthorized"), "Ошибка"), "Сессия истекла — войдите снова.");
+    assert.equal(friendlyError(new Error("Internal Server Error"), "Ошибка"), "Сервер сейчас не отвечает. Попробуйте ещё раз.");
+    assert.equal(friendlyError(new Error("The operation timed out"), "Ошибка"), "Сервер не ответил вовремя. Попробуйте ещё раз.");
+    assert.equal(friendlyError(new Error("Something exploded"), "Ошибка загрузки"), "Ошибка загрузки");
+    assert.equal(
+      friendlyError(new TypeError("Failed to fetch"), "Ошибка", OFFLINE_SHOW_LATER),
+      OFFLINE_SHOW_LATER,
     );
   });
 });

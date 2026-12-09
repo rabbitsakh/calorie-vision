@@ -45,6 +45,10 @@ const nextConfig = {
         source: "/downloads/apk.json",
         headers: [{ key: "Cache-Control", value: "no-cache, must-revalidate" }],
       },
+      {
+        source: "/mascot/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
     ];
   },
 } satisfies NextConfig;

@@ -1,4 +1,5 @@
 "use client";
+import { friendlyError } from "@/lib/read-api-json";
 
 import { useEffect, useState } from "react";
 import { DaisyLoading } from "@/components/DaisyLoading";
@@ -36,7 +37,7 @@ export function AdminStatsSummary() {
         }
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : "Ошибка загрузки");
+          setError(friendlyError(err, "Ошибка загрузки"));
         }
       } finally {
         if (!cancelled) {

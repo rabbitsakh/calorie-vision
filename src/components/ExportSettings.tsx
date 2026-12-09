@@ -1,4 +1,5 @@
 "use client";
+import { friendlyError } from "@/lib/read-api-json";
 
 import { useState } from "react";
 import { saveExportFile, type ExportSaveResult } from "@/lib/export/download-client";
@@ -66,7 +67,7 @@ export function ExportSettings() {
       setNote(statusText(result));
     } catch (error) {
       setNoteIsError(true);
-      setNote(error instanceof Error ? error.message : "Не удалось выгрузить файл");
+      setNote(friendlyError(error, "Не удалось выгрузить файл"));
     } finally {
       setBusyKey(null);
     }
