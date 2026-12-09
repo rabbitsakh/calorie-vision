@@ -1,4 +1,5 @@
 "use client";
+import { friendlyError } from "@/lib/read-api-json";
 
 import { useCallback, useEffect, useState } from "react";
 import { DaisyLoading } from "@/components/DaisyLoading";
@@ -96,7 +97,7 @@ export function AdminRecognitionStats() {
       try {
         await loadStats(misreadWindow);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Ошибка");
+        setError(friendlyError(err, "Ошибка"));
       } finally {
         setLoading(false);
       }
@@ -122,7 +123,7 @@ export function AdminRecognitionStats() {
       );
       await loadStats();
     } catch (err) {
-      setThresholdMessage(err instanceof Error ? err.message : "Ошибка");
+      setThresholdMessage(friendlyError(err, "Ошибка"));
     } finally {
       setApplyingThreshold(false);
     }

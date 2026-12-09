@@ -1,4 +1,5 @@
 "use client";
+import { friendlyError } from "@/lib/read-api-json";
 
 import { useState } from "react";
 import { withBasePath } from "@/lib/paths";
@@ -71,7 +72,7 @@ export function WorkoutProgramsPanel({ existingNames, busy, onSaveDrafts, onStar
       }
       if (start && result.firstId) onStart(result.firstId);
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Не удалось сохранить шаблон");
+      setMessage(friendlyError(error, "Не удалось сохранить шаблон"));
     } finally {
       setSaving(false);
     }

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { Prisma } from "@prisma/client";
 import { requireSession } from "@/lib/auth-session";
 import { prisma } from "@/lib/prisma";
+import { updateUserUiPrefs } from "@/lib/ui-prefs-lock";
 import { readGamificationQuietFromUiPrefs } from "@/lib/gamification-quiet";
 import { shouldReveal } from "@/lib/reveal-ui";
 import {
@@ -177,31 +177,31 @@ export async function PUT(request: NextRequest) {
       }
     }
 
-    const current = await prisma.user.findUnique({
-      where: { id: session.user.id },
-      select: { uiPrefsJson: true },
+    const patch = await updateUserUiPrefs(session.user.id, (current) => {
+      const withWater = hasWater && presets
+        ? mergeWaterPresetsIntoUiPrefs(current, presets)
+        : hasWater
+          ? mergeWaterPresetsIntoUiPrefs(current, [])
+          : current;
+      return {
+        next: mergeUiPrefs(withWater, {
+          theme: theme ?? undefined,
+          haptics: hasHaptics ? (body.haptics as boolean) : undefined,
+          reduceMotion: hasMotion ? (body.reduceMotion as boolean) : undefined,
+          gamificationQuiet: hasQuiet ? (body.gamificationQuiet as boolean) : undefined,
+          autoSaveConfident: hasAutoSave ? (body.autoSaveConfident as boolean) : undefined,
+          hideNumbers: hasHide ? (body.hideNumbers as boolean) : undefined,
+          revealAll: hasRevealAll ? (body.revealAll as boolean) : undefined,
+          revealedGym: hasRevealedGym ? (body.revealedGym as boolean) : undefined,
+          revealedQuests: hasRevealedQuests ? (body.revealedQuests as boolean) : undefined,
+          revealedWardrobe: hasRevealedWardrobe ? (body.revealedWardrobe as boolean) : undefined,
+        }),
+      };
     });
-    let next = hasWater && presets
-      ? mergeWaterPresetsIntoUiPrefs(current?.uiPrefsJson, presets)
-      : hasWater
-        ? mergeWaterPresetsIntoUiPrefs(current?.uiPrefsJson, [])
-        : current?.uiPrefsJson;
-    next = mergeUiPrefs(next, {
-      theme: theme ?? undefined,
-      haptics: hasHaptics ? (body.haptics as boolean) : undefined,
-      reduceMotion: hasMotion ? (body.reduceMotion as boolean) : undefined,
-      gamificationQuiet: hasQuiet ? (body.gamificationQuiet as boolean) : undefined,
-      autoSaveConfident: hasAutoSave ? (body.autoSaveConfident as boolean) : undefined,
-      hideNumbers: hasHide ? (body.hideNumbers as boolean) : undefined,
-      revealAll: hasRevealAll ? (body.revealAll as boolean) : undefined,
-      revealedGym: hasRevealedGym ? (body.revealedGym as boolean) : undefined,
-      revealedQuests: hasRevealedQuests ? (body.revealedQuests as boolean) : undefined,
-      revealedWardrobe: hasRevealedWardrobe ? (body.revealedWardrobe as boolean) : undefined,
-    });
-    await prisma.user.update({
-      where: { id: session.user.id },
-      data: { uiPrefsJson: next as Prisma.InputJsonValue },
-    });
+    if ("error" in patch) {
+      return NextResponse.json({ error: patch.error }, { status: patch.status });
+    }
+    const next = patch.next;
     const facts = await loadRevealFacts(session.user.id);
     return NextResponse.json({
       waterPresetsMl: readWaterPresetsFromUiPrefs(next),

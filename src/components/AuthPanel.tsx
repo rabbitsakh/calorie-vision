@@ -6,6 +6,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AvatarFrame } from "@/components/AvatarFrame";
 import { UserAvatar } from "@/components/UserAvatar";
+import { probeOnline } from "@/lib/connectivity";
+import { hasOfflineSessionCache, readOfflineSessionCache, type OfflineSessionUser } from "@/lib/offline-session";
 import { formatPhoneDisplay } from "@/lib/phone";
 import { withBasePath } from "@/lib/paths";
 
@@ -14,6 +16,8 @@ type MenuCoords = { top: number; right: number };
 export function AuthPanel({ compactTrigger = false }: { compactTrigger?: boolean } = {}) {
   const { data: session, status } = useSession();
   const [open, setOpen] = useState(false);
+  const [offlineUser, setOfflineUser] = useState<OfflineSessionUser | null>(null);
+  const [offlineChecked, setOfflineChecked] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [coords, setCoords] = useState<MenuCoords | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -23,6 +27,25 @@ export function AuthPanel({ compactTrigger = false }: { compactTrigger?: boolean
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  useEffect(() => {
+    if (status === "authenticated") {
+      setOfflineUser(null);
+      setOfflineChecked(true);
+      return;
+    }
+    if (status !== "unauthenticated") return;
+    let cancelled = false;
+    setOfflineChecked(false);
+    void probeOnline(2000).then((online) => {
+      if (cancelled) return;
+      setOfflineUser(online ? null : readOfflineSessionCache()?.user ?? null);
+      setOfflineChecked(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [status]);
 
   useLayoutEffect(() => {
     if (!open) {
@@ -78,7 +101,9 @@ export function AuthPanel({ compactTrigger = false }: { compactTrigger?: boolean
     };
   }, [open]);
 
-  if (status === "loading") {
+  const knownUser = session?.user ?? offlineUser;
+
+  if (status === "loading" || (status === "unauthenticated" && !offlineChecked && hasOfflineSessionCache())) {
     return (
       <div className={`flex items-center text-sm text-[var(--muted)] ${compactTrigger ? "h-full" : "gap-3"}`}>
         <span
@@ -90,7 +115,7 @@ export function AuthPanel({ compactTrigger = false }: { compactTrigger?: boolean
     );
   }
 
-  if (!session?.user) {
+  if (!knownUser) {
     return (
       <Link href="/login" className="btn btn-secondary whitespace-nowrap px-4 py-2 text-sm">
         Войти
@@ -98,10 +123,17 @@ export function AuthPanel({ compactTrigger = false }: { compactTrigger?: boolean
     );
   }
 
-  const label = session.user.name ?? "Пользователь";
-  const subtitle = session.user.phone
-    ? formatPhoneDisplay(session.user.phone)
-    : session.user.email ?? null;
+  const account = session?.user ?? {
+    name: offlineUser?.name ?? null,
+    email: offlineUser?.email ?? null,
+    image: offlineUser?.image ?? null,
+    phone: null as string | null | undefined,
+    isAdmin: false,
+  };
+  const label = account.name ?? "Пользователь";
+  const subtitle = account.phone
+    ? formatPhoneDisplay(account.phone)
+    : account.email ?? null;
 
   const menu =
     open && mounted && coords
@@ -136,7 +168,7 @@ export function AuthPanel({ compactTrigger = false }: { compactTrigger?: boolean
             >
               AI‑ассистент
             </Link>
-            {session.user.isAdmin ? (
+            {account.isAdmin ? (
               <>
                 <Link
                   href="/admin/users"
@@ -214,8 +246,8 @@ export function AuthPanel({ compactTrigger = false }: { compactTrigger?: boolean
       >
         <AvatarFrame className={compactTrigger ? "h-11 w-11 shrink-0 sm:h-10 sm:w-10" : undefined}>
           <UserAvatar
-            image={session.user.image}
-            label={session.user.name ?? session.user.email ?? session.user.phone ?? "?"}
+            image={account.image}
+            label={account.name ?? account.email ?? account.phone ?? "?"}
             className={
               compactTrigger
                 ? "h-full w-full rounded-full object-cover bg-[var(--accent-soft)]"

@@ -160,22 +160,23 @@
   object-fit: contain;
 }
 
+/* Силуэт без деталей наряда. Сначала brightness(0) схлопывает картинку в пятно. */
 .cv-wardrobe-card.is-locked .cv-wardrobe-card-img {
   filter: brightness(0);
   opacity: 0.18;
 }
 
-/* На тёмной карточке brightness(0) пропадает. invert + серый — тот же силуэт, его видно. */
+/* На тёмной карточке чёрное пятно не видно: invert после brightness(0) даёт светлый силуэт. */
 html.theme-dark .cv-wardrobe-card.is-locked .cv-wardrobe-card-img,
 html[data-theme="dark"] .cv-wardrobe-card.is-locked .cv-wardrobe-card-img {
-  filter: invert(1) grayscale(1);
-  opacity: 0.72;
+  filter: brightness(0) invert(1);
+  opacity: 0.55;
 }
 
 @media (prefers-color-scheme: dark) {
   html:not([data-theme="light"]) .cv-wardrobe-card.is-locked .cv-wardrobe-card-img {
-    filter: invert(1) grayscale(1);
-    opacity: 0.72;
+    filter: brightness(0) invert(1);
+    opacity: 0.55;
   }
 }
 
@@ -218,10 +219,23 @@ html[data-theme="light"] .cv-wardrobe-card.is-locked .cv-wardrobe-card-img {
   right: 0.35rem;
   padding: 0.1rem 0.35rem;
   border-radius: 999px;
-  background: var(--accent);
+  background: var(--accent-fill);
   color: var(--on-accent);
   font-size: 0.625rem;
   font-weight: 700;
+}
+
+/* В тёмной теме --accent слишком светлый для белых букв. Тёмные чернила на бирюзе. */
+html[data-theme="dark"] .cv-wardrobe-new {
+  background: var(--accent);
+  color: #06302b;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .cv-wardrobe-new {
+    background: var(--accent);
+    color: #06302b;
+  }
 }
 
 .cv-wardrobe-note,

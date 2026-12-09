@@ -22,10 +22,10 @@ import {
 } from "@/lib/mascot-outfits";
 import { unlockedScenes, type SceneChoice, type SceneId } from "@/lib/mascot-scenes";
 import { secretItemViews, type SecretItemView } from "@/lib/mascot-secrets";
+import { displayedAutoSkin } from "@/lib/mascot-art";
 import {
   isIllustratedOutfitId,
   isSecretOutfitId,
-  resolveMascotSkin,
   type HolidayOutfitId,
   type MascotOutfitId,
   type MascotSkinId,
@@ -265,7 +265,7 @@ export function autoSkinForDateKey(today: string): MascotSkinId {
   const year = Number(today.slice(0, 4));
   const month = Number(today.slice(5, 7));
   const day = Number(today.slice(8, 10));
-  return resolveMascotSkin(new Date(year, month - 1, day, 12, 0, 0));
+  return displayedAutoSkin(new Date(year, month - 1, day, 12, 0, 0));
 }
 
 export function buildWardrobeView(input: {

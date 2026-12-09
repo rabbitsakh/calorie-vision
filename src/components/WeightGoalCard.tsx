@@ -1,4 +1,5 @@
 "use client";
+import { friendlyError } from "@/lib/read-api-json";
 
 import Link from "next/link";
 import { SceneSkeleton } from "@/components/SceneSkeleton";
@@ -141,7 +142,7 @@ export function WeightGoalCard({
         });
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Ошибка профиля");
+      setError(friendlyError(err, "Ошибка профиля"));
     } finally {
       setLoading(false);
     }
@@ -227,7 +228,7 @@ export function WeightGoalCard({
       notifyDietTargetsChanged();
       onChanged();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Ошибка сохранения цели");
+      setError(friendlyError(err, "Ошибка сохранения цели"));
     } finally {
       setSaving(false);
     }

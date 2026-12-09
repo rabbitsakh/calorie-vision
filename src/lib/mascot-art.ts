@@ -8,10 +8,43 @@ import type { MascotGesture } from "@/lib/mascot-liveness";
 import {
   MASCOT_ART_FULL_POSES,
   isIllustratedOutfitId,
+  resolveMascotSkin,
   type MascotLookId,
   type MascotRendererMode,
   type MascotSkinId,
 } from "@/lib/mascot-skin";
+
+/** Ломает кэш арта. Поднимать, когда кадры в /mascot/art меняются. */
+export const MASCOT_ART_VERSION = "stage4";
+
+/**
+ * Сезоны и датовые паки без кадров стадий fit1..fit4.
+ * Старый плоский арт (руки-листья) сам по дате не показываем.
+ */
+const LEGACY_FLAT_SKINS = new Set<MascotSkinId>([
+  "winter",
+  "spring",
+  "summer",
+  "autumn",
+  "valentine",
+  "cosmonaut",
+  "victory",
+  "knowledge",
+]);
+
+export function isLegacyFlatSkin(skin: string | null | undefined): boolean {
+  return Boolean(skin && LEGACY_FLAT_SKINS.has(skin as MascotSkinId));
+}
+
+/** Авто-скин для экрана. Сезон без fit-арта не надевается сам: остаётся стадия фигуры. */
+export function displayedAutoSkin(date = new Date()): MascotSkinId {
+  const skin = resolveMascotSkin(date);
+  return isLegacyFlatSkin(skin) ? "default" : skin;
+}
+
+function versionedArt(path: string): string {
+  return path.includes("?") ? path : `${path}?v=${MASCOT_ART_VERSION}`;
+}
 
 export const MASCOT_ART_POSES = [
   "idle",
@@ -110,23 +143,22 @@ export function outfitStageArtUrl(
 /**
  * Базовый маскот без наряда: /mascot/art/stage-fit{N}/{pose}.webp.
  * Наряд (обычный, секретный, праздничный) берёт кадр своей стадии.
- * Сезон и оставшиеся праздничные паки (14 февраля, космос, 9 мая, 1 сентября) — свои папки.
+ * Зима и остальные сезоны без fit-кадров не подставляют старый арт: та же стадия фигуры.
  */
 export function mascotArtUrl(
   pose: MascotArtPoseId,
   skin: MascotLookId = "default",
   stage: GrowthStage = "fit1",
 ): string {
+  let path: string;
   if (isIllustratedOutfitId(skin)) {
-    return outfitStageArtUrl(skin, stage, pose);
+    path = outfitStageArtUrl(skin, stage, pose);
+  } else if (skin === "default" || isLegacyFlatSkin(skin) || !skinHasArt(skin, pose)) {
+    path = growthStageArtUrl(stage, pose);
+  } else {
+    path = `/mascot/art/${skin}/${pose}.webp`;
   }
-  if (skinHasArt(skin, pose)) {
-    return `/mascot/art/${skin}/${pose}.webp`;
-  }
-  if (skin !== "default") {
-    return `/mascot/art/${pose}.webp`;
-  }
-  return growthStageArtUrl(stage, pose);
+  return versionedArt(path);
 }
 
 /** Art wins in auto for all sizes (SVG path removed). */

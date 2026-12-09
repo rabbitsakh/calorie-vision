@@ -1,4 +1,5 @@
 "use client";
+import { friendlyError } from "@/lib/read-api-json";
 
 import { useCallback, useEffect, useState } from "react";
 import { isLikelyOfflineError } from "@/lib/connectivity";
@@ -95,7 +96,7 @@ export function WeightHistory({ refreshKey, timezone, onChanged }: WeightHistory
       }
       setData(payload);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Ошибка загрузки");
+      setError(friendlyError(err, "Ошибка загрузки"));
     } finally {
       setLoading(false);
     }
@@ -188,7 +189,7 @@ export function WeightHistory({ refreshKey, timezone, onChanged }: WeightHistory
         setNoteInput("");
         setError("Не удалось отправить — вес сохранён в очередь на устройстве");
       } else {
-        setError(err instanceof Error ? err.message : "Ошибка сохранения");
+        setError(friendlyError(err, "Ошибка сохранения"));
       }
     } finally {
       setSaving(false);
@@ -226,7 +227,7 @@ export function WeightHistory({ refreshKey, timezone, onChanged }: WeightHistory
         setPendingConflict(null);
         setError("Не удалось отправить — вес сохранён в очередь на устройстве");
       } else {
-        setError(err instanceof Error ? err.message : "Ошибка сохранения");
+        setError(friendlyError(err, "Ошибка сохранения"));
       }
     } finally {
       setSaving(false);
@@ -247,7 +248,7 @@ export function WeightHistory({ refreshKey, timezone, onChanged }: WeightHistory
       notifyDietTargetsChanged();
       onChanged?.();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Ошибка удаления");
+      setError(friendlyError(err, "Ошибка удаления"));
     } finally {
       setDeletingId(null);
     }

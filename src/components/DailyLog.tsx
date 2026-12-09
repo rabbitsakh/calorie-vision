@@ -1,4 +1,5 @@
 "use client";
+import { friendlyError } from "@/lib/read-api-json";
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DayEventRow, FeedTimelineItem, PlannedSlotRow, feedTimeLabel } from "@/components/DayEventRow";
@@ -263,7 +264,7 @@ export function DailyLog({
       applyMeals(data);
     } catch (err) {
       if (!quiet) {
-        setError(err instanceof Error ? err.message : "Ошибка загрузки");
+        setError(friendlyError(err, "Ошибка загрузки"));
       }
     } finally {
       if (!quiet) {

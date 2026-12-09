@@ -1,4 +1,5 @@
 "use client";
+import { friendlyError } from "@/lib/read-api-json";
 
 import { useMemo, useState } from "react";
 import { trackFirstMealSaveGoal, trackMealSavedGoal } from "@/lib/metrika-funnel";
@@ -189,7 +190,7 @@ export function RecipeBuilder({
       setLogPortionGrams("");
       onSaved();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Ошибка сохранения");
+      setError(friendlyError(err, "Ошибка сохранения"));
     } finally {
       setSaving(false);
     }
@@ -246,7 +247,7 @@ export function RecipeBuilder({
       trackMealSavedGoal();
       (onLoggedToDiary ?? onSaved)();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Ошибка добавления");
+      setError(friendlyError(err, "Ошибка добавления"));
     } finally {
       setLogging(false);
     }

@@ -1,4 +1,5 @@
 "use client";
+import { friendlyError } from "@/lib/read-api-json";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DaisyLoading } from "@/components/DaisyLoading";
@@ -73,7 +74,7 @@ export function AdminUsersTable({ showCounts = false }: AdminUsersTableProps) {
     } catch (err) {
       hasMoreRef.current = false;
       setHasMore(false);
-      setError(err instanceof Error ? err.message : "Ошибка загрузки");
+      setError(friendlyError(err, "Ошибка загрузки"));
     } finally {
       loadingRef.current = false;
       setLoading(false);
@@ -125,7 +126,7 @@ export function AdminUsersTable({ showCounts = false }: AdminUsersTableProps) {
       setUsers((current) => current.filter((row) => row.id !== user.id));
       setTotal((current) => (current === null ? current : Math.max(0, current - 1)));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Ошибка удаления");
+      setError(friendlyError(err, "Ошибка удаления"));
     } finally {
       setDeletingId(null);
     }

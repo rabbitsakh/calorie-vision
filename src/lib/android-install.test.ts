@@ -26,7 +26,7 @@ afterEach(() => {
   else process.env.NEXT_PUBLIC_BASE_PATH = PREV_BASE;
 });
 
-test("релиз Android 3.6.17 поднимает versionCode выше 3.6.16", () => {
+test("релиз Android 4.0.7 поднимает versionCode выше 3.6.17", () => {
   const pkg = JSON.parse(readFileSync(join(process.cwd(), "package.json"), "utf8")) as {
     version: string;
   };
@@ -36,11 +36,11 @@ test("релиз Android 3.6.17 поднимает versionCode выше 3.6.16",
   };
   const [major, minor, patch] = pkg.version.split(".").map(Number);
   const encoded = major * 10000 + minor * 100 + patch;
-  assert.equal(pkg.version, "3.6.17");
+  assert.equal(pkg.version, "4.0.7");
   assert.equal(twa.appVersionName, pkg.version);
   assert.equal(twa.appVersionCode, encoded);
-  assert.equal(twa.appVersionCode, 30617);
-  assert.ok(twa.appVersionCode > 30616);
+  assert.equal(twa.appVersionCode, 40007);
+  assert.ok(twa.appVersionCode > 30617);
 });
 
 test("getApkDownloadUrl defaults to public downloads path", () => {

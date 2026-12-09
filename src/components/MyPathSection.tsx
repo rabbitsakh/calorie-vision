@@ -7,6 +7,7 @@ import { SeaPathPanel } from "@/components/SeaPath";
 import { StreakWidget } from "@/components/StreakWidget";
 import { nextBadgeHint, type BadgeStatsSnapshot } from "@/lib/badges";
 import { withBasePath } from "@/lib/paths";
+import { friendlyError, OFFLINE_SHOW_LATER } from "@/lib/read-api-json";
 import { pluralDays } from "@/lib/russian-text";
 
 export type MyPathSnapshot = {
@@ -77,28 +78,37 @@ export function MyPathSection({
   snapshot?: MyPathSnapshot;
 }) {
   const [data, setData] = useState<MyPathSnapshot | null>(snapshot ?? null);
+  const [offlineNote, setOfflineNote] = useState<string | null>(null);
 
   useEffect(() => {
     if (snapshot) {
       setData(snapshot);
+      setOfflineNote(null);
       return;
     }
     let cancelled = false;
-    void loadMyPath(today).then((next) => {
-      if (cancelled) return;
-      setData(
-        next ?? {
-          streak: 0,
-          freezeAvailable: true,
-          chestsReady: 0,
-          chestFilled: 0,
-          sets: [],
-          earned: [],
-          nextBadge: null,
-          records: [],
-        },
-      );
-    });
+    void loadMyPath(today)
+      .then((next) => {
+        if (cancelled) return;
+        setOfflineNote(null);
+        setData(
+          next ?? {
+            streak: 0,
+            freezeAvailable: true,
+            chestsReady: 0,
+            chestFilled: 0,
+            sets: [],
+            earned: [],
+            nextBadge: null,
+            records: [],
+          },
+        );
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return;
+        setOfflineNote(friendlyError(error, OFFLINE_SHOW_LATER, OFFLINE_SHOW_LATER));
+        setData(null);
+      });
     return () => {
       cancelled = true;
     };
@@ -177,6 +187,8 @@ export function MyPathSection({
           </div>
           <SeaPathPanel />
         </div>
+      ) : offlineNote ? (
+        <p className="mt-3 text-sm text-[var(--muted)]">{offlineNote}</p>
       ) : (
         <p className="mt-3 text-sm text-[var(--muted)]">Собираем путь…</p>
       )}

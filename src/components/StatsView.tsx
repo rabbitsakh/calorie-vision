@@ -17,6 +17,7 @@ import { formatDateShort, getMonthGrid, parseDateInput, shiftDateKey, toDateKeyT
 import type { CorrelationInsight } from "@/lib/correlation-insights";
 import { decodeHtmlEntities } from "@/lib/html-text";
 import { withBasePath } from "@/lib/paths";
+import { friendlyError, OFFLINE_SHOW_LATER } from "@/lib/read-api-json";
 import { assistantWeekLink } from "@/lib/push-deeplink";
 import { withDateQuery } from "@/lib/use-selected-date";
 import { pluralDays } from "@/lib/russian-text";
@@ -800,7 +801,7 @@ export function StatsView({ endDate }: StatsViewProps) {
       if (!resp.ok) throw new Error(payload.error ?? "Не удалось загрузить статистику");
       setData(payload);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Ошибка загрузки");
+      setError(friendlyError(err, "Ошибка загрузки", OFFLINE_SHOW_LATER));
     } finally {
       setLoading(false);
     }
@@ -919,7 +920,7 @@ export function StatsView({ endDate }: StatsViewProps) {
           : "Новых фото не нашлось — у частых блюд уже есть картинки или нет совпадений",
       );
     } catch (err) {
-      setPhotoBackfillMsg(err instanceof Error ? err.message : "Ошибка подбора фото");
+      setPhotoBackfillMsg(friendlyError(err, "Ошибка подбора фото"));
     } finally {
       setPhotoBackfillBusy(false);
     }

@@ -225,11 +225,11 @@ export function StreakWidget({
 
   return (
     <div className="rounded-[var(--radius-card)] bg-[var(--card)] p-4 shadow-[var(--shadow-card)]">
-      {/* Header row */}
-      <div className="flex items-center justify-between gap-3">
+      {/* Заголовок на всю ширину, кнопки строкой ниже — иначе на 390px серия сжимается в столбец. */}
+      <div className="flex flex-col gap-2">
         <button
           type="button"
-          className="flex min-w-0 flex-1 items-center gap-2 text-left"
+          className="flex min-w-0 items-center gap-2 text-left"
           onClick={() => setExpanded((value) => !value)}
           aria-expanded={expanded}
         >
@@ -259,8 +259,8 @@ export function StreakWidget({
             </p>
           </div>
         </button>
-        <HowCountedButton className="shrink-0" />
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <HowCountedButton />
           {hasStreak && isRecord ? (
             <span className="shrink-0 rounded-full bg-[var(--chip-warm)] px-2.5 py-0.5 text-xs font-semibold text-[var(--chip-warm-ink)]">
               Рекорд!

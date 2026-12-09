@@ -1,4 +1,5 @@
 "use client";
+import { friendlyError } from "@/lib/read-api-json";
 
 import { useCallback, useEffect, useState } from "react";
 import { SceneSkeleton } from "@/components/SceneSkeleton";
@@ -113,7 +114,7 @@ export function WorkoutRoutineEditor({
             : [emptyEx()],
         );
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Ошибка");
+        if (!cancelled) setError(friendlyError(err, "Ошибка"));
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -187,7 +188,7 @@ export function WorkoutRoutineEditor({
       if (!resp.ok || !json.routine) throw new Error(json.error || "Не сохранилось");
       onSaved(json.routine);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Ошибка");
+      setError(friendlyError(err, "Ошибка"));
     } finally {
       setBusy(false);
     }

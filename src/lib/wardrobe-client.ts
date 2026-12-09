@@ -9,6 +9,7 @@ import type { WardrobeEquipped } from "@/lib/mascot-outfits";
 import { isSceneId, parseSceneChoice, type SceneChoice, type SceneId } from "@/lib/mascot-scenes";
 import { isMascotOutfitId } from "@/lib/mascot-skin";
 import { withBasePath } from "@/lib/paths";
+import { friendlyError, OFFLINE_SHOW_LATER } from "@/lib/read-api-json";
 import type { WardrobeView } from "@/lib/wardrobe-eligibility";
 import { parseEquipped } from "@/lib/wardrobe-store";
 
@@ -183,13 +184,21 @@ async function readError(response: Response, fallback: string): Promise<string> 
 export async function fetchWardrobe(): Promise<
   { ok: true; view: WardrobeView } | { ok: false; status: number; error: string }
 > {
-  const response = await fetch(withBasePath("/api/wardrobe"), { cache: "no-store" });
-  if (!response.ok) {
-    return { ok: false, status: response.status, error: await readError(response, "Не удалось открыть гардероб") };
+  try {
+    const response = await fetch(withBasePath("/api/wardrobe"), { cache: "no-store" });
+    if (!response.ok) {
+      return { ok: false, status: response.status, error: await readError(response, "Не удалось открыть гардероб") };
+    }
+    const view = (await response.json()) as WardrobeView;
+    rememberView(view);
+    return { ok: true, view };
+  } catch (error) {
+    return {
+      ok: false,
+      status: 0,
+      error: friendlyError(error, "Не удалось открыть гардероб", OFFLINE_SHOW_LATER),
+    };
   }
-  const view = (await response.json()) as WardrobeView;
-  rememberView(view);
-  return { ok: true, view };
 }
 
 export async function saveEquipped(

@@ -13,7 +13,7 @@ import {
   widgetOutfitId,
   type HomeWidgetPayload,
 } from "@/lib/home-widget";
-import { resolveMascotSkin } from "@/lib/mascot-skin";
+import { displayedAutoSkin } from "@/lib/mascot-art";
 import { readRationDayCache } from "@/lib/ration-day-cache";
 import { resolveSituationOutfit } from "@/lib/situation-outfit";
 import { readSituationClock } from "@/lib/situation-signals";
@@ -85,7 +85,7 @@ export function readHomeWidgetPayload(): HomeWidgetPayload | null {
     outfitId: widgetOutfitId({
       equipped,
       situation,
-      seasonal: resolveMascotSkin(new Date()),
+      seasonal: displayedAutoSkin(),
     }),
     theme: readTheme(),
     timeZone: day?.account.timezone || zone,

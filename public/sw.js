@@ -30,8 +30,8 @@ function withBase(path) {
 }
 
 /** Shell + static asset cache — bump when strategy or icons change. */
-const CACHE_NAME = "cv-shell-v12";
-const STATIC_CACHE = "cv-static-v12";
+const CACHE_NAME = "cv-shell-v13";
+const STATIC_CACHE = "cv-static-v13";
 const STATIC_CACHE_LIMIT = 160;
 const SHELL_CACHE_LIMIT = 40;
 /** Bump with logo/icon releases so precache + notifications pick new assets. */
@@ -46,6 +46,7 @@ const SHELL_ROUTES = [
   "/profile",
   "/plan",
   "/workouts",
+  "/wardrobe",
   "/install",
 ];
 
@@ -73,7 +74,23 @@ function precacheUrls() {
     iconUrl("/favicon-120.png"),
     withBase("/favicon.ico"),
     withBase("/favicon.svg"),
+    withBase("/brand-mark.webp?v=b1"),
   ];
+}
+
+function offlinePage() {
+  const home = withBase("/") || "/";
+  const html = `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Нет сети</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;font-family:system-ui,sans-serif;background:#fff7ef;color:#1f1a16;text-align:center}a{color:#0b7a72;font-weight:700}@media (prefers-color-scheme:dark){body{background:#14110f;color:#fbf4ee}a{color:#b7f3ec}}</style></head><body><main><h1>Нет сети</h1><p>Страница откроется, когда появится соединение.</p><p><a href="${home}">На главную</a></p></main></body></html>`;
+  return new Response(html, {
+    status: 503,
+    headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
+  });
+}
+
+function isNavigate(request) {
+  if (request.mode === "navigate") return true;
+  const accept = request.headers.get("accept") || "";
+  return accept.includes("text/html");
 }
 
 function isShellPath(pathname) {
@@ -86,7 +103,8 @@ function isShellPath(pathname) {
     pathname === withBase("/favicon.png") ||
     pathname === withBase("/favicon-120.png") ||
     pathname === withBase("/favicon.ico") ||
-    pathname === withBase("/favicon.svg")
+    pathname === withBase("/favicon.svg") ||
+    pathname === withBase("/brand-mark.webp")
   );
 }
 
@@ -158,7 +176,11 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  if (!isShellPath(url.pathname)) return;
+  if (!isShellPath(url.pathname)) {
+    if (!isNavigate(request)) return;
+    event.respondWith(fetch(request).catch(() => offlinePage()));
+    return;
+  }
 
   event.respondWith(
     caches.open(CACHE_NAME).then(async (cache) => {
@@ -173,6 +195,7 @@ self.addEventListener("fetch", (event) => {
         return response;
       } catch (error) {
         if (cached) return cached;
+        if (isNavigate(request)) return offlinePage();
         throw error;
       }
     }),

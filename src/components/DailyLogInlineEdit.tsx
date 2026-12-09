@@ -1,4 +1,5 @@
 "use client";
+import { friendlyError } from "@/lib/read-api-json";
 
 import { useEffect, useRef, useState } from "react";
 import type { MealEntry } from "@/types";
@@ -239,7 +240,7 @@ export function InlineEdit({
         ...(dateKey !== entry.date ? { date: dateKey } : {}),
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Ошибка сохранения");
+      setError(friendlyError(err, "Ошибка сохранения"));
       setSaving(false);
     }
   }

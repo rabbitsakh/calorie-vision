@@ -38,10 +38,9 @@ import {
 import { requestOpenWaterQuick } from "@/lib/open-water-quick";
 import { requestOpenWeightQuick } from "@/lib/open-weight-quick";
 import { registerBelovedPet } from "@/lib/beloved-pet";
-import { mascotArtUrl } from "@/lib/mascot-art";
+import { displayedAutoSkin, mascotArtUrl } from "@/lib/mascot-art";
 import { sceneArtUrl, resolveDisplayedScene } from "@/lib/mascot-scenes";
 import { useMascotSkinOverrides } from "@/lib/mascot-skin-context";
-import { resolveMascotSkin } from "@/lib/mascot-skin";
 import { useSituationSignals } from "@/lib/situation-signals";
 import { usePathname } from "next/navigation";
 import { withBasePath } from "@/lib/paths";
@@ -102,7 +101,7 @@ type MealIdea = {
 /** Наряд из провайдера, иначе сезонный скин как раньше. Стадия — с сервера. */
 function MomentMascotArt({ pose }: { pose: MomentMascot }) {
   const { skinOverride, growthStage } = useMascotSkinOverrides();
-  const look = skinOverride ?? resolveMascotSkin();
+  const look = skinOverride ?? displayedAutoSkin();
   return (
     <button type="button" className="moment-mascot-pet" aria-label="Погладить талисмана" onClick={() => registerBelovedPet()}>
       {/* eslint-disable-next-line @next/next/no-img-element -- статичный кадр из /public */}
