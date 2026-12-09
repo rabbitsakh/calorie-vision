@@ -19,9 +19,10 @@ export const MASCOT_ART_VERSION = "stage4";
 
 /**
  * Сезоны и датовые паки без кадров стадий fit1..fit4.
- * Старый плоский арт (руки-листья) сам по дате не показываем.
+ * Автоскин выключен: по дате остаётся стадия фигуры, старый плоский арт не показываем.
+ * Зима, весна, лето, осень, 14 февраля, космос, 9 мая, 1 сентября.
  */
-const LEGACY_FLAT_SKINS = new Set<MascotSkinId>([
+export const SKINS_WITHOUT_FIT_FRAMES = [
   "winter",
   "spring",
   "summer",
@@ -30,7 +31,9 @@ const LEGACY_FLAT_SKINS = new Set<MascotSkinId>([
   "cosmonaut",
   "victory",
   "knowledge",
-]);
+] as const satisfies readonly MascotSkinId[];
+
+const LEGACY_FLAT_SKINS = new Set<MascotSkinId>(SKINS_WITHOUT_FIT_FRAMES);
 
 export function isLegacyFlatSkin(skin: string | null | undefined): boolean {
   return Boolean(skin && LEGACY_FLAT_SKINS.has(skin as MascotSkinId));

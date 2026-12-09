@@ -1,6 +1,6 @@
 {
   "name": "calorie-vision",
-  "version": "4.0.8",
+  "version": "4.0.9",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -8,6 +8,7 @@
     "sync-version": "node --experimental-strip-types --no-warnings scripts/sync-app-version.ts",
     "start": "next start",
     "lint": "next lint",
+    "mascot:frames": "tsx scripts/generate-mascot-frames-manifest.ts",
     "check:env": "tsx scripts/check-env.ts",
     "check:client-imports": "tsx scripts/check-client-imports.ts",
     "test": "tsx --test src/lib/*.test.ts src/lib/ai/*.test.ts src/lib/workouts/*.test.ts src/lib/export/*.test.ts",
