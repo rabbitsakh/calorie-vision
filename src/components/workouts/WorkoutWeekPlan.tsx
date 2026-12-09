@@ -442,7 +442,7 @@ export function WorkoutWeekPlan({
                 >
                   <span>
                     <b>{GYM_START_LABELS.repeat}</b>
-                    <span>{lastRepeat.label}</span>
+                    <span>{lastRepeat.hint}</span>
                   </span>
                 </button>
               ) : null}

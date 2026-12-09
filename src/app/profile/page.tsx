@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
@@ -9,8 +10,8 @@ import { PushRemindersSettings } from "@/components/PushRemindersSettings";
 import { FastingWindowSettings } from "@/components/FastingWindowSettings";
 import { GamificationQuietToggle } from "@/components/GamificationQuietToggle";
 import { UiPreferences } from "@/components/UiPreferences";
-import { BadgesPanel } from "@/components/BadgesPanel";
-import { RewardsPanel } from "@/components/RewardsPanel";
+const BadgesPanel = dynamic(() => import("@/components/BadgesPanel").then((mod) => mod.BadgesPanel));
+const RewardsPanel = dynamic(() => import("@/components/RewardsPanel").then((mod) => mod.RewardsPanel));
 import { withBasePath } from "@/lib/paths";
 import { useSelectedDate, withDateQuery } from "@/lib/use-selected-date";
 import { useTimezone } from "@/lib/use-timezone";

@@ -38,6 +38,8 @@ export function holidayIdsForDate(dateKey: string, birthday: string | null): Hol
 export function holidayEarnUpdates(input: {
   today: string;
   birthday: string | null;
+  /** Если совпадает с today, день рождения в этот день не выдаём. */
+  birthdayChangedOn?: string | null;
   hasMealOnDate: boolean;
   earned: Partial<Record<string, string | undefined>>;
 }): Partial<Record<HolidayOutfitId, string>> {
@@ -45,6 +47,7 @@ export function holidayEarnUpdates(input: {
   const updates: Partial<Record<HolidayOutfitId, string>> = {};
   for (const id of holidayIdsForDate(input.today, input.birthday)) {
     if (input.earned[id]) continue;
+    if (id === "birthday" && input.birthdayChangedOn === input.today) continue;
     updates[id] = input.today;
   }
   return updates;

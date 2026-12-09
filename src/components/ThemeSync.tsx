@@ -1,5 +1,6 @@
 "use client";
 
+import { useSession } from "next-auth/react";
 import { useEffect } from "react";
 import {
   readStoredGamificationQuiet,
@@ -47,6 +48,7 @@ export function applyUiChrome(choice: ThemeChoice, reduceMotion: boolean): void 
 
 /** Держит data-theme и «меньше движения» в синхроне с localStorage, ОС и профилем. */
 export function ThemeSync() {
+  const { status } = useSession();
   useEffect(() => {
     const applyLocal = () => {
       applyUiChrome(readStoredTheme() ?? "system", readStoredReduceMotion() === true);
@@ -58,6 +60,11 @@ export function ThemeSync() {
     };
     media.addEventListener("change", onMedia);
 
+    if (status !== "authenticated") {
+      return () => {
+        media.removeEventListener("change", onMedia);
+      };
+    }
     let cancelled = false;
     void fetch(withBasePath("/api/ui-prefs"))
       .then(async (response) => {
@@ -100,7 +107,7 @@ export function ThemeSync() {
       cancelled = true;
       media.removeEventListener("change", onMedia);
     };
-  }, []);
+  }, [status]);
 
   return null;
 }

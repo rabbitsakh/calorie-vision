@@ -15,7 +15,12 @@ const buildCpus = Number.parseInt(process.env.NEXT_BUILD_CPUS ?? "2", 10);
 /** Build into a side dir (deploy zero-downtime), then atomically swap onto `.next`. */
 const distDir = process.env.NEXT_DIST_DIR?.trim() || ".next";
 
+const includeDevPages = process.env.NODE_ENV !== "production";
+
 const nextConfig = {
+  pageExtensions: includeDevPages
+    ? ["tsx", "ts", "jsx", "js", "dev.tsx", "dev.ts"]
+    : ["tsx", "ts", "jsx", "js"],
   // Метаданные в начальном <head>, а не потоком в body (динамическая главная).
   htmlLimitedBots: /.*/,
   ...(basePath ? { basePath } : {}),

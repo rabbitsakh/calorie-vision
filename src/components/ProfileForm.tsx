@@ -3,7 +3,9 @@ import { friendlyError } from "@/lib/read-api-json";
 
 import { signOut, useSession } from "next-auth/react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { AppVersion } from "@/components/AppVersion";
 import { AvatarFrame } from "@/components/AvatarFrame";
 import { BugReportSheet } from "@/components/BugReportSheet";
 import { ListRow } from "@/components/ds/ui";
@@ -42,7 +44,7 @@ import {
   vkShareUrl,
 } from "@/lib/referral";
 import { clearTimezoneCache } from "@/lib/use-timezone";
-import { ExportSettings } from "@/components/ExportSettings";
+const ExportSettings = dynamic(() => import("@/components/ExportSettings").then((mod) => mod.ExportSettings));
 import { MedicalDisclaimerNote } from "@/components/MedicalDisclaimerNote";
 import { ALLERGEN_OPTIONS } from "@/lib/allergens";
 import { parseBirthday } from "@/lib/birthday";
@@ -293,7 +295,7 @@ export function ProfileForm() {
         setPlanWaterMl(norm?.target.waterMl ?? null);
         setPlanNormText(
           norm
-            ? `${norm.target.calories} ккал · белок ${norm.target.protein} г · вода ${formatWaterLiters(norm.target.waterMl)} л`
+            ? `${norm.target.calories} ккал · белок ${Math.round(norm.target.protein).toLocaleString("ru-RU")} г · вода ${formatWaterLiters(norm.target.waterMl)} л`
             : null,
         );
       } catch {
@@ -469,6 +471,14 @@ export function ProfileForm() {
   const displayName = [firstName, lastName].filter(Boolean).join(" ") || "Пользователь";
   const [openContacts, setOpenContacts] = useState(false);
   const [openNorm, setOpenNorm] = useState(false);
+  useEffect(() => {
+    const openBirthday = () => {
+      if (window.location.hash === "#birthday") setOpenNorm(true);
+    };
+    openBirthday();
+    window.addEventListener("hashchange", openBirthday);
+    return () => window.removeEventListener("hashchange", openBirthday);
+  }, []);
   const [planNormText, setPlanNormText] = useState<string | null>(null);
   const [goalLine, setGoalLine] = useState<string | null>(null);
   const [openNutrients, setOpenNutrients] = useState(false);
@@ -647,11 +657,26 @@ export function ProfileForm() {
                   onChange={(event) => setHeightCm(event.target.value)}
                 />
               </div>
-              <div className="field sm:col-span-2">
-                <label htmlFor="birthday-month">День рождения (день и месяц)</label>
+              <div className="field sm:col-span-2" id="birthday">
+                <label htmlFor="birthday-day">День рождения (день и месяц)</label>
                 <div className="grid grid-cols-2 gap-2">
                   <select
+                    id="birthday-day"
+                    aria-label="День"
+                    value={birthdayDay}
+                    onChange={(event) => setBirthdayDay(event.target.value)}
+                    className="input"
+                  >
+                    <option value="">День</option>
+                    {birthdayDayOptions(birthdayMonth).map((day) => (
+                      <option key={day} value={day}>
+                        {Number(day)}
+                      </option>
+                    ))}
+                  </select>
+                  <select
                     id="birthday-month"
+                    aria-label="Месяц"
                     value={birthdayMonth}
                     onChange={(event) => {
                       const month = event.target.value;
@@ -662,24 +687,10 @@ export function ProfileForm() {
                     }}
                     className="input"
                   >
-                    <option value="">Не указан</option>
+                    <option value="">Месяц</option>
                     {BIRTHDAY_MONTHS.map((month) => (
                       <option key={month.value} value={month.value}>
                         {month.label}
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    id="birthday-day"
-                    aria-label="День рождения"
-                    value={birthdayDay}
-                    onChange={(event) => setBirthdayDay(event.target.value)}
-                    className="input"
-                  >
-                    <option value="">День</option>
-                    {birthdayDayOptions(birthdayMonth).map((day) => (
-                      <option key={day} value={day}>
-                        {Number(day)}
                       </option>
                     ))}
                   </select>
@@ -1042,23 +1053,24 @@ export function ProfileForm() {
           <nav className="flex flex-wrap gap-x-4 gap-y-2" aria-label="Правовая информация">
             <Link
               href={withBasePath("/privacy")}
-              className="text-[var(--accent-ink)] underline-offset-2 hover:underline"
+              className="inline-flex min-h-11 items-center text-[var(--accent-ink)] underline-offset-2 hover:underline"
             >
               Конфиденциальность
             </Link>
             <Link
               href={withBasePath("/terms")}
-              className="text-[var(--accent-ink)] underline-offset-2 hover:underline"
+              className="inline-flex min-h-11 items-center text-[var(--accent-ink)] underline-offset-2 hover:underline"
             >
               Условия
             </Link>
             <Link
               href={withBasePath("/disclaimer")}
-              className="text-[var(--accent-ink)] underline-offset-2 hover:underline"
+              className="inline-flex min-h-11 items-center text-[var(--accent-ink)] underline-offset-2 hover:underline"
             >
               Дисклеймер
             </Link>
           </nav>
+          <AppVersion />
         </footer>
       ) : null}
 

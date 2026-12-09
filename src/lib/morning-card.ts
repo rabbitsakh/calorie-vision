@@ -1,5 +1,6 @@
-/** Утренняя карточка на «Сегодня»: до 11:00, пока есть что сделать. */
+/** Утренняя карточка на «Сегодня»: с 05:00 до 11:00, пока есть что сделать. */
 
+export const MORNING_CARD_FROM_HOUR = 5;
 export const MORNING_CARD_UNTIL_HOUR = 11;
 export const MORNING_DISMISS_KEY = "cv-morning-dismiss-v1";
 export const MORNING_DONE_KEY = "cv-morning-done-v1";
@@ -24,6 +25,7 @@ export function morningCardState(input: {
   const workout = input.workoutPlanned && !input.workoutDone;
   const hour = Number.isFinite(input.hour) ? input.hour : 12;
   const show =
+    hour >= MORNING_CARD_FROM_HOUR &&
     hour < MORNING_CARD_UNTIL_HOUR &&
     !input.dismissed &&
     !input.urgent &&

@@ -28,8 +28,15 @@ import { GuestDiaryHandoff } from "@/components/GuestDiaryHandoff";
 import { ensureAdultQuietDefault } from "@/lib/gamification-quiet";
 import { markStarterSignal } from "@/lib/starter-quests";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { flushOutbox } from "@/lib/outbox/flush";
+import {
+  clearOutboxSessionExpired,
+  readOutboxSessionExpired,
+  subscribeOutboxSession,
+} from "@/lib/outbox/session-expired";
 
 type AppShellProps = {
   title: string;
@@ -112,6 +119,14 @@ export function AppShell({
   children,
 }: AppShellProps) {
   const pathname = usePathname();
+  const { status } = useSession();
+  const [sessionExpired, setSessionExpired] = useState(false);
+  useEffect(() => subscribeOutboxSession(() => setSessionExpired(readOutboxSessionExpired())), []);
+  useEffect(() => {
+    if (status !== "authenticated" || !sessionExpired) return;
+    clearOutboxSessionExpired();
+    void flushOutbox();
+  }, [status, sessionExpired]);
   const homeHref = date ? withDateQuery("/ration", date) : "/ration";
   const hideTitleOnMobile = compact && (pathname === "/ration" || pathname === "/stats");
   const theaterChrome =
@@ -145,8 +160,8 @@ export function AppShell({
               <Link href={homeHref} className="app-chrome__brand">
                 <BrandMark size={theaterChrome ? 36 : compact ? 38 : 42} className="md:hidden" />
                 <BrandMark size={compact ? 44 : 52} className="hidden md:block" />
-                <span className="app-chrome__wordmark truncate">
-                  Calorie Vision
+                <span className="app-chrome__wordmark">
+                  <span className="app-chrome__brand-name">Calorie Vision</span>
                   {compact ? (
                     <span className="app-chrome__wordmark-sub md:hidden">{title}</span>
                   ) : null}
@@ -220,6 +235,15 @@ export function AppShell({
               ) : null}
             </nav>
           </header>
+
+          {sessionExpired ? (
+            <p className="rounded-xl bg-[var(--warn-soft)] px-3 py-2 text-sm text-[var(--warn-ink)]" role="status">
+              Сессия истекла — войдите, запись сохранена.{" "}
+              <Link href="/login" className="inline-flex min-h-11 items-center font-semibold underline">
+                Войти
+              </Link>
+            </p>
+          ) : null}
 
           {children}
         </main>

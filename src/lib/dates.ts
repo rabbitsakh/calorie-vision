@@ -42,18 +42,20 @@ export function parseDateInput(value: string): Date {
   return new Date(year, month - 1, day);
 }
 
-export function formatDateWords(dateKey: string): string {
+export function formatDateWords(dateKey: string, now = new Date()): string {
   if (!isDateKey(dateKey)) {
     return dateKey;
   }
 
+  const year = Number(dateKey.slice(0, 4));
+  const sameYear = year === now.getFullYear();
   const formatted = new Intl.DateTimeFormat("ru-RU", {
     day: "numeric",
     month: "long",
-    year: "numeric",
+    ...(sameYear ? {} : { year: "numeric" }),
   }).format(parseDateInput(dateKey));
-
-  return `${formatted.replace(/\s*г\.?\s*$/u, "")} г.`;
+  const bare = formatted.replace(/\s*г\.?\s*$/u, "");
+  return sameYear ? bare : `${bare} г.`;
 }
 
 export function parseYearMonth(value: string): { year: number; monthIndex: number } | null {

@@ -70,14 +70,8 @@ export function DayMacroSummary({
           <span className="d3-day-summary-of"> ккал</span>
         )}
       </button>
-      {remainder && !quiet ? (
-        <p
-          className={`d3-day-summary-left${remainder.kind === "over" ? " is-over" : ""}`}
-        >
-          {remainder.kind === "over"
-            ? `сверх ${formatKcal(remainder.kcal)}`
-            : `осталось ${formatKcal(remainder.kcal)}`}
-        </p>
+      {remainder?.kind === "over" && !quiet ? (
+        <p className="d3-day-summary-left is-over">сверх {formatKcal(remainder.kcal)}</p>
       ) : null}
       <div className="d3-macro-track" aria-hidden="true">
         {segments.map((segment) =>

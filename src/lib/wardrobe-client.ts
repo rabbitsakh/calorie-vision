@@ -185,7 +185,12 @@ export async function fetchWardrobe(): Promise<
   { ok: true; view: WardrobeView } | { ok: false; status: number; error: string }
 > {
   try {
-    const response = await fetch(withBasePath("/api/wardrobe"), { cache: "no-store" });
+    const response = await fetch(withBasePath("/api/wardrobe"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      cache: "no-store",
+      body: JSON.stringify({ claim: true }),
+    });
     if (!response.ok) {
       return { ok: false, status: response.status, error: await readError(response, "Не удалось открыть гардероб") };
     }

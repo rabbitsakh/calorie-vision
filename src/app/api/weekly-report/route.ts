@@ -144,7 +144,7 @@ export async function GET(request: NextRequest) {
       })),
       3,
     );
-    if (top[0]) {
+    if (top[0] && top[0].count >= 2) {
       insights.push(`Чаще всего: «${top[0].dishName}» (${top[0].count}×).`);
     }
 

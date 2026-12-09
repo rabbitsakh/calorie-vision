@@ -47,21 +47,8 @@ export function MascotRenderer({ skin, renderer, ...props }: MascotRendererProps
   }, [mode, size, resolvedSkin]);
 
   useEffect(() => {
-    if (outfit || preferArt || mode === "art" || !rivUrl) {
-      setRiveAvailable(false);
-      return;
-    }
-    let cancelled = false;
-    fetch(rivUrl, { method: "HEAD" })
-      .then((res) => {
-        if (!cancelled) setRiveAvailable(res.ok);
-      })
-      .catch(() => {
-        if (!cancelled) setRiveAvailable(false);
-      });
-    return () => {
-      cancelled = true;
-    };
+    // Файлов .riv в поставке нет. Проба HEAD писала 404 в nginx.
+    setRiveAvailable(false);
   }, [outfit, mode, rivUrl, preferArt]);
 
   const useRive = useMemo(

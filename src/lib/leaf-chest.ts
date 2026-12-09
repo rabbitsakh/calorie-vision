@@ -376,10 +376,10 @@ function twoLeafLine(sparks: LeafSpark[], today: string): string {
   const yesterday = shiftDateKeyUtc(today, -1);
   const dayBefore = shiftDateKeyUtc(today, -2);
   if (later.date === yesterday && earlier.date === dayBefore && later.workout && earlier.food && !earlier.workout) {
-    return "Вчера зал, позавчера завтрак — остался сегодняшний листок.";
+    return "Вчера зал, позавчера завтрак. Листок на сегодня.";
   }
   if (later.date === yesterday && earlier.date === dayBefore && earlier.workout && later.food && !later.workout) {
-    return "Позавчера зал, вчера завтрак — остался сегодняшний листок.";
+    return "Позавчера зал, вчера завтрак. Листок на сегодня.";
   }
   return "Ещё один день — и сундук твой.";
 }

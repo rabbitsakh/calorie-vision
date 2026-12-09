@@ -87,7 +87,7 @@ export function AuthGate({ children, guest }: { children: ReactNode; guest?: Rea
   if (guest) return <>{guest}</>;
 
   return (
-    <section className="boot-enter rounded-[var(--radius-card)] border border-[var(--border-quiet)] bg-[var(--card)] p-8 text-center text-[var(--foreground)] shadow-[var(--shadow-card)]">
+    <section className="boot-enter mx-auto w-full max-w-md rounded-[var(--radius-card)] border border-[var(--border-quiet)] bg-[var(--card)] p-8 text-center text-[var(--foreground)] shadow-[var(--shadow-card)]">
       <p className="font-display text-xs font-semibold uppercase tracking-[0.18em] text-[var(--accent)]">
         Calorie Vision
       </p>

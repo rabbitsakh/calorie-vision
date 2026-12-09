@@ -22,7 +22,7 @@ test("buildDayCardCopy: сегодня — осталось и кнопка, в�
   assert.equal(now.eyebrow, "Сегодня");
   assert.equal(now.eatenText, "1\u00a0240");
   assert.equal(now.goalText, "2\u00a0100");
-  assert.equal(now.accent, "Осталось 860 ккал");
+  assert.equal(now.accent, "");
   assert.equal(now.showAction, true);
 
   const past = buildDayCardCopy({
@@ -47,7 +47,7 @@ test("buildDayCardCopy: сверх цели и день без нормы", () =
     calorieTarget: 2100,
     dateLabel: today,
   });
-  assert.equal(over.accent, "Сверх цели на 200 ккал");
+  assert.equal(over.accent, "");
   const empty = buildDayCardCopy({
     selectedDate: today,
     today,

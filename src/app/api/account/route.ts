@@ -24,6 +24,7 @@ import { saveUploadedImage } from "@/lib/upload";
 import { isValidWaterTargetMl } from "@/lib/water-target";
 import { Prisma } from "@prisma/client";
 import { mergeBirthday, parseBirthday, readBirthday } from "@/lib/birthday";
+import { toDateKeyTz } from "@/lib/dates";
 import { parseStoredJson } from "@/lib/wardrobe-store";
 
 export const dynamic = "force-dynamic";
@@ -510,9 +511,17 @@ equippedCheerKey?: string | null;
           session.user.id,
         );
         const stored = parseStoredJson(rows[0]?.uiPrefsJson ?? null);
+        const nextPrefs = mergeBirthday(stored, nextBirthday);
+        if (readBirthday(stored) !== nextBirthday) {
+          const zoneRow = await tx.user.findUnique({
+            where: { id: session.user.id },
+            select: { timezone: true },
+          });
+          nextPrefs.birthdayChangedOn = toDateKeyTz(new Date(), zoneRow?.timezone ?? null);
+        }
         await tx.user.update({
           where: { id: session.user.id },
-          data: { uiPrefsJson: mergeBirthday(stored, nextBirthday) as Prisma.InputJsonValue },
+          data: { uiPrefsJson: nextPrefs as Prisma.InputJsonValue },
         });
       });
     }

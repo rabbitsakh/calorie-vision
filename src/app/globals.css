@@ -32,7 +32,7 @@
   --link: #0a5f59;
   --quiet: #3a322b;
   --chip-bg: #d8f2ea;
-  --chip-ink: #0a5f59;
+  --chip-ink: #08665f;
   --cream-bg: #fff3e4;
   --cream-bg-2: #ffe9d2;
   --cream-ink: #1f1a16;
@@ -831,6 +831,7 @@ body:has(.guest-try) .cookie-consent {
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
+  min-height: 44px;
   max-width: 28rem;
   margin: 0 auto;
   padding: 0.85rem 0;

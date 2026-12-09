@@ -64,9 +64,17 @@ export function lastSessionRepeatHint(s: LastFinishedCandidate): string {
   return base;
 }
 
-/** Short label for alternate repeat rows (date + muscles). */
+/** «5 дек · Тренировка» вместо сырого MM-DD. */
 export function sessionRepeatChoiceLabel(s: LastFinishedCandidate): string {
   const muscles = s.muscleLabels.filter(Boolean).join(" · ");
   const base = muscles || (s.cardioOnly ? "Кардио" : "Тренировка");
-  return `${s.date.slice(5)} · ${base}`;
+  return `${formatSessionDay(s.date)} · ${base}`;
+}
+
+function formatSessionDay(dateKey: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateKey);
+  if (!match) return dateKey.slice(5);
+  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  const formatted = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "short" }).format(date);
+  return formatted.replace(/\./g, "");
 }

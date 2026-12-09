@@ -1,5 +1,6 @@
 "use client";
 
+import { useSession } from "next-auth/react";
 import { useEffect, useState } from "react";
 import { detectDeviceTimezone } from "@/lib/device-timezone";
 import { withBasePath } from "@/lib/paths";
@@ -30,11 +31,17 @@ async function persistDeviceTimezone(tz: string): Promise<string | null> {
  * Push cron can only use a stored timezone — "device default" on the server is Moscow.
  */
 export function useTimezone(): string | null {
+  const { status } = useSession();
   const [timezone, setTimezone] = useState<string | null>(
     cache !== undefined ? cache : null,
   );
 
   useEffect(() => {
+    if (status === "loading") return;
+    if (status !== "authenticated") {
+      setTimezone(detectDeviceTimezone());
+      return;
+    }
     if (cache !== undefined) {
       setTimezone(cache);
       return;
@@ -65,7 +72,7 @@ export function useTimezone(): string | null {
     }
 
     void syncInFlight.then((tz) => setTimezone(tz));
-  }, []);
+  }, [status]);
 
   return timezone;
 }

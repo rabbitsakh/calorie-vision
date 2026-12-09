@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
-import { AppVersion } from "@/components/AppVersion";
 import { InfiniteMotionGate } from "@/components/InfiniteMotionGate";
 import { LiveAnnouncer } from "@/components/ds/ui";
 import { MotionBudgetHost } from "@/components/MotionBudgetHost";
@@ -133,7 +132,6 @@ export default function RootLayout({
         <CookieConsentBanner />
         <StaleServerActionReload />
         <ServiceWorkerRegistrar />
-        <AppVersion />
       </body>
     </html>
   );

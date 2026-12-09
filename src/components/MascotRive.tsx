@@ -38,18 +38,7 @@ export function MascotRive({ skin, size = "md", className, ...props }: MascotRiv
   const [assetOk, setAssetOk] = useState<boolean | null>(null);
 
   useEffect(() => {
-    let cancelled = false;
-    setAssetOk(null);
-    fetch(src, { method: "HEAD" })
-      .then((res) => {
-        if (!cancelled) setAssetOk(res.ok);
-      })
-      .catch(() => {
-        if (!cancelled) setAssetOk(false);
-      });
-    return () => {
-      cancelled = true;
-    };
+    setAssetOk(false);
   }, [src]);
 
   if (assetOk !== true) {

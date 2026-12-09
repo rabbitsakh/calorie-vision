@@ -241,7 +241,6 @@ export async function backfillMealImages(
       if (!imagePath) {
         result.failed += ids.length;
         result.failedDishNames.push(dishName);
-        console.warn("No image found for meal", dishName, `(${ids.length} entr${ids.length === 1 ? "y" : "ies"})`);
         continue;
       }
 

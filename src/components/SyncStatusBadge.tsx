@@ -43,12 +43,18 @@ export function SyncStatusBadgeView({
 
 export function SyncStatusBadge() {
   const [status, setStatus] = useState<SyncStatus>({ kind: "saved" });
+  const [seenWork, setSeenWork] = useState(false);
 
   useEffect(() => {
-    const pull = () => setStatus(currentSyncStatus());
+    const pull = () => {
+      const next = currentSyncStatus();
+      if (next.kind !== "saved") setSeenWork(true);
+      setStatus(next);
+    };
     pull();
     return subscribeOutbox(pull);
   }, []);
 
+  if (status.kind === "saved" && !seenWork) return null;
   return <SyncStatusBadgeView status={status} onClick={openOfflineQueueSheet} />;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -23,6 +24,7 @@ function dismissToken(profile: string, device: string): string {
  * One-tap sync writes device TZ to the account.
  */
 export function TimezoneConflictBanner() {
+  const { status } = useSession();
   const [profileTz, setProfileTz] = useState<string | null>(null);
   const [deviceTz, setDeviceTz] = useState<string | null>(null);
   const [visible, setVisible] = useState(false);
@@ -31,7 +33,7 @@ export function TimezoneConflictBanner() {
   useEffect(() => {
     const device = detectDeviceTimezone();
     setDeviceTz(device);
-    if (!device) return;
+    if (!device || status !== "authenticated") return;
 
     let cancelled = false;
     void (async () => {
@@ -59,7 +61,7 @@ export function TimezoneConflictBanner() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [status]);
 
   const sync = useCallback(async () => {
     if (!deviceTz) return;

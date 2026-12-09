@@ -1960,7 +1960,7 @@ export function AssistantChat() {
             type="button"
             role="tab"
             aria-selected={mode === p.id}
-            className={`assistant-scene-chip disabled:opacity-50 ${
+            className={`assistant-scene-chip inline-flex min-h-11 items-center disabled:opacity-50 ${
               mode === p.id ? "!bg-[var(--accent)] !text-white !border-[var(--accent)]" : ""
             }`}
             disabled={busy}
@@ -2188,6 +2188,7 @@ export function AssistantChat() {
           Фото
         </button>
         <textarea
+          aria-label="Сообщение ассистенту"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           placeholder={

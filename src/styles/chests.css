@@ -135,7 +135,7 @@ html[data-theme="dark"] {
 .home-pair .cv-chest-dock .leaf-strip-copy p,
 .home-pair .cv-chest-dock-line {
   padding-right: 0;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 2;
 }
 
 .home-pair .cv-chest-open-pill,
