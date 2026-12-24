@@ -3,7 +3,7 @@ import { authorizeCron } from "@/lib/cron-auth";
 import { prisma } from "@/lib/prisma";
 import { toDateKeyTz } from "@/lib/dates";
 import { sendPushNotification } from "@/lib/push";
-import { describePushDeliveryFailure } from "@/lib/push-delivery-error";
+import { discardFailedPushSubscription } from "@/lib/push-drop";
 import { loadDayNorm, loadDisplayedWaterTargetMl } from "@/lib/day-norm-load";
 import {
   buildReminderPayload,
@@ -305,7 +305,9 @@ export async function GET(request: NextRequest) {
         }
 
         let delivered = false;
+        const droppedEndpoints = new Set<string>();
         for (const sub of user.pushSubscriptions) {
+          if (droppedEndpoints.has(sub.endpoint)) continue;
           try {
             await sendPushNotification(
               {
@@ -317,15 +319,14 @@ export async function GET(request: NextRequest) {
             sent += 1;
             delivered = true;
           } catch (error) {
-            const failure = describePushDeliveryFailure(error, {
+            const failure = await discardFailedPushSubscription(error, {
               userId: user.id,
+              endpoint: sub.endpoint,
               kind,
+              logPrefix: "[cron/reminders] push",
             });
-            console.error(`[cron/reminders] push ${failure.logLine}`);
             if (failure.dropSubscription) {
-              await prisma.pushSubscription.deleteMany({
-                where: { userId: user.id, endpoint: sub.endpoint },
-              });
+              droppedEndpoints.add(sub.endpoint);
             }
             errors.push(failure.logLine);
           }

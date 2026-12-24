@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { requireSession } from "@/lib/auth-session";
 import { prisma } from "@/lib/prisma";
 import { sendPushNotification } from "@/lib/push";
-import { describePushDeliveryFailure } from "@/lib/push-delivery-error";
+import { discardFailedPushSubscription } from "@/lib/push-drop";
 import { withBasePath } from "@/lib/paths";
 import { REMINDER_SCHEDULE, reminderKindLabel } from "@/lib/push-reminder-schedule";
 
@@ -52,12 +52,11 @@ export async function POST() {
         );
         delivered += 1;
       } catch (error) {
-        const failure = describePushDeliveryFailure(error, { userId: session.user.id });
-        if (failure.dropSubscription) {
-          await prisma.pushSubscription.deleteMany({
-            where: { userId: session.user.id, endpoint: sub.endpoint },
-          });
-        }
+        const failure = await discardFailedPushSubscription(error, {
+          userId: session.user.id,
+          endpoint: sub.endpoint,
+          logPrefix: "[push/test]",
+        });
         errors.push(
           failure.statusCode != null
             ? `Не удалось отправить (HTTP ${failure.statusCode})`
