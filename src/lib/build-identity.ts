@@ -1,4 +1,4 @@
-import { APP_VERSION_BASE, versionFromPullRequestCount } from "./app-version.ts";
+import { APP_VERSION_BASE } from "./app-version.ts";
 
 const SEMVER_RE = /^(\d+)\.(\d+)\.(\d+)$/;
 /** git rev-parse --short, обычно 7, иногда длиннее. */
@@ -20,23 +20,20 @@ export function normalizeShortSha(value: string | null | undefined): string | nu
 }
 
 /**
- * Версия, которую печатаем в сборку.
- * Счётчик merge на main важнее застывшего package.json: его откатывает deploy.
+ * Версия сборки — закоммиченный package.json.
+ * Счётчик merge-коммитов пропускает squash вида «Аудит P1 (#904)»,
+ * поэтому health расходился с package.json.
  */
 export function stampBuildVersion(
-  mergeCount: number | null | undefined,
+  _mergeCount: number | null | undefined,
   packageVersion: string | null | undefined,
 ): string {
-  if (mergeCount != null && Number.isInteger(mergeCount) && mergeCount > 0) {
-    return versionFromPullRequestCount(mergeCount);
-  }
   return normalizeSemver(packageVersion) ?? APP_VERSION_BASE;
 }
 
 /**
  * Что показывать в health и UI.
- * Сначала штамп сборки (NEXT_PUBLIC_APP_VERSION), потом пересчёт по git, и только
- * затем package.json — иначе после `git restore` health снова врёт 3.1.7.
+ * Сначала штамп сборки (NEXT_PUBLIC_APP_VERSION), затем package.json.
  */
 export function displayedBuildVersion(
   envVersion: string | null | undefined,

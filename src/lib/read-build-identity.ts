@@ -19,7 +19,10 @@ function runGit(args: string): string | null {
   }
 }
 
-/** Число merge-коммитов первой родительской линии. null, если git недоступен. */
+/**
+ * Число merge-коммитов первой родительской линии. Для журнала и отладки.
+ * Версию health и штамп сборки больше не задаёт: squash-слияния в этот счёт не входят.
+ */
 export function readGitMergeCount(): number | null {
   const raw = runGit("rev-list --count --first-parent --merges HEAD");
   if (!raw) return null;
@@ -31,10 +34,10 @@ export function readGitShortSha(): string | null {
   return runGit("rev-parse --short=7 HEAD");
 }
 
-/** Штамп для next.config: считается из git, не из отката package.json. */
+/** Штамп для next.config: версия из package.json, коммит из git. */
 export function readBuildStamp(): BuildIdentity {
   return {
-    version: stampBuildVersion(readGitMergeCount(), readPackageVersion()),
+    version: stampBuildVersion(null, readPackageVersion()),
     commit: displayedBuildCommit(null, readGitShortSha()),
   };
 }
@@ -47,7 +50,7 @@ export function readDisplayedBuildIdentity(): BuildIdentity {
   return {
     version: displayedBuildVersion(
       process.env.NEXT_PUBLIC_APP_VERSION,
-      readGitMergeCount(),
+      null,
       readPackageVersion(),
     ),
     commit: displayedBuildCommit(process.env.NEXT_PUBLIC_APP_COMMIT, readGitShortSha()),
