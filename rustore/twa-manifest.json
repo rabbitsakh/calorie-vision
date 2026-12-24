@@ -20,8 +20,8 @@
     "path": "./android.keystore",
     "alias": "calorievision"
   },
-  "appVersionName": "4.0.9",
-  "appVersionCode": 40009,
+  "appVersionName": "4.1.0",
+  "appVersionCode": 40100,
   "shortcuts": [],
   "generatorApp": "bubblewrap",
   "webManifestUrl": "https://calorievision.ru/manifest.json",

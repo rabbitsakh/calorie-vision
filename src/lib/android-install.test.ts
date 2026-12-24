@@ -26,7 +26,7 @@ afterEach(() => {
   else process.env.NEXT_PUBLIC_BASE_PATH = PREV_BASE;
 });
 
-test("релиз Android 4.0.9 поднимает versionCode выше 4.0.8", () => {
+test("релиз Android 4.1.0 поднимает versionCode выше 4.0.9", () => {
   const pkg = JSON.parse(readFileSync(join(process.cwd(), "package.json"), "utf8")) as {
     version: string;
   };
@@ -36,11 +36,11 @@ test("релиз Android 4.0.9 поднимает versionCode выше 4.0.8", (
   };
   const [major, minor, patch] = pkg.version.split(".").map(Number);
   const encoded = major * 10000 + minor * 100 + patch;
-  assert.equal(pkg.version, "4.0.9");
+  assert.equal(pkg.version, "4.1.0");
   assert.equal(twa.appVersionName, pkg.version);
   assert.equal(twa.appVersionCode, encoded);
-  assert.equal(twa.appVersionCode, 40009);
-  assert.ok(twa.appVersionCode > 40008);
+  assert.equal(twa.appVersionCode, 40100);
+  assert.ok(twa.appVersionCode > 40009);
 });
 
 test("getApkDownloadUrl defaults to public downloads path", () => {
