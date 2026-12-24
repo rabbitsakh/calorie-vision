@@ -14,7 +14,8 @@
  * которого нет в манифесте или у которого не хватает кадра.
  *
  * Зима, весна, лето, осень, 14 февраля, космос, 9 мая и 1 сентября
- * в наряды не пишутся: автоскин для них выключен (SKINS_WITHOUT_FIT_FRAMES).
+ * пишутся в наряды, если у них есть кадры stage-fit. Скины из
+ * SKINS_WITHOUT_FIT_FRAMES в outfits не попадают: автоскин для них выключен.
  */
 import { readdirSync, writeFileSync } from "node:fs";
 import { isAbsolute, join, dirname } from "node:path";
@@ -78,10 +79,12 @@ try {
   process.exit(1);
 }
 
+const withoutFit = new Set<string>(SKINS_WITHOUT_FIT_FRAMES);
 const base = stagesIn(framesDir);
 const outfits: Record<string, Record<string, string[]>> = {};
 for (const entry of top) {
   if (!entry.isDirectory() || entry.name.startsWith("stage-")) continue;
+  if (withoutFit.has(entry.name)) continue;
   const stages = stagesIn(join(framesDir, entry.name));
   if (Object.keys(stages).length === 0) continue;
   outfits[entry.name] = stages;

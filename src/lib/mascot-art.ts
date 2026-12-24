@@ -19,10 +19,15 @@ export const MASCOT_ART_VERSION = "stage4";
 
 /**
  * Сезоны и датовые паки без кадров стадий fit1..fit4.
- * Автоскин выключен: по дате остаётся стадия фигуры, старый плоский арт не показываем.
- * Зима, весна, лето, осень, 14 февраля, космос, 9 мая, 1 сентября.
+ * Пустой список: у зимы, весны, лета, осени, 14 февраля, космоса, 9 мая и 1 сентября
+ * есть кадры stage-fit, автоскин по дате снова включён.
  */
-export const SKINS_WITHOUT_FIT_FRAMES = [
+export const SKINS_WITHOUT_FIT_FRAMES = [] as const satisfies readonly MascotSkinId[];
+
+const LEGACY_FLAT_SKINS = new Set<MascotSkinId>(SKINS_WITHOUT_FIT_FRAMES);
+
+/** Сезонные и датовые скины с кадрами стадий. Праздничные вещи гардероба сюда не входят. */
+export const SEASONAL_FIT_SKIN_IDS = [
   "winter",
   "spring",
   "summer",
@@ -33,13 +38,17 @@ export const SKINS_WITHOUT_FIT_FRAMES = [
   "knowledge",
 ] as const satisfies readonly MascotSkinId[];
 
-const LEGACY_FLAT_SKINS = new Set<MascotSkinId>(SKINS_WITHOUT_FIT_FRAMES);
+const SEASONAL_FIT_SKINS = new Set<MascotSkinId>(SEASONAL_FIT_SKIN_IDS);
 
 export function isLegacyFlatSkin(skin: string | null | undefined): boolean {
   return Boolean(skin && LEGACY_FLAT_SKINS.has(skin as MascotSkinId));
 }
 
-/** Авто-скин для экрана. Сезон без fit-арта не надевается сам: остаётся стадия фигуры. */
+export function isSeasonalFitSkin(skin: string | null | undefined): boolean {
+  return Boolean(skin && SEASONAL_FIT_SKINS.has(skin as MascotSkinId));
+}
+
+/** Авто-скин для экрана. Сезон и датовый пак с fit-кадрами надеваются по дате. */
 export function displayedAutoSkin(date = new Date()): MascotSkinId {
   const skin = resolveMascotSkin(date);
   return isLegacyFlatSkin(skin) ? "default" : skin;
@@ -145,8 +154,8 @@ export function outfitStageArtUrl(
 
 /**
  * Базовый маскот без наряда: /mascot/art/stage-fit{N}/{pose}.webp.
- * Наряд (обычный, секретный, праздничный) берёт кадр своей стадии.
- * Зима и остальные сезоны без fit-кадров не подставляют старый арт: та же стадия фигуры.
+ * Наряд (обычный, секретный, праздничный) и сезонный скин берут кадр своей стадии.
+ * Скин из SKINS_WITHOUT_FIT_FRAMES не подставляет старый плоский арт: та же стадия фигуры.
  */
 export function mascotArtUrl(
   pose: MascotArtPoseId,
@@ -154,7 +163,7 @@ export function mascotArtUrl(
   stage: GrowthStage = "fit1",
 ): string {
   let path: string;
-  if (isIllustratedOutfitId(skin)) {
+  if (isIllustratedOutfitId(skin) || (isSeasonalFitSkin(skin) && !isLegacyFlatSkin(skin))) {
     path = outfitStageArtUrl(skin, stage, pose);
   } else if (skin === "default" || isLegacyFlatSkin(skin) || !skinHasArt(skin, pose)) {
     path = growthStageArtUrl(stage, pose);

@@ -6,6 +6,7 @@ import type { GrowthStage } from "./mascot-growth.ts";
 import {
   GROWTH_BODY_POSES,
   MASCOT_ART_VERSION,
+  SEASONAL_FIT_SKIN_IDS,
   SKINS_WITHOUT_FIT_FRAMES,
   displayedAutoSkin,
   isLegacyFlatSkin,
@@ -26,11 +27,11 @@ import {
 const ART_ROOT = join(process.cwd(), "public/mascot/art");
 const MANIFEST_PATH = join(process.cwd(), "src/data/mascot-frames.manifest.json");
 
-/**
- * Без кадров стадий, автоскин выключен.
- * Зима и сезоны, 14 февраля, космос, 9 мая, 1 сентября.
- */
-const WITHOUT_FIT_FRAMES = [
+/** Скины без кадров стадий. Пусто: сезоны и датовые паки снова с fit-артом. */
+const WITHOUT_FIT_FRAMES = [] as const satisfies readonly MascotSkinId[];
+
+/** Сезоны и датовые паки с кадрами стадий, автоскин включён. */
+const SEASONAL_FIT_FRAMES = [
   "winter",
   "spring",
   "summer",
@@ -41,8 +42,8 @@ const WITHOUT_FIT_FRAMES = [
   "knowledge",
 ] as const satisfies readonly MascotSkinId[];
 
-const WITHOUT_FIT_DATES: Record<(typeof WITHOUT_FIT_FRAMES)[number], Date> = {
-  winter: new Date(2026, 11, 15),
+const SEASONAL_FIT_DATES: Record<(typeof SEASONAL_FIT_FRAMES)[number], Date> = {
+  winter: new Date(2026, 11, 24),
   spring: new Date(2026, 2, 20),
   summer: new Date(2026, 6, 15),
   autumn: new Date(2026, 9, 15),
@@ -133,6 +134,16 @@ function requiredFrames(): string[] {
       }
     }
   }
+  for (const id of SEASONAL_FIT_FRAMES) {
+    assert.equal(isIllustratedOutfitId(id), false, id);
+    for (const stage of stages()) {
+      for (const pose of MASCOT_ART_FULL_POSES) {
+        const rel = requestedFrame(id, stage, pose);
+        assert.equal(rel, `${id}/stage-${stage}/${pose}.webp`);
+        frames.push(rel);
+      }
+    }
+  }
   return frames;
 }
 
@@ -211,11 +222,33 @@ describe("манифест кадров маскота", () => {
         assert.equal(isLegacyFlatSkin(id), true, id);
         assert.equal(isIllustratedOutfitId(id), false, id);
         assert.equal(manifest.outfits[id], undefined, id);
-        const date = WITHOUT_FIT_DATES[id];
-        assert.equal(resolveMascotSkin(date), id, id);
-        assert.equal(displayedAutoSkin(date), "default", id);
         assert.equal(mascotArtUrl("idle", id, "fit2"), mascotArtUrl("idle", "default", "fit2"));
         assert.equal(mascotArtUrl("cheer", id, "fit4").includes(`/${id}/`), false);
+      }
+    } finally {
+      if (previous === undefined) delete process.env.NEXT_PUBLIC_MASCOT_SKIN;
+      else process.env.NEXT_PUBLIC_MASCOT_SKIN = previous;
+    }
+  });
+
+  test("сезонные скины с fit-кадрами надеваются сами: 24.12 выбирается winter", () => {
+    const manifest = loadManifest();
+    assert.deepEqual([...SEASONAL_FIT_SKIN_IDS], [...SEASONAL_FIT_FRAMES]);
+    assert.deepEqual(manifest.withoutFitFrames, []);
+
+    const previous = process.env.NEXT_PUBLIC_MASCOT_SKIN;
+    delete process.env.NEXT_PUBLIC_MASCOT_SKIN;
+    try {
+      assert.equal(displayedAutoSkin(new Date(2026, 11, 24)), "winter");
+      for (const id of SEASONAL_FIT_FRAMES) {
+        assert.equal(isLegacyFlatSkin(id), false, id);
+        assert.equal(isIllustratedOutfitId(id), false, id);
+        assert.ok(manifest.outfits[id], id);
+        const date = SEASONAL_FIT_DATES[id];
+        assert.equal(resolveMascotSkin(date), id, id);
+        assert.equal(displayedAutoSkin(date), id, id);
+        assert.equal(mascotArtUrl("idle", id, "fit2"), `/mascot/art/${id}/stage-fit2/idle.webp?v=${MASCOT_ART_VERSION}`);
+        assert.equal(mascotArtUrl("cheer", id, "fit4").includes(`/${id}/stage-fit4/`), true);
       }
     } finally {
       if (previous === undefined) delete process.env.NEXT_PUBLIC_MASCOT_SKIN;
@@ -225,6 +258,10 @@ describe("манифест кадров маскота", () => {
     for (const id of MASCOT_SKIN_IDS) {
       if (id === "default") continue;
       if ((WITHOUT_FIT_FRAMES as readonly string[]).includes(id)) continue;
+      if ((SEASONAL_FIT_FRAMES as readonly string[]).includes(id)) {
+        assert.ok(manifest.outfits[id], id);
+        continue;
+      }
       assert.equal(isIllustratedOutfitId(id), true, `${id} нет ни в списке без кадров, ни в нарядах`);
       assert.ok(manifest.outfits[id], id);
     }
