@@ -76,6 +76,44 @@
         "tip"
       ]
     },
+    "autumn": {
+      "fit1": [
+        "cheer",
+        "empty",
+        "goal",
+        "idle",
+        "pet",
+        "streak",
+        "tip"
+      ],
+      "fit2": [
+        "cheer",
+        "empty",
+        "goal",
+        "idle",
+        "pet",
+        "streak",
+        "tip"
+      ],
+      "fit3": [
+        "cheer",
+        "empty",
+        "goal",
+        "idle",
+        "pet",
+        "streak",
+        "tip"
+      ],
+      "fit4": [
+        "cheer",
+        "empty",
+        "goal",
+        "idle",
+        "pet",
+        "streak",
+        "tip"
+      ]
+    },
     "beloved": {
       "fit1": [
         "cheer",
@@ -229,6 +267,44 @@
       ]
     },
     "chef": {
+      "fit1": [
+        "cheer",
+        "empty",
+        "goal",
+        "idle",
+        "pet",
+        "streak",
+        "tip"
+      ],
+      "fit2": [
+        "cheer",
+        "empty",
+        "goal",
+        "idle",
+        "pet",
+        "streak",
+        "tip"
+      ],
+      "fit3": [
+        "cheer",
+        "empty",
+        "goal",
+        "idle",
+        "pet",
+        "streak",
+        "tip"
+      ],
+      "fit4": [
+        "cheer",
+        "empty",
+        "goal",
+        "idle",
+        "pet",
+        "streak",
+        "tip"
+      ]
+    },
+    "cosmonaut": {
       "fit1": [
         "cheer",
         "empty",
@@ -608,6 +684,44 @@
         "tip"
       ]
     },
+    "knowledge": {
+      "fit1": [
+        "cheer",
+        "empty",
+        "goal",
+        "idle",
+        "pet",
+        "streak",
+        "tip"
+      ],
+      "fit2": [
+        "cheer",
+        "empty",
+        "goal",
+        "idle",
+        "pet",
+        "streak",
+        "tip"
+      ],
+      "fit3": [
+        "cheer",
+        "empty",
+        "goal",
+        "idle",
+        "pet",
+        "streak",
+        "tip"
+      ],
+      "fit4": [
+        "cheer",
+        "empty",
+        "goal",
+        "idle",
+        "pet",
+        "streak",
+        "tip"
+      ]
+    },
     "march8": {
       "fit1": [
         "cheer",
@@ -912,7 +1026,197 @@
         "tip"
       ]
     },
+    "spring": {
+      "fit1": [
+        "cheer",
+        "empty",
+        "goal",
+        "idle",
+        "pet",
+        "streak",
+        "tip"
+      ],
+      "fit2": [
+        "cheer",
+        "empty",
+        "goal",
+        "idle",
+        "pet",
+        "streak",
+        "tip"
+      ],
+      "fit3": [
+        "cheer",
+        "empty",
+        "goal",
+        "idle",
+        "pet",
+        "streak",
+        "tip"
+      ],
+      "fit4": [
+        "cheer",
+        "empty",
+        "goal",
+        "idle",
+        "pet",
+        "streak",
+        "tip"
+      ]
+    },
+    "summer": {
+      "fit1": [
+        "cheer",
+        "empty",
+        "goal",
+        "idle",
+        "pet",
+        "streak",
+        "tip"
+      ],
+      "fit2": [
+        "cheer",
+        "empty",
+        "goal",
+        "idle",
+        "pet",
+        "streak",
+        "tip"
+      ],
+      "fit3": [
+        "cheer",
+        "empty",
+        "goal",
+        "idle",
+        "pet",
+        "streak",
+        "tip"
+      ],
+      "fit4": [
+        "cheer",
+        "empty",
+        "goal",
+        "idle",
+        "pet",
+        "streak",
+        "tip"
+      ]
+    },
     "swimmer": {
+      "fit1": [
+        "cheer",
+        "empty",
+        "goal",
+        "idle",
+        "pet",
+        "streak",
+        "tip"
+      ],
+      "fit2": [
+        "cheer",
+        "empty",
+        "goal",
+        "idle",
+        "pet",
+        "streak",
+        "tip"
+      ],
+      "fit3": [
+        "cheer",
+        "empty",
+        "goal",
+        "idle",
+        "pet",
+        "streak",
+        "tip"
+      ],
+      "fit4": [
+        "cheer",
+        "empty",
+        "goal",
+        "idle",
+        "pet",
+        "streak",
+        "tip"
+      ]
+    },
+    "valentine": {
+      "fit1": [
+        "cheer",
+        "empty",
+        "goal",
+        "idle",
+        "pet",
+        "streak",
+        "tip"
+      ],
+      "fit2": [
+        "cheer",
+        "empty",
+        "goal",
+        "idle",
+        "pet",
+        "streak",
+        "tip"
+      ],
+      "fit3": [
+        "cheer",
+        "empty",
+        "goal",
+        "idle",
+        "pet",
+        "streak",
+        "tip"
+      ],
+      "fit4": [
+        "cheer",
+        "empty",
+        "goal",
+        "idle",
+        "pet",
+        "streak",
+        "tip"
+      ]
+    },
+    "victory": {
+      "fit1": [
+        "cheer",
+        "empty",
+        "goal",
+        "idle",
+        "pet",
+        "streak",
+        "tip"
+      ],
+      "fit2": [
+        "cheer",
+        "empty",
+        "goal",
+        "idle",
+        "pet",
+        "streak",
+        "tip"
+      ],
+      "fit3": [
+        "cheer",
+        "empty",
+        "goal",
+        "idle",
+        "pet",
+        "streak",
+        "tip"
+      ],
+      "fit4": [
+        "cheer",
+        "empty",
+        "goal",
+        "idle",
+        "pet",
+        "streak",
+        "tip"
+      ]
+    },
+    "winter": {
       "fit1": [
         "cheer",
         "empty",
@@ -951,14 +1255,5 @@
       ]
     }
   },
-  "withoutFitFrames": [
-    "winter",
-    "spring",
-    "summer",
-    "autumn",
-    "valentine",
-    "cosmonaut",
-    "victory",
-    "knowledge"
-  ]
+  "withoutFitFrames": []
 }

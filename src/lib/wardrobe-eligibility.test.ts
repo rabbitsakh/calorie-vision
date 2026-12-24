@@ -225,7 +225,7 @@ describe("wardrobe-eligibility", () => {
       equipped: "auto",
       seenIds: new Set(),
     });
-    assert.equal(view.autoSkin, "default");
+    assert.equal(view.autoSkin, "winter");
     const newyear = view.items.find((item) => item.id === "newyear");
     const march8 = view.items.find((item) => item.id === "march8");
     const birthday = view.items.find((item) => item.id === "birthday");
